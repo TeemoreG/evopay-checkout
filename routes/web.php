@@ -138,3 +138,6 @@ Route::get('/shop/transporters/register', [TransporterController::class, 'create
 Route::post('/shop/transporters/register', [TransporterController::class, 'store'])
     ->middleware('throttle:public-api')
     ->name('transporters.register.store');
+
+    Route::get('/manifest.json', fn () => response()->file(public_path('manifest.json'), ['Content-Type' => 'application/manifest+json']));
+Route::get('/manifest.webmanifest', fn () => response()->file(public_path('manifest.json'), ['Content-Type' => 'application/manifest+json']));
