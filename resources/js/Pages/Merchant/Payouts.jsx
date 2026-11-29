@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useForm } from '@inertiajs/react';
 import MerchantLayout from '../../Layouts/MerchantLayout';
 
+const MPESA_LOGO = 'https://res.cloudinary.com/dvqjgbdhp/image/upload/v1795000028/1_q6VZ_q0WIism6TgZ9kBIWQ_km524l.png';
+
 const formatMoney = (amount) =>
     Number(amount || 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -42,23 +44,16 @@ export default function MerchantPayouts({ merchant, wallet = {}, settlements = [
 
     return (
         <MerchantLayout title={`Payouts — ${merchant.name}`} merchant={merchant}>
-            {/* Fintech Balance & Action Hero */}
+            {/* Clean Balance & Action Header (No top-left icon) */}
             <section className="bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="flex items-center gap-3.5">
-                        <div className="w-12 h-12 rounded-2xl bg-[#E45C25]/10 text-[#E45C25] flex items-center justify-center flex-shrink-0">
-                            <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
-                            </svg>
-                        </div>
-                        <div>
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                                Available for Payout
-                            </span>
-                            <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mt-0.5">
-                                {formatMoney(availableBalance)} <span className="text-sm font-bold text-[#E45C25]">KES</span>
-                            </h1>
-                        </div>
+                    <div>
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                            Available for Payout
+                        </span>
+                        <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mt-0.5">
+                            {formatMoney(availableBalance)} <span className="text-sm font-bold text-[#E45C25]">KES</span>
+                        </h1>
                     </div>
 
                     <button
@@ -90,13 +85,11 @@ export default function MerchantPayouts({ merchant, wallet = {}, settlements = [
                 </div>
             </section>
 
-            {/* Settlement Channels Info Strip */}
+            {/* Settlement Channels Info Strip (with M-Pesa Logo) */}
             <section className="grid sm:grid-cols-2 gap-3">
                 <div className="bg-white rounded-2xl border border-gray-200 p-4 flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
-                        </svg>
+                    <div className="w-11 h-10 rounded-xl bg-gray-50 border border-gray-100 p-1.5 flex items-center justify-center flex-shrink-0">
+                        <img src={MPESA_LOGO} alt="M-Pesa" className="max-h-full max-w-full object-contain" />
                     </div>
                     <div>
                         <p className="text-xs font-bold text-gray-900">M-Pesa B2C Payouts</p>
@@ -105,7 +98,7 @@ export default function MerchantPayouts({ merchant, wallet = {}, settlements = [
                 </div>
 
                 <div className="bg-white rounded-2xl border border-gray-200 p-4 flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
+                    <div className="w-11 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75z" />
                         </svg>
@@ -142,17 +135,17 @@ export default function MerchantPayouts({ merchant, wallet = {}, settlements = [
                                     className="p-4 sm:px-6 flex items-center justify-between gap-3 hover:bg-gray-50/70"
                                 >
                                     <div className="flex items-center gap-3.5 min-w-0">
-                                        <div className="w-10 h-10 rounded-2xl bg-[#E45C25]/10 text-[#E45C25] flex items-center justify-center flex-shrink-0">
-                                            {isBank ? (
+                                        {isBank ? (
+                                            <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
                                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
                                                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18" />
                                                 </svg>
-                                            ) : (
-                                                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3" />
-                                                </svg>
-                                            )}
-                                        </div>
+                                            </div>
+                                        ) : (
+                                            <div className="w-10 h-10 rounded-2xl bg-gray-50 border border-gray-100 p-1.5 flex items-center justify-center flex-shrink-0">
+                                                <img src={MPESA_LOGO} alt="M-Pesa" className="max-h-full max-w-full object-contain" />
+                                            </div>
+                                        )}
                                         <div className="min-w-0">
                                             <p className="font-mono font-bold text-xs sm:text-sm text-gray-900 truncate">
                                                 {set.reference}
@@ -183,7 +176,7 @@ export default function MerchantPayouts({ merchant, wallet = {}, settlements = [
                 )}
             </section>
 
-            {/* WITHDRAW MODAL */}
+            {/* WITHDRAW MODAL (with M-Pesa Logo in B2C button) */}
             {isWithdrawOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
                     <div className="bg-white border border-gray-200 p-6 rounded-2xl max-w-sm w-full space-y-4">
@@ -265,13 +258,14 @@ export default function MerchantPayouts({ merchant, wallet = {}, settlements = [
                                         <button
                                             type="button"
                                             onClick={() => withdrawForm.setData('channel', 'mpesa')}
-                                            className={`p-2.5 rounded-xl font-bold border transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                                            className={`p-2.5 rounded-xl font-bold border transition cursor-pointer flex items-center justify-center gap-2 ${
                                                 withdrawForm.data.channel === 'mpesa'
                                                     ? 'border-[#E45C25] bg-[#E45C25]/10 text-[#E45C25]'
                                                     : 'border-gray-200 bg-white text-gray-600'
                                             }`}
                                         >
-                                            <span>M-Pesa B2C</span>
+                                            <img src={MPESA_LOGO} alt="M-Pesa" className="h-4 w-auto object-contain" />
+                                            <span>B2C</span>
                                         </button>
                                         <button
                                             type="button"
@@ -282,7 +276,10 @@ export default function MerchantPayouts({ merchant, wallet = {}, settlements = [
                                                     : 'border-gray-200 bg-white text-gray-600'
                                             }`}
                                         >
-                                            <span>Bank Transfer</span>
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18" />
+                                            </svg>
+                                            <span>Bank</span>
                                         </button>
                                     </div>
                                 </div>

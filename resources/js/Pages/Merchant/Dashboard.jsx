@@ -15,6 +15,7 @@ const isSessionExpired = (session) => {
 };
 
 export default function MerchantDashboard({ merchant, stats, wallet = {}, sessions = [] }) {
+    const [transactionsOpen, setTransactionsOpen] = useState(true);
     const [statusFilter, setStatusFilter] = useState('all');
     const [showFilters, setShowFilters] = useState(false);
     const [search, setSearch] = useState('');
@@ -132,7 +133,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
         <MerchantLayout title={`${merchant.name} — Evopay Wallet`} merchant={merchant}>
             {/* VIRTUAL CARD + LEDGER SUMMARY */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                {/* Evopay Virtual Card (Logo in top right, no text wordmark) */}
+                {/* Evopay Virtual Card with Transparent Logo */}
                 <div className="lg:col-span-7 bg-[#14171D] text-white rounded-3xl p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden border border-gray-800">
                     <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
@@ -163,15 +164,11 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                             </div>
                         </div>
 
-                        {/* Brand Logo Pill on Card */}
-                        <div className="bg-white rounded-xl px-2.5 py-1.5 flex items-center justify-center flex-shrink-0">
-                            <img
-                                src="/images/logo.png"
-                                onError={(e) => { e.currentTarget.src = '/assets/logo.png'; }}
-                                alt="Evopay"
-                                className="h-5 w-auto object-contain"
-                            />
-                        </div>
+                        <img
+                            src="/images/Transparent%20logo.png"
+                            alt="Evopay"
+                            className="h-7 sm:h-8 w-auto object-contain flex-shrink-0"
+                        />
                     </div>
 
                     {/* Real Activity Sparkline */}
@@ -279,99 +276,102 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                 </div>
             </section>
 
-            {/* FLUTTER-STYLE QUICK FINTECH ACTION TILES */}
-            <section className="grid grid-cols-4 gap-2.5 sm:gap-3">
+            {/* 3-BUTTON FINTECH ACTION TILES (Withdraw, Pay Link, Support) */}
+            <section className="grid grid-cols-3 gap-2.5 sm:gap-3">
                 <Link
                     href="/merchant/payouts"
-                    className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-2xl p-3 flex flex-col items-center text-center gap-2 transition"
+                    className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-2xl p-3.5 flex flex-col items-center text-center gap-2 transition"
                 >
                     <div className="w-10 h-10 rounded-full bg-[#E45C25]/10 text-[#E45C25] flex items-center justify-center">
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
                         </svg>
                     </div>
-                    <span className="text-[11px] font-bold text-gray-800 leading-tight">Withdraw</span>
+                    <span className="text-xs font-bold text-gray-800 leading-tight">Withdraw</span>
                 </Link>
 
                 <Link
                     href="/merchant/links"
-                    className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-2xl p-3 flex flex-col items-center text-center gap-2 transition"
+                    className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-2xl p-3.5 flex flex-col items-center text-center gap-2 transition"
                 >
                     <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
                         </svg>
                     </div>
-                    <span className="text-[11px] font-bold text-gray-800 leading-tight">Pay Link</span>
-                </Link>
-
-                <Link
-                    href="/merchant/developers"
-                    className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-2xl p-3 flex flex-col items-center text-center gap-2 transition"
-                >
-                    <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
-                        </svg>
-                    </div>
-                    <span className="text-[11px] font-bold text-gray-800 leading-tight">API Keys</span>
+                    <span className="text-xs font-bold text-gray-800 leading-tight">Pay Link</span>
                 </Link>
 
                 <Link
                     href="/merchant/profile"
-                    className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-2xl p-3 flex flex-col items-center text-center gap-2 transition"
+                    className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-2xl p-3.5 flex flex-col items-center text-center gap-2 transition"
                 >
                     <div className="w-10 h-10 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center">
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
                         </svg>
                     </div>
-                    <span className="text-[11px] font-bold text-gray-800 leading-tight">Support</span>
+                    <span className="text-xs font-bold text-gray-800 leading-tight">Support</span>
                 </Link>
             </section>
 
-            {/* TRANSACTIONS FEED */}
+            {/* COLLAPSIBLE TRANSACTIONS FEED */}
             <section className="bg-white rounded-3xl border border-gray-200 overflow-hidden">
                 <div className="p-4 sm:px-6 border-b border-gray-100 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5">
+                        <button
+                            type="button"
+                            onClick={() => setTransactionsOpen((v) => !v)}
+                            className="flex items-center gap-2 text-left cursor-pointer"
+                        >
                             <h2 className="text-base font-extrabold text-gray-900">Transactions</h2>
                             <span className="text-xs font-semibold text-gray-400">
                                 ({filteredSessions.length})
                             </span>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                            <button
-                                type="button"
-                                onClick={exportCsv}
-                                disabled={filteredSessions.length === 0}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-40 transition cursor-pointer"
+                            <svg
+                                className={`w-4 h-4 text-gray-500 transition-transform ${transactionsOpen ? 'rotate-180' : ''}`}
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2.2"
+                                viewBox="0 0 24 24"
                             >
-                                <svg className="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-                                </svg>
-                                <span>CSV</span>
-                            </button>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </button>
 
-                            <button
-                                type="button"
-                                onClick={() => setShowFilters((v) => !v)}
-                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer ${
-                                    showFilters || statusFilter !== 'all' || search
-                                        ? 'border-[#E45C25] text-[#E45C25] bg-[#E45C25]/5'
-                                        : 'border-gray-200 text-gray-700 bg-white hover:bg-gray-50'
-                                }`}
-                            >
-                                <span>Filters</span>
-                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 4.5h18M6 12h12m-9 7.5h6" />
-                                </svg>
-                            </button>
-                        </div>
+                        {transactionsOpen && (
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={exportCsv}
+                                    disabled={filteredSessions.length === 0}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-40 transition cursor-pointer"
+                                >
+                                    <svg className="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                                    </svg>
+                                    <span>CSV</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setShowFilters((v) => !v)}
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer ${
+                                        showFilters || statusFilter !== 'all' || search
+                                            ? 'border-[#E45C25] text-[#E45C25] bg-[#E45C25]/5'
+                                            : 'border-gray-200 text-gray-700 bg-white hover:bg-gray-50'
+                                    }`}
+                                >
+                                    <span>Filters</span>
+                                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M3 4.5h18M6 12h12m-9 7.5h6" />
+                                    </svg>
+                                </button>
+                            </div>
+                        )}
                     </div>
 
-                    {showFilters && (
+                    {transactionsOpen && showFilters && (
                         <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                             <div className="flex flex-wrap gap-1.5">
                                 {['all', 'paid', 'pending', 'refunded', 'failed'].map((tab) => (
@@ -401,110 +401,112 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                     )}
                 </div>
 
-                {filteredSessions.length === 0 ? (
-                    <div className="p-10 text-center text-xs text-gray-500">
-                        No transactions match your filter.
-                    </div>
-                ) : (
-                    <div className="divide-y divide-gray-100">
-                        {filteredSessions.map((s) => {
-                            const isPaid = s.status === 'paid';
-                            const isRefunded = s.status === 'refunded';
-                            const isMpesa = s.payment_method === 'mpesa';
-                            const expired = isSessionExpired(s);
+                {transactionsOpen && (
+                    filteredSessions.length === 0 ? (
+                        <div className="p-10 text-center text-xs text-gray-500">
+                            No transactions match your filter.
+                        </div>
+                    ) : (
+                        <div className="divide-y divide-gray-100">
+                            {filteredSessions.map((s) => {
+                                const isPaid = s.status === 'paid';
+                                const isRefunded = s.status === 'refunded';
+                                const isMpesa = s.payment_method === 'mpesa';
+                                const expired = isSessionExpired(s);
 
-                            return (
-                                <div
-                                    key={s.id}
-                                    onClick={() => setSelectedSession(s)}
-                                    className="p-4 sm:px-6 flex items-center justify-between gap-3 hover:bg-gray-50/70 transition cursor-pointer"
-                                >
-                                    <div className="flex items-center gap-3.5 min-w-0">
-                                        <div className={`w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0 ${
-                                            isPaid
-                                                ? 'bg-emerald-50 text-emerald-600'
-                                                : isRefunded
-                                                    ? 'bg-purple-50 text-purple-600'
-                                                    : expired
-                                                        ? 'bg-gray-100 text-gray-400'
-                                                        : 'bg-amber-50 text-amber-600'
-                                        }`}>
-                                            {isRefunded ? (
-                                                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
-                                                </svg>
-                                            ) : isPaid && isMpesa ? (
-                                                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
-                                                </svg>
-                                            ) : isPaid ? (
-                                                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" />
-                                                </svg>
-                                            ) : (
-                                                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                                </svg>
-                                            )}
-                                        </div>
-
-                                        <div className="min-w-0">
-                                            <p className="font-bold text-xs sm:text-sm text-gray-900 truncate">
-                                                {s.customer?.name || s.metadata?.title || s.merchant_reference}
-                                            </p>
-                                            <p className="text-[11px] text-gray-500 truncate mt-0.5">
-                                                {new Date(s.created_at).toLocaleDateString('en-KE', {
-                                                    day: 'numeric',
-                                                    month: 'short',
-                                                    year: 'numeric',
-                                                })}{' '}
-                                                |{' '}
-                                                {new Date(s.created_at).toLocaleTimeString('en-KE', {
-                                                    hour: '2-digit',
-                                                    minute: '2-digit',
-                                                })}
-                                                {s.mpesa_receipt ? ` · ${s.mpesa_receipt}` : ''}
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    <div className="text-right flex-shrink-0">
-                                        <p
-                                            className={`font-bold text-xs sm:text-sm ${
+                                return (
+                                    <div
+                                        key={s.id}
+                                        onClick={() => setSelectedSession(s)}
+                                        className="p-4 sm:px-6 flex items-center justify-between gap-3 hover:bg-gray-50/70 transition cursor-pointer"
+                                    >
+                                        <div className="flex items-center gap-3.5 min-w-0">
+                                            <div className={`w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0 ${
                                                 isPaid
-                                                    ? 'text-emerald-600'
+                                                    ? 'bg-emerald-50 text-emerald-600'
                                                     : isRefunded
-                                                        ? 'text-purple-600'
+                                                        ? 'bg-purple-50 text-purple-600'
                                                         : expired
-                                                            ? 'text-gray-400'
-                                                            : 'text-gray-900'
-                                            }`}
-                                        >
-                                            {isPaid ? `+ ${formatMoney(s.amount)}` : isRefunded ? `− ${formatMoney(s.amount)}` : formatMoney(s.amount)} {s.currency || 'KES'}
-                                        </p>
+                                                            ? 'bg-gray-100 text-gray-400'
+                                                            : 'bg-amber-50 text-amber-600'
+                                            }`}>
+                                                {isRefunded ? (
+                                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
+                                                    </svg>
+                                                ) : isPaid && isMpesa ? (
+                                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
+                                                    </svg>
+                                                ) : isPaid ? (
+                                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" />
+                                                    </svg>
+                                                ) : (
+                                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                    </svg>
+                                                )}
+                                            </div>
 
-                                        <div className="flex items-center justify-end gap-2 mt-0.5">
-                                            <span className="text-[10px] font-medium text-gray-400 capitalize">
-                                                {expired ? 'Expired' : s.status}
-                                            </span>
-                                            {isPaid && (
-                                                <button
-                                                    type="button"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        setRefundTarget(s);
-                                                    }}
-                                                    className="text-[11px] font-semibold text-[#E45C25] hover:underline cursor-pointer"
-                                                >
-                                                    Refund
-                                                </button>
-                                            )}
+                                            <div className="min-w-0">
+                                                <p className="font-bold text-xs sm:text-sm text-gray-900 truncate">
+                                                    {s.customer?.name || s.metadata?.title || s.merchant_reference}
+                                                </p>
+                                                <p className="text-[11px] text-gray-500 truncate mt-0.5">
+                                                    {new Date(s.created_at).toLocaleDateString('en-KE', {
+                                                        day: 'numeric',
+                                                        month: 'short',
+                                                        year: 'numeric',
+                                                    })}{' '}
+                                                    |{' '}
+                                                    {new Date(s.created_at).toLocaleTimeString('en-KE', {
+                                                        hour: '2-digit',
+                                                        minute: '2-digit',
+                                                    })}
+                                                    {s.mpesa_receipt ? ` · ${s.mpesa_receipt}` : ''}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div className="text-right flex-shrink-0">
+                                            <p
+                                                className={`font-bold text-xs sm:text-sm ${
+                                                    isPaid
+                                                        ? 'text-emerald-600'
+                                                        : isRefunded
+                                                            ? 'text-purple-600'
+                                                            : expired
+                                                                ? 'text-gray-400'
+                                                                : 'text-gray-900'
+                                                }`}
+                                            >
+                                                {isPaid ? `+ ${formatMoney(s.amount)}` : isRefunded ? `− ${formatMoney(s.amount)}` : formatMoney(s.amount)} {s.currency || 'KES'}
+                                            </p>
+
+                                            <div className="flex items-center justify-end gap-2 mt-0.5">
+                                                <span className="text-[10px] font-medium text-gray-400 capitalize">
+                                                    {expired ? 'Expired' : s.status}
+                                                </span>
+                                                {isPaid && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            setRefundTarget(s);
+                                                        }}
+                                                        className="text-[11px] font-semibold text-[#E45C25] hover:underline cursor-pointer"
+                                                    >
+                                                        Refund
+                                                    </button>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            );
-                        })}
-                    </div>
+                                );
+                            })}
+                        </div>
+                    )
                 )}
             </section>
 
