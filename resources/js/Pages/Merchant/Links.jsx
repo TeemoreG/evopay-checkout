@@ -30,6 +30,9 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
         expires_hours: '168',
     });
 
+    const paidCount = paymentLinks.filter((pl) => pl.status === 'paid').length;
+    const activeCount = paymentLinks.filter((pl) => pl.status === 'pending' && !isSessionExpired(pl)).length;
+
     const copyText = (key, value) => {
         if (!value) return;
         navigator.clipboard?.writeText(value);
@@ -84,29 +87,56 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
 
     return (
         <MerchantLayout title={`Payment Links — ${merchant.name}`} merchant={merchant}>
-            {/* Header */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight">
-                        Payment Links
-                    </h1>
-                    <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
-                        Create branded checkout links for M-Pesa & Card payments anywhere.
-                    </p>
+            {/* Header + 3-Stat Summary */}
+            <section className="bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-11 h-11 rounded-2xl bg-[#E45C25]/10 text-[#E45C25] flex items-center justify-center flex-shrink-0">
+                            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+                            </svg>
+                        </div>
+                        <div className="min-w-0">
+                            <h1 className="text-lg sm:text-xl font-extrabold text-gray-900 tracking-tight truncate">
+                                Payment Links
+                            </h1>
+                            <p className="text-xs text-gray-500 truncate">
+                                Share branded checkout links for M-Pesa & Card.
+                            </p>
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setCreatedLink(null);
+                            setLinkError(null);
+                            setIsLinkModalOpen(true);
+                        }}
+                        className="bg-[#E45C25] hover:bg-[#CF501D] text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl transition cursor-pointer inline-flex items-center gap-1.5"
+                    >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                        </svg>
+                        <span>New Link</span>
+                    </button>
                 </div>
 
-                <button
-                    type="button"
-                    onClick={() => {
-                        setCreatedLink(null);
-                        setLinkError(null);
-                        setIsLinkModalOpen(true);
-                    }}
-                    className="bg-[#E45C25] hover:bg-[#CF501D] text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-full transition cursor-pointer"
-                >
-                    + New Payment Link
-                </button>
-            </div>
+                <div className="grid grid-cols-3 gap-2.5 pt-3 border-t border-gray-100 text-xs">
+                    <div className="p-3 rounded-2xl bg-gray-50 border border-gray-100">
+                        <span className="text-[10px] font-bold uppercase text-gray-400 block">Total</span>
+                        <span className="font-extrabold text-gray-900 mt-0.5 block">{paymentLinks.length}</span>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-gray-50 border border-gray-100">
+                        <span className="text-[10px] font-bold uppercase text-gray-400 block">Active</span>
+                        <span className="font-extrabold text-[#E45C25] mt-0.5 block">{activeCount}</span>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-gray-50 border border-gray-100">
+                        <span className="text-[10px] font-bold uppercase text-gray-400 block">Paid</span>
+                        <span className="font-extrabold text-emerald-600 mt-0.5 block">{paidCount}</span>
+                    </div>
+                </div>
+            </section>
 
             {/* Links List */}
             <section className="bg-white rounded-3xl border border-gray-200 overflow-hidden">
@@ -123,7 +153,7 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
                                 setLinkError(null);
                                 setIsLinkModalOpen(true);
                             }}
-                            className="bg-[#E45C25] text-white text-xs font-bold px-5 py-2.5 rounded-full cursor-pointer"
+                            className="bg-[#E45C25] text-white text-xs font-bold px-5 py-2.5 rounded-2xl cursor-pointer"
                         >
                             Create First Payment Link
                         </button>
@@ -136,8 +166,8 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
 
                             return (
                                 <div key={pl.id} className="p-4 sm:px-6 flex items-center justify-between gap-3 hover:bg-gray-50/70 transition">
-                                    <div className="flex items-center gap-3.5 min-w-0">
-                                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <div className={`w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0 ${
                                             isPaid
                                                 ? 'bg-emerald-50 text-emerald-600'
                                                 : expired
@@ -166,13 +196,13 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
 
                                     <div className="flex items-center gap-2 flex-shrink-0">
                                         <p className="font-bold text-xs sm:text-sm text-gray-900 mr-1">
-                                            {formatMoney(pl.amount)} {pl.currency || 'KES'}
+                                            {formatMoney(pl.amount)}
                                         </p>
 
                                         <button
                                             type="button"
                                             onClick={() => copyText(`pl-${pl.id}`, pl.checkout_url)}
-                                            className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 cursor-pointer"
+                                            className="p-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 cursor-pointer"
                                             title="Copy Payment Link"
                                         >
                                             <CopyIcon copied={copiedKey === `pl-${pl.id}`} />
@@ -183,7 +213,7 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
                                                 href={whatsappShareUrl(pl)}
                                                 target="_blank"
                                                 rel="noreferrer"
-                                                className="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold hover:bg-emerald-100"
+                                                className="px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold hover:bg-emerald-100"
                                             >
                                                 Share
                                             </a>

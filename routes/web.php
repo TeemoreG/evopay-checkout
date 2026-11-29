@@ -70,6 +70,7 @@ Route::prefix('merchant')->middleware(['auth', 'role:merchant'])->name('merchant
     Route::get('/links', [MerchantPortalController::class, 'links'])->name('links');
     Route::get('/payouts', [MerchantPortalController::class, 'payouts'])->name('payouts');
     Route::get('/profile', [MerchantPortalController::class, 'profile'])->name('profile');
+    Route::post('/profile', [MerchantPortalController::class, 'updateProfile'])->name('profile.update');
 });
 
 // ============================================================================

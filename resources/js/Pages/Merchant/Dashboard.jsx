@@ -132,21 +132,21 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
         <MerchantLayout title={`${merchant.name} — Evopay Wallet`} merchant={merchant}>
             {/* VIRTUAL CARD + LEDGER SUMMARY */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                {/* Virtual Card */}
+                {/* Evopay Virtual Card (Logo in top right, no text wordmark) */}
                 <div className="lg:col-span-7 bg-[#14171D] text-white rounded-3xl p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden border border-gray-800">
                     <div className="flex items-start justify-between gap-3">
-                        <div>
+                        <div className="min-w-0">
                             <span className="text-[11px] font-medium text-gray-400 block">
                                 Virtual Account
                             </span>
                             <div className="flex items-center gap-2 mt-0.5">
-                                <span className="font-mono text-xs sm:text-sm font-semibold tracking-wider text-gray-200">
+                                <span className="font-mono text-xs sm:text-sm font-semibold tracking-wider text-gray-200 truncate">
                                     {virtualAccountId}
                                 </span>
                                 <button
                                     type="button"
                                     onClick={copyVirtualId}
-                                    className="p-1 rounded-md text-gray-400 hover:text-[#E45C25] hover:bg-white/10 transition cursor-pointer"
+                                    className="p-1 rounded-md text-gray-400 hover:text-[#E45C25] hover:bg-white/10 transition cursor-pointer flex-shrink-0"
                                     title="Copy Virtual Account ID"
                                     aria-label="Copy Virtual Account ID"
                                 >
@@ -163,10 +163,14 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                             </div>
                         </div>
 
-                        <div className="text-right">
-                            <span className="font-black text-base sm:text-lg tracking-tight text-white">
-                                EVO<span className="text-[#E45C25]">PAY</span>
-                            </span>
+                        {/* Brand Logo Pill on Card */}
+                        <div className="bg-white rounded-xl px-2.5 py-1.5 flex items-center justify-center flex-shrink-0">
+                            <img
+                                src="/images/logo.png"
+                                onError={(e) => { e.currentTarget.src = '/assets/logo.png'; }}
+                                alt="Evopay"
+                                className="h-5 w-auto object-contain"
+                            />
                         </div>
                     </div>
 
@@ -186,19 +190,19 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
 
                     {/* Available Balance + Eye Toggle */}
                     <div className="flex items-end justify-between gap-3">
-                        <div>
+                        <div className="min-w-0">
                             <span className="text-[11px] text-gray-400 block">
                                 Available Balance
                             </span>
                             <div className="flex items-center gap-2.5 mt-0.5">
-                                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white truncate">
                                     {showBalance ? `${formatMoney(availableBalance)} KES` : '•••••• KES'}
                                 </h1>
 
                                 <button
                                     type="button"
                                     onClick={() => setShowBalance((v) => !v)}
-                                    className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-gray-200 transition cursor-pointer"
+                                    className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-gray-200 transition cursor-pointer flex-shrink-0"
                                     title={showBalance ? 'Hide balance' : 'Check balance'}
                                     aria-label={showBalance ? 'Hide balance' : 'Check balance'}
                                 >
@@ -216,18 +220,21 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                             </div>
                         </div>
 
-                        <span className="bg-white text-gray-900 text-[10px] font-bold px-3 py-1 rounded-full">
+                        <span className="bg-white text-gray-900 text-[10px] font-bold px-3 py-1 rounded-full flex-shrink-0">
                             Primary
                         </span>
                     </div>
                 </div>
 
-                {/* Banking Ledger Summary + Quick Actions */}
+                {/* Banking Ledger Summary */}
                 <div className="lg:col-span-5 bg-white rounded-3xl border border-gray-200 p-5 flex flex-col justify-between gap-4">
                     <div className="space-y-2.5 text-xs">
                         <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                                Wallet Ledger
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                                <svg className="w-3.5 h-3.5 text-[#E45C25]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+                                </svg>
+                                <span>Wallet Ledger</span>
                             </span>
                             <span className="text-[11px] font-semibold text-gray-500">
                                 {stats.paid_count || 0} paid txns
@@ -260,25 +267,67 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2.5 pt-1">
-                        <Link
-                            href="/merchant/payouts"
-                            className="bg-[#E45C25] hover:bg-[#CF501D] text-white font-bold text-xs py-3 px-4 rounded-full transition flex items-center justify-center gap-1.5"
-                        >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
-                            </svg>
-                            <span>Withdraw</span>
-                        </Link>
-
-                        <Link
-                            href="/merchant/links"
-                            className="bg-gray-100 hover:bg-gray-200 text-gray-900 font-bold text-xs py-3 px-4 rounded-full transition flex items-center justify-center gap-1.5"
-                        >
-                            <span>+ Payment Link</span>
-                        </Link>
-                    </div>
+                    <Link
+                        href="/merchant/payouts"
+                        className="w-full bg-[#E45C25] hover:bg-[#CF501D] text-white font-bold text-xs py-3 px-4 rounded-2xl transition flex items-center justify-center gap-2"
+                    >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
+                        </svg>
+                        <span>Withdraw to M-Pesa / Bank</span>
+                    </Link>
                 </div>
+            </section>
+
+            {/* FLUTTER-STYLE QUICK FINTECH ACTION TILES */}
+            <section className="grid grid-cols-4 gap-2.5 sm:gap-3">
+                <Link
+                    href="/merchant/payouts"
+                    className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-2xl p-3 flex flex-col items-center text-center gap-2 transition"
+                >
+                    <div className="w-10 h-10 rounded-full bg-[#E45C25]/10 text-[#E45C25] flex items-center justify-center">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
+                        </svg>
+                    </div>
+                    <span className="text-[11px] font-bold text-gray-800 leading-tight">Withdraw</span>
+                </Link>
+
+                <Link
+                    href="/merchant/links"
+                    className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-2xl p-3 flex flex-col items-center text-center gap-2 transition"
+                >
+                    <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+                        </svg>
+                    </div>
+                    <span className="text-[11px] font-bold text-gray-800 leading-tight">Pay Link</span>
+                </Link>
+
+                <Link
+                    href="/merchant/developers"
+                    className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-2xl p-3 flex flex-col items-center text-center gap-2 transition"
+                >
+                    <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
+                        </svg>
+                    </div>
+                    <span className="text-[11px] font-bold text-gray-800 leading-tight">API Keys</span>
+                </Link>
+
+                <Link
+                    href="/merchant/profile"
+                    className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-2xl p-3 flex flex-col items-center text-center gap-2 transition"
+                >
+                    <div className="w-10 h-10 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
+                        </svg>
+                    </div>
+                    <span className="text-[11px] font-bold text-gray-800 leading-tight">Support</span>
+                </Link>
             </section>
 
             {/* TRANSACTIONS FEED */}
@@ -297,15 +346,18 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                                 type="button"
                                 onClick={exportCsv}
                                 disabled={filteredSessions.length === 0}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-semibold text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-40 transition cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-40 transition cursor-pointer"
                             >
-                                <span>Export CSV</span>
+                                <svg className="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                                </svg>
+                                <span>CSV</span>
                             </button>
 
                             <button
                                 type="button"
                                 onClick={() => setShowFilters((v) => !v)}
-                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition cursor-pointer ${
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer ${
                                     showFilters || statusFilter !== 'all' || search
                                         ? 'border-[#E45C25] text-[#E45C25] bg-[#E45C25]/5'
                                         : 'border-gray-200 text-gray-700 bg-white hover:bg-gray-50'
@@ -358,6 +410,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                         {filteredSessions.map((s) => {
                             const isPaid = s.status === 'paid';
                             const isRefunded = s.status === 'refunded';
+                            const isMpesa = s.payment_method === 'mpesa';
                             const expired = isSessionExpired(s);
 
                             return (
@@ -367,17 +420,29 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                                     className="p-4 sm:px-6 flex items-center justify-between gap-3 hover:bg-gray-50/70 transition cursor-pointer"
                                 >
                                     <div className="flex items-center gap-3.5 min-w-0">
-                                        <div className="w-10 h-10 rounded-xl bg-gray-100 text-gray-600 flex items-center justify-center flex-shrink-0">
-                                            {isPaid ? (
-                                                <svg className="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" />
-                                                </svg>
-                                            ) : isRefunded ? (
-                                                <svg className="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+                                        <div className={`w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0 ${
+                                            isPaid
+                                                ? 'bg-emerald-50 text-emerald-600'
+                                                : isRefunded
+                                                    ? 'bg-purple-50 text-purple-600'
+                                                    : expired
+                                                        ? 'bg-gray-100 text-gray-400'
+                                                        : 'bg-amber-50 text-amber-600'
+                                        }`}>
+                                            {isRefunded ? (
+                                                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
                                                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
                                                 </svg>
+                                            ) : isPaid && isMpesa ? (
+                                                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
+                                                </svg>
+                                            ) : isPaid ? (
+                                                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" />
+                                                </svg>
                                             ) : (
-                                                <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+                                                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
                                                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                                                 </svg>
                                             )}
@@ -492,9 +557,9 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                                 <span className="text-gray-500">Receipt</span>
                                 <span className="font-mono font-semibold text-emerald-700">{selectedSession.mpesa_receipt || '—'}</span>
                             </div>
-                            <div className="flex justify-between py-1.5">
-                                <span className="text-gray-500">Session Token</span>
-                                <span className="font-mono text-gray-600">{selectedSession.token}</span>
+                            <div className="flex justify-between py-1.5 gap-3">
+                                <span className="text-gray-500 flex-shrink-0">Session Token</span>
+                                <span className="font-mono text-gray-600 truncate">{selectedSession.token}</span>
                             </div>
                         </div>
 

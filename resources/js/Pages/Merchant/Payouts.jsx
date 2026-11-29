@@ -42,27 +42,79 @@ export default function MerchantPayouts({ merchant, wallet = {}, settlements = [
 
     return (
         <MerchantLayout title={`Payouts — ${merchant.name}`} merchant={merchant}>
-            {/* Header & Balance Card */}
-            <section className="bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                        Available for Payout
-                    </span>
-                    <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mt-0.5">
-                        {formatMoney(availableBalance)} <span className="text-sm font-bold text-[#E45C25]">KES</span>
-                    </h1>
-                    <p className="text-xs text-gray-500 mt-1">
-                        Total Settled: <strong className="text-gray-800">{formatMoney(wallet.total_withdrawn || 0)} KES</strong>
-                    </p>
+            {/* Fintech Balance & Action Hero */}
+            <section className="bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-3.5">
+                        <div className="w-12 h-12 rounded-2xl bg-[#E45C25]/10 text-[#E45C25] flex items-center justify-center flex-shrink-0">
+                            <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                                Available for Payout
+                            </span>
+                            <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mt-0.5">
+                                {formatMoney(availableBalance)} <span className="text-sm font-bold text-[#E45C25]">KES</span>
+                            </h1>
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={() => setIsWithdrawOpen(true)}
+                        className="bg-[#E45C25] hover:bg-[#CF501D] text-white font-bold text-xs sm:text-sm py-3 px-6 rounded-2xl transition cursor-pointer inline-flex items-center justify-center gap-2"
+                    >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
+                        </svg>
+                        <span>Withdraw Funds</span>
+                    </button>
                 </div>
 
-                <button
-                    type="button"
-                    onClick={() => setIsWithdrawOpen(true)}
-                    className="bg-[#E45C25] hover:bg-[#CF501D] text-white font-bold text-xs sm:text-sm py-3 px-6 rounded-full transition cursor-pointer self-start sm:self-center"
-                >
-                    Withdraw Funds →
-                </button>
+                {/* 3-Column Payout Metrics */}
+                <div className="grid grid-cols-3 gap-2.5 pt-4 border-t border-gray-100 text-xs">
+                    <div className="p-3 rounded-2xl bg-gray-50 border border-gray-100">
+                        <span className="text-[10px] font-bold uppercase text-gray-400 block">Gross Paid</span>
+                        <span className="font-bold text-gray-900 mt-0.5 block truncate">{formatMoney(wallet.gross_volume || 0)}</span>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-gray-50 border border-gray-100">
+                        <span className="text-[10px] font-bold uppercase text-gray-400 block">Settled Out</span>
+                        <span className="font-bold text-gray-900 mt-0.5 block truncate">{formatMoney(wallet.total_withdrawn || 0)}</span>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-gray-50 border border-gray-100">
+                        <span className="text-[10px] font-bold uppercase text-gray-400 block">Fees ({merchant.fee_percent}%)</span>
+                        <span className="font-bold text-gray-900 mt-0.5 block truncate">{formatMoney(wallet.total_fees || 0)}</span>
+                    </div>
+                </div>
+            </section>
+
+            {/* Settlement Channels Info Strip */}
+            <section className="grid sm:grid-cols-2 gap-3">
+                <div className="bg-white rounded-2xl border border-gray-200 p-4 flex items-center gap-3.5">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
+                        </svg>
+                    </div>
+                    <div>
+                        <p className="text-xs font-bold text-gray-900">M-Pesa B2C Payouts</p>
+                        <p className="text-[11px] text-gray-500">Direct mobile money settlement · Min 100 KES</p>
+                    </div>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-gray-200 p-4 flex items-center gap-3.5">
+                    <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <p className="text-xs font-bold text-gray-900">Bank Transfer (EFT / PesaLink)</p>
+                        <p className="text-[11px] text-gray-500">Settle directly into your business bank account</p>
+                    </div>
+                </div>
             </section>
 
             {/* Settlement History */}
@@ -82,6 +134,7 @@ export default function MerchantPayouts({ merchant, wallet = {}, settlements = [
                             const dest = typeof set.destination === 'string'
                                 ? JSON.parse(set.destination)
                                 : (set.destination || {});
+                            const isBank = set.channel === 'bank';
 
                             return (
                                 <div
@@ -89,10 +142,16 @@ export default function MerchantPayouts({ merchant, wallet = {}, settlements = [
                                     className="p-4 sm:px-6 flex items-center justify-between gap-3 hover:bg-gray-50/70"
                                 >
                                     <div className="flex items-center gap-3.5 min-w-0">
-                                        <div className="w-10 h-10 rounded-xl bg-[#E45C25]/10 text-[#E45C25] flex items-center justify-center flex-shrink-0">
-                                            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
-                                            </svg>
+                                        <div className="w-10 h-10 rounded-2xl bg-[#E45C25]/10 text-[#E45C25] flex items-center justify-center flex-shrink-0">
+                                            {isBank ? (
+                                                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18" />
+                                                </svg>
+                                            ) : (
+                                                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3" />
+                                                </svg>
+                                            )}
                                         </div>
                                         <div className="min-w-0">
                                             <p className="font-mono font-bold text-xs sm:text-sm text-gray-900 truncate">
@@ -201,29 +260,29 @@ export default function MerchantPayouts({ merchant, wallet = {}, settlements = [
                                 </div>
 
                                 <div>
-                                    <label className="font-semibold text-gray-700 mb-1 block">Payout Channel</label>
+                                    <label className="font-semibold text-gray-700 mb-1.5 block">Payout Channel</label>
                                     <div className="grid grid-cols-2 gap-2">
                                         <button
                                             type="button"
                                             onClick={() => withdrawForm.setData('channel', 'mpesa')}
-                                            className={`py-2 rounded-xl font-bold border transition cursor-pointer ${
+                                            className={`p-2.5 rounded-xl font-bold border transition cursor-pointer flex items-center justify-center gap-1.5 ${
                                                 withdrawForm.data.channel === 'mpesa'
                                                     ? 'border-[#E45C25] bg-[#E45C25]/10 text-[#E45C25]'
                                                     : 'border-gray-200 bg-white text-gray-600'
                                             }`}
                                         >
-                                            M-Pesa B2C
+                                            <span>M-Pesa B2C</span>
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => withdrawForm.setData('channel', 'bank')}
-                                            className={`py-2 rounded-xl font-bold border transition cursor-pointer ${
+                                            className={`p-2.5 rounded-xl font-bold border transition cursor-pointer flex items-center justify-center gap-1.5 ${
                                                 withdrawForm.data.channel === 'bank'
                                                     ? 'border-[#E45C25] bg-[#E45C25]/10 text-[#E45C25]'
                                                     : 'border-gray-200 bg-white text-gray-600'
                                             }`}
                                         >
-                                            Bank Transfer
+                                            <span>Bank Transfer</span>
                                         </button>
                                     </div>
                                 </div>

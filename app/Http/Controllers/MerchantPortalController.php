@@ -19,6 +19,7 @@ class MerchantPortalController extends Controller
         return [
             'name' => $merchant->name,
             'slug' => $merchant->slug,
+            'email' => $merchant->email,
             'logo_url' => $merchant->logo_url,
             'fee_percent' => (float) $merchant->fee_percent,
             'settlement_details' => $merchant->settlement_details ?? [],
@@ -145,6 +146,27 @@ class MerchantPortalController extends Controller
                 'total_count' => $walletData['total_count'],
             ],
         ]);
+    }
+
+    public function updateProfile(Request $request)
+    {
+        $merchant = $request->user()->merchant;
+
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'nullable|email|max:255',
+            'logo_url' => 'nullable|url|max:2048',
+        ]);
+
+        $merchant->update([
+            'name' => trim($data['name']),
+            'email' => isset($data['email']) && trim($data['email']) !== '' ? trim($data['email']) : null,
+            'logo_url' => isset($data['logo_url']) && trim($data['logo_url']) !== '' ? trim($data['logo_url']) : null,
+        ]);
+
+        $request->user()->update(['name' => $merchant->name]);
+
+        return redirect()->back()->with('success', 'Profile updated successfully.');
     }
 
     public function createPaymentLink(Request $request)
