@@ -1,0 +1,43 @@
+{
+    "id": "/login?source=pwa",
+    "name": "Evopay Partner Portal",
+    "short_name": "Evopay",
+    "description": "Evopay Merchant Console & Driver Fleet Dispatch",
+    "start_url": "/login?source=pwa",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#F6F7F9",
+    "theme_color": "#E45C25",
+    "orientation": "portrait-primary",
+    "categories": ["business", "finance", "productivity"],
+    "icons": [
+        {
+            "src": "/images/favicon.png",
+            "sizes": "any 192x192 512x512",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/images/favicon.png",
+            "sizes": "any 192x192 512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ],
+    "screenshots": [
+        {
+            "src": "/images/hero.png",
+            "sizes": "1280x720",
+            "type": "image/png",
+            "form_factor": "wide",
+            "label": "Evopay Dashboard"
+        },
+        {
+            "src": "/images/hero.png",
+            "sizes": "720x1280",
+            "type": "image/png",
+            "form_factor": "narrow",
+            "label": "Evopay Mobile"
+        }
+    ]
+}

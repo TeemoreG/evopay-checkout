@@ -1,12 +1,26 @@
-self.addEventListener('install', () => {
+const CACHE_NAME = 'evopay-v1';
+
+self.addEventListener('install', (event) => {
     self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
-    event.waitUntil(self.clients.claim());
+    event.waitUntil(
+        caches.keys().then((keys) => {
+            return Promise.all(
+                keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+            );
+        }).then(() => self.clients.claim())
+    );
 });
 
 self.addEventListener('fetch', (event) => {
+    // Only handle GET requests; pass through to network
     if (event.request.method !== 'GET') return;
-    event.respondWith(fetch(event.request));
+
+    event.respondWith(
+        fetch(event.request).catch(() => {
+            return caches.match(event.request);
+        })
+    );
 });
