@@ -1,15 +1,15 @@
+import { Head, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import MainLayout from '../../Layouts/MainLayout';
 
-const formatMoney = (amount, currency = 'KES') =>
-    `${currency} ` + Number(amount || 0).toLocaleString('en-KE', { minimumFractionDigits: 0 });
+const formatAmount = (v, currency = 'KES') =>
+    `${currency} ` + Number(v || 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const paymentMethods = [
     {
         key: 'mpesa',
         label: 'M-Pesa',
-        subtitle: 'STK Push',
+        subtitle: 'Instant STK prompt',
         image: 'https://res.cloudinary.com/dvqjgbdhp/image/upload/v1795000028/1_q6VZ_q0WIism6TgZ9kBIWQ_km524l.png',
         disabled: false,
     },
@@ -22,7 +22,7 @@ const paymentMethods = [
     },
     {
         key: 'airtel',
-        label: 'Airtel',
+        label: 'Airtel Money',
         subtitle: 'Coming soon',
         image: 'https://res.cloudinary.com/dvqjgbdhp/image/upload/v1795000336/Airtel-Money-Logo_zhsldw.png',
         disabled: true,
@@ -33,6 +33,9 @@ export default function GatewayPay({ session, merchant }) {
     const [selected, setSelected] = useState('mpesa');
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState(session.failure_reason || null);
+
+    const linkTitle = session.metadata?.title || 'Payment Request';
+    const linkDescription = session.metadata?.description || null;
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -48,14 +51,14 @@ export default function GatewayPay({ session, merchant }) {
         setError(null);
 
         if (selected === 'mpesa') {
-            window.location.href = `/c/${session.token}/mpesa`;
+            router.visit(`/c/${encodeURIComponent(session.token)}/mpesa`);
             return;
         }
 
         if (selected === 'card') {
             setIsLoading(true);
             try {
-                const res = await axios.post(`/c/${session.token}/mpgs/init`);
+                const res = await axios.post(`/c/${encodeURIComponent(session.token)}/mpgs/init`);
 
                 if (res.data.status === 'redirect' && res.data.url) {
                     window.location.href = res.data.url;
@@ -76,161 +79,180 @@ export default function GatewayPay({ session, merchant }) {
     };
 
     return (
-        <MainLayout minimal>
-            <div className="min-h-[82vh] flex flex-col justify-center py-6 sm:py-12 px-4 sm:px-6">
-                <div className="w-full max-w-lg mx-auto bg-white rounded-3xl border border-brand-border p-6 sm:p-9 shadow-xs">
-                    {/* Merchant Branding Bar */}
-                    <div className="flex items-center justify-between pb-4 border-b border-brand-border">
-                        <div className="flex items-center gap-2">
+        <div className="min-h-screen bg-white text-gray-900 flex flex-col justify-between">
+            <Head title={`Pay ${merchant.name} — Evopay`} />
+
+            {/* Top Bar */}
+            <header className="border-b border-gray-100 px-4 sm:px-6 h-14 flex items-center justify-between max-w-2xl w-full mx-auto">
+                <div className="flex items-center gap-2">
+                    <img
+                        src="/images/logo.png"
+                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                        alt="Evopay"
+                        className="h-6 w-auto object-contain"
+                    />
+                </div>
+
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+                    </svg>
+                    <span>Encrypted</span>
+                </div>
+            </header>
+
+            {/* Main Edge-to-Edge Responsive Checkout Sheet */}
+            <main className="flex-1 w-full max-w-lg mx-auto px-5 py-6 sm:py-10 flex flex-col justify-between">
+                <div className="space-y-6">
+                    {/* Merchant Identity + Amount Summary (Flat, no heavy card box) */}
+                    <div className="text-center space-y-3 pb-6 border-b border-gray-100">
+                        <div className="flex justify-center">
                             {merchant.logo_url ? (
-                                <img src={merchant.logo_url} alt={merchant.name} className="h-6 max-w-[120px] object-contain" />
+                                <img
+                                    src={merchant.logo_url}
+                                    alt={merchant.name}
+                                    className="w-12 h-12 rounded-2xl object-contain border border-gray-100 p-1"
+                                />
                             ) : (
-                                <div className="w-6 h-6 rounded-full bg-brand-primary/10 text-brand-primary font-bold text-[10px] flex items-center justify-center">
-                                    {merchant.name.slice(0, 2).toUpperCase()}
+                                <div className="w-12 h-12 rounded-2xl bg-[#E45C25]/10 text-[#E45C25] font-black text-base flex items-center justify-center">
+                                    {(merchant.name || 'M').slice(0, 2).toUpperCase()}
                                 </div>
                             )}
-                            <span className="text-xs font-bold text-brand-dark truncate max-w-[160px]">
-                                {merchant.name}
+                        </div>
+
+                        <div>
+                            <p className="text-xs font-bold uppercase tracking-wider text-gray-400">
+                                Pay {merchant.name}
+                            </p>
+                            <h1 className="text-3xl sm:text-4xl font-black text-gray-900 tracking-tight mt-1">
+                                {formatAmount(session.amount, session.currency)}
+                            </h1>
+                            {session.metadata?.source === 'payment_link' && (
+                                <p className="text-sm font-bold text-gray-800 mt-1.5">{linkTitle}</p>
+                            )}
+                            {linkDescription && (
+                                <p className="text-xs text-gray-500 mt-0.5 max-w-sm mx-auto">{linkDescription}</p>
+                            )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-gray-500 pt-1">
+                            <span>
+                                Ref: <strong className="font-mono text-gray-700">{session.merchant_reference}</strong>
                             </span>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 text-[10px] text-gray-500 font-medium">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                            <span>Secured by Evopay</span>
-                        </div>
-                    </div>
-
-                    {/* Amount & Reference Hero */}
-                    <div className="py-6 text-center border-b border-brand-border/60">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
-                            Amount to Pay
-                        </p>
-                        <p className="text-3xl sm:text-4xl font-extrabold text-brand-dark mt-1 tracking-tight">
-                            {formatMoney(session.amount, session.currency)}
-                        </p>
-                        <div className="mt-2 flex items-center justify-center gap-2 text-xs text-gray-500">
-                            <span>Ref: <strong className="text-brand-dark">{session.merchant_reference}</strong></span>
                             {session.customer?.name && (
-                                <>
-                                    <span>•</span>
-                                    <span>{session.customer.name}</span>
-                                </>
+                                <span>
+                                    Customer: <strong className="text-gray-700">{session.customer.name}</strong>
+                                </span>
                             )}
                         </div>
                     </div>
 
                     {/* Error Banner */}
                     {error && (
-                        <div className="my-4 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-700 flex items-start justify-between gap-2 shadow-xs">
-                            <div className="flex items-start gap-1.5">
-                                <span className="text-red-500 font-bold">✕</span>
-                                <div>
-                                    <p className="font-bold text-red-800">Notice</p>
-                                    <p className="mt-0.5">{error}</p>
-                                </div>
+                        <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-700 flex items-start justify-between gap-2">
+                            <div>
+                                <p className="font-bold text-red-800">Payment not completed</p>
+                                <p className="mt-0.5">{error}</p>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setError(null)}
-                                className="text-[11px] font-semibold text-red-600 hover:text-red-800 cursor-pointer"
+                                className="text-[11px] font-bold text-red-600 hover:underline cursor-pointer flex-shrink-0"
                             >
                                 Dismiss
                             </button>
                         </div>
                     )}
 
-                    {/* Payment Rails in 3-Column Row */}
-                    <div className="pt-5 pb-3">
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                            Select Payment Method
+                    {/* Payment Method Selector */}
+                    <div className="space-y-2.5">
+                        <p className="text-xs font-bold uppercase tracking-wider text-gray-400">
+                            Choose Payment Method
                         </p>
-                    </div>
 
-                    <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                        {paymentMethods.map((pm) => {
-                            const isSelected = selected === pm.key;
-                            return (
-                                <button
-                                    key={pm.key}
-                                    type="button"
-                                    disabled={pm.disabled || isLoading}
-                                    onClick={() => setSelected(pm.key)}
-                                    className={`relative flex flex-col items-center justify-between p-3 rounded-2xl border transition-all text-center h-28 cursor-pointer ${
-                                        pm.disabled
-                                            ? 'border-brand-border bg-gray-50 opacity-45 cursor-not-allowed'
-                                            : isSelected
-                                                ? 'border-brand-primary bg-brand-primary/5 ring-2 ring-brand-primary/20 shadow-xs'
-                                                : 'border-brand-border bg-white hover:border-brand-primary/40 hover:bg-gray-50/50'
-                                    }`}
-                                >
-                                    {isSelected && !pm.disabled && (
-                                        <span className="absolute top-1.5 right-1.5 w-3.5 h-3.5 bg-brand-primary text-white rounded-full flex items-center justify-center text-[8px] font-bold">
-                                            ✓
-                                        </span>
-                                    )}
+                        <div className="divide-y divide-gray-100 border-y border-gray-100">
+                            {paymentMethods.map((pm) => {
+                                const isSelected = selected === pm.key;
+                                return (
+                                    <button
+                                        key={pm.key}
+                                        type="button"
+                                        disabled={pm.disabled || isLoading}
+                                        onClick={() => setSelected(pm.key)}
+                                        className={`w-full py-4 px-2 flex items-center justify-between gap-3 text-left transition ${
+                                            pm.disabled
+                                                ? 'opacity-45 cursor-not-allowed'
+                                                : 'hover:bg-gray-50/70 cursor-pointer'
+                                        }`}
+                                    >
+                                        <div className="flex items-center gap-3.5 min-w-0">
+                                            <div className="w-12 h-9 rounded-lg bg-gray-50 border border-gray-100 p-1 flex items-center justify-center flex-shrink-0">
+                                                <img
+                                                    src={pm.image}
+                                                    alt={pm.label}
+                                                    className="max-h-full max-w-full object-contain"
+                                                />
+                                            </div>
+                                            <div className="min-w-0">
+                                                <p className="font-bold text-sm text-gray-900">{pm.label}</p>
+                                                <p className="text-xs text-gray-500">{pm.subtitle}</p>
+                                            </div>
+                                        </div>
 
-                                    {pm.disabled && (
-                                        <span className="absolute top-1.5 right-1.5 text-[7px] bg-gray-200 text-gray-600 px-1 py-0.2 rounded font-bold uppercase">
-                                            Soon
-                                        </span>
-                                    )}
-
-                                    <div className="h-8 w-full flex items-center justify-center mt-1">
-                                        <img src={pm.image} alt="" className="max-h-6 max-w-[80%] object-contain" />
-                                    </div>
-
-                                    <div className="w-full">
-                                        <p className="font-bold text-xs text-brand-dark truncate leading-tight">
-                                            {pm.label}
-                                        </p>
-                                        <p className="text-[10px] text-gray-400 truncate mt-0.5">
-                                            {pm.subtitle}
-                                        </p>
-                                    </div>
-                                </button>
-                            );
-                        })}
-                    </div>
-
-                    {/* Action Button */}
-                    <div className="pt-6">
-                        <button
-                            type="button"
-                            onClick={handleContinue}
-                            disabled={isLoading}
-                            className="w-full bg-brand-dark text-white py-4 rounded-2xl font-bold text-sm sm:text-base hover:bg-black transition-all disabled:opacity-50 flex justify-center items-center gap-2 shadow-sm hover:shadow-md active:scale-[0.99] cursor-pointer"
-                        >
-                            {isLoading ? (
-                                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                            ) : selected === 'card' ? (
-                                <>
-                                    <span>Continue to Checkout</span>
-                                    <span>→</span>
-                                </>
-                            ) : (
-                                `Pay · ${formatMoney(session.amount, session.currency)}`
-                            )}
-                        </button>
-                    </div>
-
-                    {/* Cancel & Trust Bar */}
-                    <div className="mt-6 pt-4 border-t border-brand-border flex items-center justify-between text-xs text-gray-400">
-                        {session.cancel_url ? (
-                            <a href={session.cancel_url} className="text-gray-500 hover:text-brand-primary font-medium">
-                                ← Cancel and return to store
-                            </a>
-                        ) : (
-                            <span className="text-[11px] text-gray-400">Order ID: {session.merchant_reference}</span>
-                        )}
-
-                        <div className="flex items-center gap-2 text-[10px] text-gray-400">
-                            <span>Safaricom</span>
-                            <span>•</span>
-                            <span>Mastercard</span>
+                                        {pm.disabled ? (
+                                            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-gray-100 text-gray-500">
+                                                Soon
+                                            </span>
+                                        ) : (
+                                            <span
+                                                className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition ${
+                                                    isSelected
+                                                        ? 'border-[#E45C25] bg-[#E45C25]'
+                                                        : 'border-gray-300 bg-white'
+                                                }`}
+                                            >
+                                                {isSelected && <span className="w-2 h-2 rounded-full bg-white" />}
+                                            </span>
+                                        )}
+                                    </button>
+                                );
+                            })}
                         </div>
                     </div>
                 </div>
-            </div>
-        </MainLayout>
+
+                {/* Bottom Action & Trust Bar */}
+                <div className="pt-8 space-y-4">
+                    <button
+                        type="button"
+                        onClick={handleContinue}
+                        disabled={isLoading}
+                        className="w-full bg-[#E45C25] hover:bg-[#CF501D] text-white py-4 rounded-2xl font-extrabold text-sm sm:text-base transition disabled:opacity-50 flex justify-center items-center cursor-pointer"
+                    >
+                        {isLoading ? (
+                            <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        ) : selected === 'card' ? (
+                            `Continue to Card · ${formatAmount(session.amount, session.currency)}`
+                        ) : (
+                            `Pay with M-Pesa · ${formatAmount(session.amount, session.currency)}`
+                        )}
+                    </button>
+
+                    <div className="text-center space-y-2">
+                        {session.cancel_url && (
+                            <a
+                                href={session.cancel_url}
+                                className="inline-block text-xs font-semibold text-gray-500 hover:text-gray-900 transition"
+                            >
+                                ← Cancel and return to {merchant.name}
+                            </a>
+                        )}
+                        <p className="text-[11px] text-gray-400">
+                            Powered by Evopay · Safaricom M-Pesa · Mastercard
+                        </p>
+                    </div>
+                </div>
+            </main>
+        </div>
     );
 }

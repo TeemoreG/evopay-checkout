@@ -51,6 +51,7 @@ class HostedCheckoutController extends Controller
                 'status' => $session->status,
                 'failure_reason' => $session->failure_reason,
                 'customer' => $session->customer ?? [],
+                'metadata' => $session->metadata ?? [],
                 'cancel_url' => $session->cancel_url,
             ],
             'merchant' => [
@@ -132,11 +133,17 @@ class HostedCheckoutController extends Controller
                 return response()->json(['error' => $reason], 422);
             }
 
+            $customer = $session->customer ?? [];
+            if (empty($customer['phone'])) {
+                $customer['phone'] = $phone;
+            }
+
             $session->update([
                 'payment_method' => 'mpesa',
                 'status' => 'pending',
                 'failure_reason' => null,
                 'mpesa_request_id' => $response['CheckoutRequestID'],
+                'customer' => $customer,
             ]);
 
             Cache::forget("mpesa_query_lock_{$session->token}");

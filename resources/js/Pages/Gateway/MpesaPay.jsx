@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { Head } from '@inertiajs/react';
 import axios from 'axios';
-import MainLayout from '../../Layouts/MainLayout';
 
 const formatMoney = (amount, currency = 'KES') =>
-    `${currency} ` + Number(amount || 0).toLocaleString('en-KE', { minimumFractionDigits: 0 });
+    `${currency} ` + Number(amount || 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const MPESA_LOGO = 'https://res.cloudinary.com/dvqjgbdhp/image/upload/v1795000028/1_q6VZ_q0WIism6TgZ9kBIWQ_km524l.png';
 
@@ -138,26 +138,46 @@ export default function GatewayMpesaPay({ session, merchant }) {
     };
 
     return (
-        <MainLayout minimal>
-            <div className="min-h-[82vh] flex flex-col justify-center py-6 sm:py-12 px-4 sm:px-6">
-                <div className="w-full max-w-md mx-auto bg-white rounded-3xl border border-brand-border p-6 sm:p-8 shadow-xs">
-                    <div className="flex items-center justify-between pb-4 border-b border-brand-border">
-                        <img src={MPESA_LOGO} alt="M-Pesa" className="h-7 object-contain" />
-                        <div className="text-right">
-                            <span className="text-xs font-semibold text-gray-500">{merchant.name}</span>
-                            <p className="text-xs font-mono text-gray-400">{session.merchant_reference}</p>
-                        </div>
-                    </div>
+        <div className="min-h-screen bg-white text-gray-900 flex flex-col justify-between">
+            <Head title={`M-Pesa Payment — ${merchant.name}`} />
 
-                    <div className="py-5 text-center">
-                        <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Total Due</p>
-                        <p className="text-3xl font-extrabold text-brand-primary mt-0.5">
+            {/* Top Bar */}
+            <header className="border-b border-gray-100 px-4 sm:px-6 h-14 flex items-center justify-between max-w-2xl w-full mx-auto">
+                <a
+                    href={`/c/${session.token}`}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 hover:text-gray-900"
+                >
+                    <span>← Back</span>
+                </a>
+
+                <img src={MPESA_LOGO} alt="M-Pesa" className="h-6 object-contain" />
+
+                <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+                    </svg>
+                    <span>Secure</span>
+                </div>
+            </header>
+
+            {/* Main Mobile-First Sheet */}
+            <main className="flex-1 w-full max-w-lg mx-auto px-5 py-8 flex flex-col justify-between">
+                <div className="space-y-6">
+                    {/* Merchant & Amount */}
+                    <div className="text-center space-y-2 pb-6 border-b border-gray-100">
+                        <p className="text-xs font-bold uppercase tracking-wider text-gray-400">
+                            {merchant.name}
+                        </p>
+                        <h1 className="text-3xl sm:text-4xl font-black text-gray-900 tracking-tight">
                             {formatMoney(session.amount, session.currency)}
+                        </h1>
+                        <p className="text-xs font-mono text-gray-500">
+                            Ref: {session.merchant_reference}
                         </p>
                     </div>
 
                     {error && (
-                        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700 flex items-start justify-between gap-2 shadow-xs">
+                        <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-700 flex items-start justify-between gap-2">
                             <div>
                                 <p className="font-bold text-red-800">M-Pesa Notice</p>
                                 <p className="mt-0.5">{error}</p>
@@ -165,7 +185,7 @@ export default function GatewayMpesaPay({ session, merchant }) {
                             <button
                                 type="button"
                                 onClick={() => setError(null)}
-                                className="text-[11px] font-semibold text-red-600 hover:text-red-800 cursor-pointer"
+                                className="text-[11px] font-semibold text-red-600 hover:underline cursor-pointer flex-shrink-0"
                             >
                                 Dismiss
                             </button>
@@ -173,24 +193,26 @@ export default function GatewayMpesaPay({ session, merchant }) {
                     )}
 
                     {isWaitingForPin ? (
-                        <div className="py-4 text-center">
-                            <div className="w-14 h-14 border-3 border-brand-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-                            <h2 className="text-base font-bold text-brand-dark mb-1">Waiting for M-Pesa PIN</h2>
-                            <p className="text-xs text-gray-500">
-                                Prompt sent to <strong className="text-brand-dark">+{normalizedPreview || phone}</strong>. Check your phone.
-                            </p>
-
-                            <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-brand-light border border-brand-border px-3 py-1 text-[11px] font-semibold text-gray-600">
-                                <span>Waiting for Safaricom confirmation</span>
-                                <span className="text-brand-primary font-mono">{secondsLeft}s</span>
+                        <div className="py-6 text-center space-y-4">
+                            <div className="w-12 h-12 border-3 border-[#E45C25] border-t-transparent rounded-full animate-spin mx-auto" />
+                            <div>
+                                <h2 className="text-base font-extrabold text-gray-900">Enter your M-Pesa PIN</h2>
+                                <p className="text-xs text-gray-500 mt-1">
+                                    Prompt sent to <strong className="text-gray-900">+{normalizedPreview || phone}</strong>
+                                </p>
                             </div>
 
-                            <div className="mt-5 space-y-2.5">
+                            <div className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3.5 py-1.5 text-xs font-semibold text-gray-700">
+                                <span>Awaiting confirmation</span>
+                                <span className="text-[#E45C25] font-mono font-bold">{secondsLeft}s</span>
+                            </div>
+
+                            <div className="pt-4 space-y-3">
                                 <button
                                     type="button"
                                     disabled={isCheckingNow}
                                     onClick={() => checkPaymentStatus(true)}
-                                    className="w-full bg-brand-dark text-white py-3 rounded-xl font-bold text-xs hover:bg-black transition cursor-pointer"
+                                    className="w-full bg-gray-900 hover:bg-black text-white py-3.5 rounded-2xl font-bold text-xs sm:text-sm transition cursor-pointer disabled:opacity-50"
                                 >
                                     {isCheckingNow ? 'Checking...' : "I've Entered My PIN · Check Now"}
                                 </button>
@@ -201,17 +223,17 @@ export default function GatewayMpesaPay({ session, merchant }) {
                                         stopPolling();
                                         setIsWaitingForPin(false);
                                     }}
-                                    className="text-xs text-gray-400 hover:text-brand-dark underline cursor-pointer"
+                                    className="text-xs font-semibold text-gray-500 hover:text-gray-900 underline cursor-pointer"
                                 >
-                                    Cancel or use different number
+                                    Use a different phone number
                                 </button>
                             </div>
                         </div>
                     ) : (
-                        <form onSubmit={handleSubmit} className="space-y-4">
+                        <form id="mpesa-form" onSubmit={handleSubmit} className="space-y-4">
                             <div>
-                                <label className="block text-xs font-semibold text-brand-dark mb-1.5">
-                                    M-Pesa Phone Number <span className="text-red-500">*</span>
+                                <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">
+                                    Safaricom M-Pesa Number
                                 </label>
                                 <input
                                     type="tel"
@@ -219,38 +241,44 @@ export default function GatewayMpesaPay({ session, merchant }) {
                                     onChange={(e) => setPhone(e.target.value)}
                                     placeholder="e.g. 0712345678"
                                     autoFocus
-                                    className="w-full rounded-xl bg-brand-input border border-transparent px-4 py-3 text-sm placeholder-gray-400"
+                                    className="w-full rounded-2xl bg-gray-50 border border-gray-200 focus:border-[#E45C25] focus:outline-hidden px-4 py-4 text-base font-mono text-gray-900 placeholder-gray-400"
                                 />
 
                                 {normalizedPreview ? (
-                                    <p className="mt-1 text-[11px] text-green-700 font-medium">
+                                    <p className="mt-2 text-xs text-emerald-700 font-semibold">
                                         Prompt will be sent to +{normalizedPreview}
                                     </p>
                                 ) : (
-                                    <p className="mt-1 text-[11px] text-gray-400">
-                                        Enter your active Safaricom line.
+                                    <p className="mt-2 text-xs text-gray-400">
+                                        Enter an active Safaricom number to receive the STK push.
                                     </p>
                                 )}
                             </div>
-
-                            <button
-                                type="submit"
-                                disabled={isSending}
-                                className="w-full bg-brand-dark text-white py-3.5 rounded-xl font-bold text-sm hover:bg-black disabled:opacity-40 transition cursor-pointer"
-                            >
-                                {isSending ? 'Sending Prompt...' : `Pay · ${formatMoney(session.amount, session.currency)}`}
-                            </button>
                         </form>
                     )}
+                </div>
 
-                    <div className="mt-6 pt-4 border-t border-brand-border flex items-center justify-between text-[11px] text-gray-400">
-                        <a href={`/c/${session.token}`} className="text-gray-500 hover:text-brand-primary font-medium">
-                            ← Change payment method
+                {/* Bottom Action */}
+                <div className="pt-8 space-y-4">
+                    {!isWaitingForPin && (
+                        <button
+                            type="submit"
+                            form="mpesa-form"
+                            disabled={isSending}
+                            className="w-full bg-[#E45C25] hover:bg-[#CF501D] text-white py-4 rounded-2xl font-extrabold text-sm sm:text-base disabled:opacity-40 transition cursor-pointer"
+                        >
+                            {isSending ? 'Sending Prompt...' : `Pay ${formatMoney(session.amount, session.currency)}`}
+                        </button>
+                    )}
+
+                    <div className="flex items-center justify-between text-[11px] text-gray-400 pt-2 border-t border-gray-100">
+                        <a href={`/c/${session.token}`} className="text-gray-500 hover:text-gray-900 font-semibold">
+                            ← Change method
                         </a>
                         <span>Secured by Evopay</span>
                     </div>
                 </div>
-            </div>
-        </MainLayout>
+            </main>
+        </div>
     );
 }

@@ -59,6 +59,7 @@ Route::post('/api/mpesa/callback', [CheckoutController::class, 'mpesaCallback'])
 Route::prefix('merchant')->middleware(['auth', 'role:merchant'])->name('merchant.')->group(function () {
     Route::get('/', [MerchantPortalController::class, 'dashboard'])->name('dashboard');
     Route::get('/developers', [MerchantPortalController::class, 'developers'])->name('developers');
+    Route::post('/payment-links', [MerchantPortalController::class, 'createPaymentLink'])->name('payment-links.create');
     Route::post('/settings', [MerchantPortalController::class, 'updateSettings'])->name('settings.update');
     Route::post('/api-keys', [MerchantPortalController::class, 'createApiKey'])->name('api-keys.create');
     Route::delete('/api-keys/{apiKey}', [MerchantPortalController::class, 'revokeApiKey'])->name('api-keys.revoke');
@@ -66,6 +67,9 @@ Route::prefix('merchant')->middleware(['auth', 'role:merchant'])->name('merchant
     Route::post('/webhooks/{delivery}/retry', [MerchantPortalController::class, 'retryWebhook'])->name('webhooks.retry');
     Route::post('/withdraw', [MerchantPortalController::class, 'withdraw'])->name('withdraw');
     Route::post('/sessions/{session}/refund', [MerchantPortalController::class, 'refund'])->name('refund');
+    Route::get('/links', [MerchantPortalController::class, 'links'])->name('links');
+    Route::get('/payouts', [MerchantPortalController::class, 'payouts'])->name('payouts');
+    Route::get('/profile', [MerchantPortalController::class, 'profile'])->name('profile');
 });
 
 // ============================================================================

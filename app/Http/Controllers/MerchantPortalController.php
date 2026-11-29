@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\DispatchMerchantWebhook;
 use App\Models\ApiKey;
 use App\Models\CheckoutSession;
+use App\Models\Merchant;
 use App\Models\WebhookDelivery;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,76 +14,181 @@ use Inertia\Inertia;
 
 class MerchantPortalController extends Controller
 {
-    public function dashboard(Request $request)
+    private function merchantSummary(Merchant $merchant): array
     {
-        $merchant = $request->user()->merchant;
+        return [
+            'name' => $merchant->name,
+            'slug' => $merchant->slug,
+            'logo_url' => $merchant->logo_url,
+            'fee_percent' => (float) $merchant->fee_percent,
+            'settlement_details' => $merchant->settlement_details ?? [],
+        ];
+    }
 
-        $sessions = CheckoutSession::where('merchant_id', $merchant->id)
-            ->latest()
-            ->limit(100)
-            ->get()
-            ->map(fn ($s) => [
-                'id' => $s->id,
-                'token' => $s->token,
-                'merchant_reference' => $s->merchant_reference,
-                'amount' => (float) $s->amount,
-                'currency' => $s->currency,
-                'status' => $s->status,
-                'payment_method' => $s->payment_method,
-                'mpesa_receipt' => $s->mpesa_receipt,
-                'failure_reason' => $s->failure_reason,
-                'customer' => $s->customer ?? [],
-                'paid_at' => $s->paid_at?->toIso8601String(),
-                'created_at' => $s->created_at->toIso8601String(),
-            ]);
-
+    private function computeWallet(Merchant $merchant): array
+    {
         $paidQuery = CheckoutSession::where('merchant_id', $merchant->id)->where('status', 'paid');
         $grossPaid = (float) (clone $paidQuery)->sum('amount');
         $feePercent = (float) $merchant->fee_percent;
         $totalFees = round(($grossPaid * $feePercent) / 100, 2);
 
-        // Calculate withdrawals
         $withdrawn = (float) DB::table('settlements')
             ->where('merchant_id', $merchant->id)
             ->whereIn('status', ['pending', 'processing', 'completed'])
             ->sum('amount');
 
-        // Calculate refunds
         $refunded = (float) DB::table('refunds')
             ->where('merchant_id', $merchant->id)
             ->where('status', 'completed')
             ->sum('amount');
 
-        $availableBalance = max(0, round($grossPaid - $totalFees - $withdrawn - $refunded, 2));
+        return [
+            'available_balance' => max(0, round($grossPaid - $totalFees - $withdrawn - $refunded, 2)),
+            'gross_volume' => $grossPaid,
+            'total_fees' => $totalFees,
+            'total_withdrawn' => $withdrawn,
+            'total_refunded' => $refunded,
+            'paid_count' => (clone $paidQuery)->count(),
+            'total_count' => CheckoutSession::where('merchant_id', $merchant->id)->count(),
+        ];
+    }
+
+    private function mapSession(CheckoutSession $s): array
+    {
+        return [
+            'id' => $s->id,
+            'token' => $s->token,
+            'merchant_reference' => $s->merchant_reference,
+            'amount' => (float) $s->amount,
+            'currency' => $s->currency,
+            'status' => $s->status,
+            'payment_method' => $s->payment_method,
+            'mpesa_receipt' => $s->mpesa_receipt,
+            'failure_reason' => $s->failure_reason,
+            'customer' => $s->customer ?? [],
+            'metadata' => $s->metadata ?? [],
+            'checkout_url' => route('gateway.show', $s->token),
+            'expires_at' => $s->expires_at?->toIso8601String(),
+            'paid_at' => $s->paid_at?->toIso8601String(),
+            'created_at' => $s->created_at->toIso8601String(),
+        ];
+    }
+
+    public function dashboard(Request $request)
+    {
+        $merchant = $request->user()->merchant;
+        $walletData = $this->computeWallet($merchant);
+
+        $sessions = CheckoutSession::where('merchant_id', $merchant->id)
+            ->latest()
+            ->limit(100)
+            ->get()
+            ->map(fn ($s) => $this->mapSession($s));
+
+        return Inertia::render('Merchant/Dashboard', [
+            'merchant' => $this->merchantSummary($merchant),
+            'wallet' => $walletData,
+            'stats' => [
+                'total_volume' => $walletData['gross_volume'],
+                'paid_count' => $walletData['paid_count'],
+                'total_count' => $walletData['total_count'],
+            ],
+            'sessions' => $sessions,
+        ]);
+    }
+
+    public function links(Request $request)
+    {
+        $merchant = $request->user()->merchant;
+
+        $paymentLinks = CheckoutSession::where('merchant_id', $merchant->id)
+            ->where('metadata->source', 'payment_link')
+            ->latest()
+            ->limit(100)
+            ->get()
+            ->map(fn ($s) => $this->mapSession($s));
+
+        return Inertia::render('Merchant/Links', [
+            'merchant' => $this->merchantSummary($merchant),
+            'paymentLinks' => $paymentLinks,
+        ]);
+    }
+
+    public function payouts(Request $request)
+    {
+        $merchant = $request->user()->merchant;
+        $walletData = $this->computeWallet($merchant);
 
         $settlements = DB::table('settlements')
             ->where('merchant_id', $merchant->id)
             ->latest()
-            ->limit(10)
+            ->limit(50)
             ->get();
 
-        return Inertia::render('Merchant/Dashboard', [
-            'merchant' => [
-                'name' => $merchant->name,
-                'slug' => $merchant->slug,
-                'logo_url' => $merchant->logo_url,
-                'fee_percent' => $feePercent,
-                'settlement_details' => $merchant->settlement_details ?? [],
-            ],
-            'wallet' => [
-                'available_balance' => $availableBalance,
-                'gross_volume' => $grossPaid,
-                'total_fees' => $totalFees,
-                'total_withdrawn' => $withdrawn,
-                'total_refunded' => $refunded,
-            ],
-            'stats' => [
-                'total_volume' => $grossPaid,
-                'paid_count' => (clone $paidQuery)->count(),
-                'total_count' => CheckoutSession::where('merchant_id', $merchant->id)->count(),
-            ],
-            'sessions' => $sessions,
+        return Inertia::render('Merchant/Payouts', [
+            'merchant' => $this->merchantSummary($merchant),
+            'wallet' => $walletData,
             'settlements' => $settlements,
+        ]);
+    }
+
+    public function profile(Request $request)
+    {
+        $merchant = $request->user()->merchant;
+        $walletData = $this->computeWallet($merchant);
+
+        return Inertia::render('Merchant/Profile', [
+            'merchant' => $this->merchantSummary($merchant),
+            'wallet' => $walletData,
+            'stats' => [
+                'paid_count' => $walletData['paid_count'],
+                'total_count' => $walletData['total_count'],
+            ],
+        ]);
+    }
+
+    public function createPaymentLink(Request $request)
+    {
+        $merchant = $request->user()->merchant;
+
+        $data = $request->validate([
+            'title' => 'required|string|max:120',
+            'description' => 'nullable|string|max:255',
+            'amount' => 'required|numeric|min:1',
+            'customer_name' => 'nullable|string|max:120',
+            'customer_phone' => 'nullable|string|max:25',
+            'expires_hours' => 'nullable|integer|min:1|max:720',
+        ]);
+
+        $customer = array_filter([
+            'name' => isset($data['customer_name']) ? trim($data['customer_name']) : null,
+            'phone' => !empty($data['customer_phone']) ? preg_replace('/[\s\-]+/', '', trim($data['customer_phone'])) : null,
+        ]);
+
+        $expiresHours = (int) ($data['expires_hours'] ?? 168);
+
+        $session = CheckoutSession::create([
+            'token' => CheckoutSession::generateToken('live'),
+            'merchant_id' => $merchant->id,
+            'merchant_reference' => 'PL-' . strtoupper(Str::random(8)),
+            'amount' => round((float) $data['amount'], 2),
+            'currency' => 'KES',
+            'customer' => $customer ?: null,
+            'return_url' => null,
+            'cancel_url' => null,
+            'webhook_url' => $merchant->webhook_url,
+            'status' => 'pending',
+            'metadata' => [
+                'source' => 'payment_link',
+                'title' => trim($data['title']),
+                'description' => isset($data['description']) && trim($data['description']) !== '' ? trim($data['description']) : null,
+            ],
+            'expires_at' => now()->addHours($expiresHours),
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'payment_link' => $this->mapSession($session),
         ]);
     }
 
@@ -98,19 +204,7 @@ class MerchantPortalController extends Controller
             'account_number' => 'required_if:channel,bank|nullable|string|max:50',
         ]);
 
-        // Compute live available balance atomically
-        $grossPaid = (float) CheckoutSession::where('merchant_id', $merchant->id)->where('status', 'paid')->sum('amount');
-        $totalFees = round(($grossPaid * (float) $merchant->fee_percent) / 100, 2);
-        $withdrawn = (float) DB::table('settlements')
-            ->where('merchant_id', $merchant->id)
-            ->whereIn('status', ['pending', 'processing', 'completed'])
-            ->sum('amount');
-        $refunded = (float) DB::table('refunds')
-            ->where('merchant_id', $merchant->id)
-            ->where('status', 'completed')
-            ->sum('amount');
-
-        $available = max(0, round($grossPaid - $totalFees - $withdrawn - $refunded, 2));
+        $available = $this->computeWallet($merchant)['available_balance'];
 
         if ((float) $data['amount'] > $available) {
             return back()->withErrors([
