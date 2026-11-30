@@ -50,7 +50,6 @@ Route::prefix('c/{token}')->name('gateway.')->group(function () {
     Route::get('/success', [HostedCheckoutController::class, 'success'])->name('success');
 });
 
-// Provider Inbound Callbacks (CSRF excluded in bootstrap/app.php)
 Route::post('/api/mpesa/callback', [CheckoutController::class, 'mpesaCallback']);
 
 // ============================================================================
@@ -85,7 +84,7 @@ Route::prefix('transporter')->middleware(['auth', 'role:transporter'])->name('tr
 });
 
 // ============================================================================
-// Platform Admin — Purely Merchant & Gateway Management (Protected)
+// Platform Admin (Protected)
 // ============================================================================
 Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->group(function () {
     Route::get('/', [AdminController::class, 'merchants'])->name('index');
@@ -95,7 +94,6 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::post('/merchants/{merchant}/toggle', [AdminController::class, 'toggleMerchantStatus'])->name('merchants.toggle');
     Route::get('/transactions', [AdminController::class, 'transactions'])->name('transactions');
 
-    // Transition Demo Shop Admin (Separate from main Gateway Admin)
     Route::get('/demo-shop', [AdminController::class, 'index'])->name('demo-shop');
     Route::get('/orders', [AdminController::class, 'orders'])->name('orders');
     Route::post('/orders/{order}/status', [AdminController::class, 'updateOrderStatus'])->name('orders.status');
@@ -105,7 +103,6 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::put('/products/{product}', [AdminController::class, 'updateProduct'])->name('products.update');
     Route::delete('/products/{product}', [AdminController::class, 'destroyProduct'])->name('products.destroy');
 
-    // Transporter Management (Admin)
     Route::get('/transporters', [AdminController::class, 'transporters'])->name('transporters');
     Route::post('/transporters', [AdminController::class, 'storeTransporter'])->name('transporters.store');
     Route::put('/transporters/{transporter}', [AdminController::class, 'updateTransporter'])->name('transporters.update');
@@ -117,27 +114,20 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
 });
 
 // ============================================================================
-// Transition Demo Shop Routes (/shop) — Connected to Evopay as an API Client
+// Shop & PWA Helpers
 // ============================================================================
 Route::get('/shop', [CatalogController::class, 'index'])->name('catalog.index');
 Route::get('/products/{slug}', [CatalogController::class, 'show'])->name('product.show');
 Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
-Route::post('/checkout/process', [CheckoutController::class, 'process'])
-    ->middleware('throttle:public-api')
-    ->name('checkout.process');
-Route::post('/checkout/distance', [CheckoutController::class, 'getDistance'])
-    ->middleware('throttle:public-api')
-    ->name('checkout.distance');
+Route::post('/checkout/process', [CheckoutController::class, 'process'])->middleware('throttle:public-api')->name('checkout.process');
+Route::post('/checkout/distance', [CheckoutController::class, 'getDistance'])->middleware('throttle:public-api')->name('checkout.distance');
 Route::get('/checkout/return', [CheckoutController::class, 'gatewayReturn'])->name('checkout.return');
 Route::get('/checkout/cancel', [CheckoutController::class, 'gatewayCancel'])->name('checkout.cancel');
 Route::get('/checkout/success', [CheckoutController::class, 'success'])->name('checkout.success');
 Route::post('/api/shop/webhook', [CheckoutController::class, 'shopWebhook'])->name('shop.evopay.webhook');
-
-// Public Transporter Registration (Nyumba Cement Demo Store)
 Route::get('/shop/transporters/register', [TransporterController::class, 'create'])->name('transporters.register');
-Route::post('/shop/transporters/register', [TransporterController::class, 'store'])
-    ->middleware('throttle:public-api')
-    ->name('transporters.register.store');
+Route::post('/shop/transporters/register', [TransporterController::class, 'store'])->middleware('throttle:public-api')->name('transporters.register.store');
 
-    Route::get('/manifest.json', fn () => response()->file(public_path('manifest.json'), ['Content-Type' => 'application/manifest+json']));
+Route::get('/manifest.json', fn () => response()->file(public_path('manifest.json'), ['Content-Type' => 'application/manifest+json']));
 Route::get('/manifest.webmanifest', fn () => response()->file(public_path('manifest.json'), ['Content-Type' => 'application/manifest+json']));
+Route::get('/sw.js', fn () => response(file_get_contents(public_path('sw.js')), 200, ['Content-Type' => 'application/javascript']));
