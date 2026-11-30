@@ -128,6 +128,22 @@ Route::post('/api/shop/webhook', [CheckoutController::class, 'shopWebhook'])->na
 Route::get('/shop/transporters/register', [TransporterController::class, 'create'])->name('transporters.register');
 Route::post('/shop/transporters/register', [TransporterController::class, 'store'])->middleware('throttle:public-api')->name('transporters.register.store');
 
-Route::get('/manifest.json', fn () => response()->file(public_path('manifest.json'), ['Content-Type' => 'application/manifest+json']));
-Route::get('/manifest.webmanifest', fn () => response()->file(public_path('manifest.json'), ['Content-Type' => 'application/manifest+json']));
-Route::get('/sw.js', fn () => response(file_get_contents(public_path('sw.js')), 200, ['Content-Type' => 'application/javascript']));
+// Serve PWA assets directly bypassing the Laravel framework logic
+Route::get('/manifest.json', function () {
+    return response(file_get_contents(public_path('manifest.json')), 200, [
+        'Content-Type' => 'application/manifest+json',
+    ]);
+});
+
+Route::get('/manifest.webmanifest', function () {
+    return response(file_get_contents(public_path('manifest.json')), 200, [
+        'Content-Type' => 'application/manifest+json',
+    ]);
+});
+
+Route::get('/sw.js', function () {
+    return response(file_get_contents(public_path('sw.js')), 200, [
+        'Content-Type' => 'application/javascript',
+        'Service-Worker-Allowed' => '/',
+    ]);
+});
