@@ -15,27 +15,25 @@ const isSessionExpired = (session) => {
     return Date.now() - createdAt > 30 * 60 * 1000;
 };
 
-// Exact dashboard 3D/Card Pay Link illustration for the header
-function DashboardPayLinkIllustration({ className = 'w-11 h-11' }) {
+function PayLinkNavIcon({ className = 'w-5 h-5' }) {
     return (
-        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
             <defs>
-                <linearGradient id="evopayHeaderPayLinkGrad" x1="7" y1="22" x2="38" y2="42" gradientUnits="userSpaceOnUse">
+                <linearGradient id="evopayLinksCardGrad" x1="7" y1="22" x2="38" y2="42" gradientUnits="userSpaceOnUse">
                     <stop offset="0%" stopColor="#E45C25" />
                     <stop offset="100%" stopColor="#F48356" />
                 </linearGradient>
             </defs>
-            <circle cx="34" cy="30" r="24" fill="#FFF1EB" />
-            <rect x="27" y="10" width="24" height="44" rx="5" fill="#14171D" />
-            <rect x="29.5" y="12.5" width="19" height="39" rx="3.2" fill="#F8FAFC" />
-            <rect x="35.5" y="14.5" width="7" height="1.8" rx="0.9" fill="#14171D" />
-            <rect x="7" y="22" width="31" height="20" rx="3.5" fill="url(#evopayHeaderPayLinkGrad)" />
-            <rect x="7" y="26.5" width="31" height="4" fill="#14171D" fillOpacity="0.9" />
-            <rect x="10.5" y="34" width="11" height="2" rx="1" fill="#FFFFFF" fillOpacity="0.95" />
-            <circle cx="41" cy="39" r="10.5" fill="#FFFFFF" stroke="#E5E7EB" strokeWidth="1" />
-            <path d="M39.5 36.2h-2.3a2.8 2.8 0 000 5.6h2.3" stroke="#E45C25" strokeWidth="2.5" strokeLinecap="round" />
-            <path d="M42.5 36.2h2.3a2.8 2.8 0 010 5.6h-2.3" stroke="#14171D" strokeWidth="2.5" strokeLinecap="round" />
-            <path d="M38.5 39h5" stroke="#E45C25" strokeWidth="2.5" strokeLinecap="round" />
+            <path d="M7.5 23H5.5A2.5 2.5 0 0 1 3 20.5v-10A2.5 2.5 0 0 1 5.5 8H19.5" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
+            <path d="M25 13.5v7a2.5 2.5 0 0 1-2.5 2.5h-2" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
+            <path d="M3.5 12h16" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+            <path d="M6.5 16.8h5.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            <path d="M6.5 19.6h3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            <path d="M13 20.8h-2a2.2 2.2 0 0 0 0 4.4h2" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
+            <path d="M15 20.8h2a2.2 2.2 0 0 1 0 4.4h-2" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
+            <path d="M12.3 23h3.4" stroke="#E45C25" strokeWidth="2.1" strokeLinecap="round" />
+            <circle cx="24.5" cy="8.5" r="4.8" fill="#E45C25" />
+            <path d="M24.5 6.4v4.2M22.4 8.5h4.2" stroke="#FFFFFF" strokeWidth="1.9" strokeLinecap="round" />
         </svg>
     );
 }
@@ -50,10 +48,24 @@ function ShareBoxIcon({ className = 'w-4 h-4' }) {
     );
 }
 
+function QrCodeIcon({ className = 'w-4 h-4' }) {
+    return (
+        <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 3h7v7H3z" />
+            <path d="M14 3h7v7h-7z" />
+            <path d="M3 14h7v7H3z" />
+            <path d="M14 14h3v3h-3z" />
+            <path d="M21 14v3" />
+            <path d="M17 21h4" />
+        </svg>
+    );
+}
+
 export default function MerchantLinks({ merchant, paymentLinks = [] }) {
     const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
     const [editingLink, setEditingLink] = useState(null);
     const [inspectLink, setInspectLink] = useState(null);
+    const [qrModalLink, setQrModalLink] = useState(null);
     const [createdLink, setCreatedLink] = useState(null);
     const [copiedKey, setCopiedKey] = useState(null);
     const [linkSaving, setLinkSaving] = useState(false);
@@ -158,14 +170,18 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
         return `https://wa.me/?text=${encodeURIComponent(msg)}`;
     };
 
+    const getQrCodeUrl = (url) => {
+        return `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(url)}`;
+    };
+
     return (
         <MerchantLayout title={`Payment Links — ${merchant.name}`} merchant={merchant}>
             {/* Header + Stat Summary */}
             <section className="bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 space-y-4 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3.5 min-w-0">
-                        <div className="w-11 h-11 flex items-center justify-center flex-shrink-0">
-                            <DashboardPayLinkIllustration className="w-full h-full" />
+                        <div className="w-11 h-11 rounded-2xl bg-[#E45C25]/15 text-[#E45C25] flex items-center justify-center flex-shrink-0 p-2">
+                            <PayLinkNavIcon className="w-full h-full" />
                         </div>
                         <div className="min-w-0">
                             <h1 className="text-lg sm:text-xl font-extrabold text-gray-900 tracking-tight truncate">
@@ -235,14 +251,14 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
                                     className="p-4 sm:px-6 flex items-center justify-between gap-3 hover:bg-gray-50/70 transition cursor-pointer"
                                 >
                                     <div className="flex items-center gap-3.5 min-w-0">
-                                        <div className={`w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 p-2 ${
+                                        <div className={`w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 p-2.5 ${
                                             isPaid
                                                 ? 'bg-emerald-50 text-emerald-600'
                                                 : expired
                                                     ? 'bg-gray-100 text-gray-400'
                                                     : 'bg-[#E45C25]/15 text-[#E45C25]'
                                         }`}>
-                                            <DashboardPayLinkIllustration className="w-full h-full" />
+                                            <PayLinkNavIcon className="w-full h-full" />
                                         </div>
 
                                         <div className="min-w-0">
@@ -260,10 +276,20 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
                                         </div>
                                     </div>
 
-                                    <div className="flex items-center gap-2.5 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
+                                    <div className="flex items-center gap-2 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
                                         <p className="font-bold text-xs sm:text-sm text-gray-900">
                                             {formatMoney(pl.amount)}
                                         </p>
+
+                                        {/* QR Code Action Button */}
+                                        <button
+                                            type="button"
+                                            onClick={() => setQrModalLink(pl)}
+                                            className="p-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 cursor-pointer transition"
+                                            title="Generate QR Code"
+                                        >
+                                            <QrCodeIcon className="w-4 h-4" />
+                                        </button>
 
                                         <button
                                             type="button"
@@ -293,6 +319,59 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
                     </div>
                 )}
             </section>
+
+            {/* QR CODE PREVIEW MODAL */}
+            {qrModalLink && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4">
+                    <div className="bg-white border border-gray-200 p-6 rounded-3xl max-w-xs w-full space-y-4 text-center shadow-2xl">
+                        <div className="flex justify-between items-center pb-2 border-b border-gray-100">
+                            <h4 className="font-extrabold text-sm text-gray-900 truncate max-w-[200px]">
+                                {qrModalLink.metadata?.title || 'Scan to Pay'}
+                            </h4>
+                            <button
+                                type="button"
+                                onClick={() => setQrModalLink(null)}
+                                className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center text-xs font-bold text-gray-500 cursor-pointer"
+                            >
+                                ✕
+                            </button>
+                        </div>
+
+                        <div className="py-2 flex justify-center">
+                            <div className="p-3 bg-white border border-gray-200 rounded-2xl shadow-xs">
+                                <img
+                                    src={getQrCodeUrl(qrModalLink.checkout_url)}
+                                    alt="Payment Link QR Code"
+                                    className="w-48 h-48 object-contain"
+                                />
+                            </div>
+                        </div>
+
+                        <p className="text-[11px] text-gray-500 font-mono break-all px-2">
+                            {qrModalLink.checkout_url}
+                        </p>
+
+                        <div className="grid grid-cols-2 gap-2 pt-1">
+                            <button
+                                type="button"
+                                onClick={() => copyText('qr-url', qrModalLink.checkout_url)}
+                                className="bg-gray-100 hover:bg-gray-200 text-gray-900 py-2.5 rounded-xl font-bold text-xs transition cursor-pointer"
+                            >
+                                {copiedKey === 'qr-url' ? 'Copied URL!' : 'Copy Link'}
+                            </button>
+                            <a
+                                href={getQrCodeUrl(qrModalLink.checkout_url)}
+                                target="_blank"
+                                rel="noreferrer"
+                                download="evopay-qrcode.png"
+                                className="bg-[#E45C25] hover:bg-[#CF501D] text-white py-2.5 rounded-xl font-bold text-xs transition flex items-center justify-center"
+                            >
+                                Download QR
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* INSPECT / DETAILS MODAL */}
             {inspectLink && (
@@ -357,24 +436,35 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
                                 onClick={() => {
                                     const l = inspectLink;
                                     setInspectLink(null);
-                                    openEditModal(l);
+                                    setQrModalLink(l);
                                 }}
-                                className="bg-gray-100 hover:bg-gray-200 text-gray-900 py-3 rounded-2xl font-bold text-xs transition cursor-pointer"
+                                className="bg-[#E45C25]/15 text-[#E45C25] hover:bg-[#E45C25]/25 py-3 rounded-2xl font-bold text-xs transition cursor-pointer"
                             >
-                                Edit / Reuse
+                                Show QR Code
                             </button>
                             <button
                                 type="button"
                                 onClick={() => {
                                     const l = inspectLink;
                                     setInspectLink(null);
-                                    deleteLink(l);
+                                    openEditModal(l);
                                 }}
-                                className="bg-red-50 hover:bg-red-100 text-red-600 py-3 rounded-2xl font-bold text-xs transition cursor-pointer"
+                                className="bg-gray-100 hover:bg-gray-200 text-gray-900 py-3 rounded-2xl font-bold text-xs transition cursor-pointer"
                             >
-                                Delete Link
+                                Edit / Reuse
                             </button>
                         </div>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const l = inspectLink;
+                                setInspectLink(null);
+                                deleteLink(l);
+                            }}
+                            className="w-full bg-red-50 hover:bg-red-100 text-red-600 py-2.5 rounded-2xl font-bold text-xs transition cursor-pointer"
+                        >
+                            Delete Link
+                        </button>
                     </div>
                 </div>
             )}
@@ -407,6 +497,12 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
                                     <p className="font-extrabold text-[#E45C25] text-base">
                                         {formatMoney(createdLink.amount)} {createdLink.currency}
                                     </p>
+                                </div>
+
+                                <div className="flex justify-center py-2">
+                                    <div className="p-2.5 bg-white border border-gray-200 rounded-2xl shadow-xs">
+                                        <img src={getQrCodeUrl(createdLink.checkout_url)} alt="QR Code" className="w-36 h-36 object-contain" />
+                                    </div>
                                 </div>
 
                                 <div className="flex items-center justify-between gap-2 bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3">
