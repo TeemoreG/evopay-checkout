@@ -17,24 +17,25 @@ const isSessionExpired = (session) => {
 
 function PayLinkNavIcon({ className = 'w-5 h-5' }) {
     return (
-        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
-            <defs>
-                <linearGradient id="evopayLinksCardGrad" x1="7" y1="22" x2="38" y2="42" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stopColor="#E45C25" />
-                    <stop offset="100%" stopColor="#F48356" />
-                </linearGradient>
-            </defs>
-            <path d="M7.5 23H5.5A2.5 2.5 0 0 1 3 20.5v-10A2.5 2.5 0 0 1 5.5 8H19.5" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
-            <path d="M25 13.5v7a2.5 2.5 0 0 1-2.5 2.5h-2" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
-            <path d="M3.5 12h16" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-            <path d="M6.5 16.8h5.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-            <path d="M6.5 19.6h3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-            <path d="M13 20.8h-2a2.2 2.2 0 0 0 0 4.4h2" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
-            <path d="M15 20.8h2a2.2 2.2 0 0 1 0 4.4h-2" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
-            <path d="M12.3 23h3.4" stroke="#E45C25" strokeWidth="2.1" strokeLinecap="round" />
-            <circle cx="24.5" cy="8.5" r="4.8" fill="#E45C25" />
-            <path d="M24.5 6.4v4.2M22.4 8.5h4.2" stroke="#FFFFFF" strokeWidth="1.9" strokeLinecap="round" />
-        </svg>
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-11 h-11">
+                            <defs>
+                                <linearGradient id="evopayDashPayLinkGrad" x1="7" y1="22" x2="38" y2="42" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stopColor="#E45C25" />
+                                    <stop offset="100%" stopColor="#F48356" />
+                                </linearGradient>
+                            </defs>
+                            <circle cx="34" cy="30" r="24" fill="#FFF1EB" />
+                            <rect x="27" y="10" width="24" height="44" rx="5" fill="#14171D" />
+                            <rect x="29.5" y="12.5" width="19" height="39" rx="3.2" fill="#F8FAFC" />
+                            <rect x="35.5" y="14.5" width="7" height="1.8" rx="0.9" fill="#14171D" />
+                            <rect x="7" y="22" width="31" height="20" rx="3.5" fill="url(#evopayDashPayLinkGrad)" />
+                            <rect x="7" y="26.5" width="31" height="4" fill="#14171D" fillOpacity="0.9" />
+                            <rect x="10.5" y="34" width="11" height="2" rx="1" fill="#FFFFFF" fillOpacity="0.95" />
+                            <circle cx="41" cy="39" r="10.5" fill="#FFFFFF" stroke="#E5E7EB" strokeWidth="1" />
+                            <path d="M39.5 36.2h-2.3a2.8 2.8 0 000 5.6h2.3" stroke="#E45C25" strokeWidth="2.5" strokeLinecap="round" />
+                            <path d="M42.5 36.2h2.3a2.8 2.8 0 010 5.6h-2.3" stroke="#14171D" strokeWidth="2.5" strokeLinecap="round" />
+                            <path d="M38.5 39h5" stroke="#E45C25" strokeWidth="2.5" strokeLinecap="round" />
+                        </svg>
     );
 }
 
