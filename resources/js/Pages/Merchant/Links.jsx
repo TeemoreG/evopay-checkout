@@ -15,27 +15,20 @@ const isSessionExpired = (session) => {
     return Date.now() - createdAt > 30 * 60 * 1000;
 };
 
-// Exact dashboard 3D/Card Pay Link illustration (Restored)
+// Exact dashboard Pay Link illustration with the green plus badge
 function DashboardPayLinkIllustration({ className = 'w-11 h-11' }) {
     return (
         <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
-            <defs>
-                <linearGradient id="evopayHeaderPayLinkGrad" x1="7" y1="22" x2="38" y2="42" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stopColor="#E45C25" />
-                    <stop offset="100%" stopColor="#F48356" />
-                </linearGradient>
-            </defs>
-            <circle cx="34" cy="30" r="24" fill="#FFF1EB" />
-            <rect x="27" y="10" width="24" height="44" rx="5" fill="#14171D" />
-            <rect x="29.5" y="12.5" width="19" height="39" rx="3.2" fill="#F8FAFC" />
-            <rect x="35.5" y="14.5" width="7" height="1.8" rx="0.9" fill="#14171D" />
-            <rect x="7" y="22" width="31" height="20" rx="3.5" fill="url(#evopayHeaderPayLinkGrad)" />
-            <rect x="7" y="26.5" width="31" height="4" fill="#14171D" fillOpacity="0.9" />
-            <rect x="10.5" y="34" width="11" height="2" rx="1" fill="#FFFFFF" fillOpacity="0.95" />
-            <circle cx="41" cy="39" r="10.5" fill="#FFFFFF" stroke="#E5E7EB" strokeWidth="1" />
-            <path d="M39.5 36.2h-2.3a2.8 2.8 0 000 5.6h2.3" stroke="#E45C25" strokeWidth="2.5" strokeLinecap="round" />
-            <path d="M42.5 36.2h2.3a2.8 2.8 0 010 5.6h-2.3" stroke="#14171D" strokeWidth="2.5" strokeLinecap="round" />
-            <path d="M38.5 39h5" stroke="#E45C25" strokeWidth="2.5" strokeLinecap="round" />
+            <circle cx="32" cy="32" r="30" fill="#F8FAFC" />
+            <rect x="29" y="16" width="20" height="32" rx="4" fill="#E2E8F0" stroke="#94A3B8" strokeWidth="1.5" />
+            <rect x="31" y="19" width="16" height="26" rx="2" fill="#F8FAFC" />
+            <rect x="11" y="21" width="28" height="19" rx="3" fill="#94A3B8" />
+            <rect x="11" y="25" width="28" height="4" fill="#475569" />
+            <rect x="14" y="32" width="8" height="2.5" rx="1" fill="#CBD5E1" />
+            <rect x="17" y="31" width="18" height="11" rx="5.5" fill="#FFFFFF" stroke="#64748B" strokeWidth="2" />
+            <path d="M22 36.5h8" stroke="#64748B" strokeWidth="2" strokeLinecap="round" />
+            <circle cx="46" cy="18" r="9" fill="#22C55E" />
+            <path d="M46 14v8M42 18h8" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" />
         </svg>
     );
 }
