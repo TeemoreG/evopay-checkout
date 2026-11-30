@@ -50,11 +50,13 @@
                 </div>
             </div>
 
-            <div style="text-align:center;">
-                <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;color:#9CA3AF;">
-                    M-Pesa · Visa · Mastercard
+            <div style="text-align:center; width:100%;">
+                <div style="display:flex; justify-content:center; align-items:center; gap:12px; margin-bottom:8px;">
+                    <span style="font-size:11px; font-weight:700; color:#16a34a; background:#f0fdf4; border:1px solid #dcfce7; padding:2px 8px; border-radius:6px;">M-Pesa</span>
+                    <span style="font-size:11px; font-weight:700; color:#dc2626; background:#fef2f2; border:1px solid #fee2e2; padding:2px 8px; border-radius:6px;">Airtel Money</span>
+                    <span style="font-size:11px; font-weight:700; color:#2563eb; background:#eff6ff; border:1px solid #dbeafe; padding:2px 8px; border-radius:6px;">Visa / MC</span>
                 </div>
-                <div style="margin-top:4px;font-size:11px;color:#D1D5DB;">
+                <div style="font-size:11px;color:#9CA3AF;">
                     Secured by 256-bit Encryption
                 </div>
             </div>

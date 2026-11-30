@@ -1,16 +1,16 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-i_lfGDNV.css",
+    "file": "assets/app-DeFz1_ek.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
   "resources/js/app.jsx": {
-    "file": "assets/app-CBOLrzb4.js",
+    "file": "assets/app-CMSbCrPU.js",
     "name": "app",
     "src": "resources/js/app.jsx",
     "isEntry": true,
     "css": [
-      "assets/app-i_lfGDNV.css"
+      "assets/app-DeFz1_ek.css"
     ]
   }
 }
