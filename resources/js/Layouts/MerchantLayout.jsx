@@ -44,58 +44,23 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                     fill="none"
                     xmlns="http://www.w3.org/2000/svg"
                 >
-                    {/* Card outline with bottom gap for link & top-right gap for + badge */}
-                    <path
-                        d="M7.5 23H5.5A2.5 2.5 0 0 1 3 20.5v-10A2.5 2.5 0 0 1 5.5 8H19.5"
-                        stroke="currentColor"
-                        strokeWidth="2.1"
-                        strokeLinecap="round"
-                    />
-                    <path
-                        d="M25 13.5v7a2.5 2.5 0 0 1-2.5 2.5h-2"
-                        stroke="currentColor"
-                        strokeWidth="2.1"
-                        strokeLinecap="round"
-                    />
-                    {/* Card stripe & detail lines */}
-                    <path d="M3.5 12h16" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-                    <path d="M6.5 16.8h5.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                    <path d="M6.5 19.6h3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-
-                    {/* Interlocked chain link across bottom border */}
-                    <path
-                        d="M13 20.8h-2a2.2 2.2 0 0 0 0 4.4h2"
-                        stroke={active ? '#14171D' : 'currentColor'}
-                        strokeWidth="2.1"
-                        strokeLinecap="round"
-                    />
-                    <path
-                        d="M15 20.8h2a2.2 2.2 0 0 1 0 4.4h-2"
-                        stroke={active ? '#14171D' : 'currentColor'}
-                        strokeWidth="2.1"
-                        strokeLinecap="round"
-                    />
-                    <path
-                        d="M12.3 23h3.4"
-                        stroke={active ? '#E45C25' : 'currentColor'}
-                        strokeWidth="2.1"
-                        strokeLinecap="round"
-                    />
-
-                    {/* Evopay-branded circular + badge */}
-                    <circle
-                        cx="24.5"
-                        cy="8.5"
-                        r="4.8"
-                        fill="#E45C25"
-                        fillOpacity={active ? '1' : '0.72'}
-                    />
-                    <path
-                        d="M24.5 6.4v4.2M22.4 8.5h4.2"
-                        stroke="#FFFFFF"
-                        strokeWidth="1.9"
-                        strokeLinecap="round"
-                    />
+                    <defs>
+                        <linearGradient id="evopayNavPayLinkGrad" x1="7" y1="22" x2="38" y2="42" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stopColor="#E45C25" />
+                            <stop offset="100%" stopColor="#F48356" />
+                        </linearGradient>
+                    </defs>
+                    <circle cx="34" cy="30" r="24" fill="#FFF1EB" />
+                    <rect x="27" y="10" width="24" height="44" rx="5" fill="#14171D" />
+                    <rect x="29.5" y="12.5" width="19" height="39" rx="3.2" fill="#F8FAFC" />
+                    <rect x="35.5" y="14.5" width="7" height="1.8" rx="0.9" fill="#14171D" />
+                    <rect x="7" y="22" width="31" height="20" rx="3.5" fill="url(#evopayNavPayLinkGrad)" />
+                    <rect x="7" y="26.5" width="31" height="4" fill="#14171D" fillOpacity="0.9" />
+                    <rect x="10.5" y="34" width="11" height="2" rx="1" fill="#FFFFFF" fillOpacity="0.95" />
+                    <circle cx="41" cy="39" r="10.5" fill="#FFFFFF" stroke="#E5E7EB" strokeWidth="1" />
+                    <path d="M39.5 36.2h-2.3a2.8 2.8 0 000 5.6h2.3" stroke="#E45C25" strokeWidth="2.5" strokeLinecap="round" />
+                    <path d="M42.5 36.2h2.3a2.8 2.8 0 010 5.6h-2.3" stroke="#14171D" strokeWidth="2.5" strokeLinecap="round" />
+                    <path d="M38.5 39h5" stroke="#E45C25" strokeWidth="2.5" strokeLinecap="round" />
                 </svg>
             ),
         },
@@ -144,6 +109,8 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
             ),
         },
     ];
+
+    const merchantInitial = (merchant.name || 'M').slice(0, 2).toUpperCase();
 
     return (
         <div className="min-h-dvh w-full max-w-full overflow-x-hidden bg-[#F6F7F9] text-gray-900 flex flex-col lg:flex-row">
@@ -202,14 +169,44 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                 )}
             </aside>
 
-            {/* Mobile Sticky Top Header */}
-            <header className="lg:hidden sticky top-0 z-30 w-full bg-white/95 backdrop-blur-xs border-b border-gray-200 h-14 px-4 flex items-center justify-center">
-                <img
-                    src="/images/logo.png"
-                    onError={(e) => { e.currentTarget.src = '/assets/logo.png'; }}
-                    alt="Evopay"
-                    className="h-7 w-auto object-contain"
-                />
+            {/* Mobile FinTech Top Header (Avatar left, Logo middle, Notification bell with red dot right) */}
+            <header className="sticky top-0 z-30 w-full bg-white/95 backdrop-blur-md border-b border-gray-200 h-16 px-4 flex items-center justify-between">
+                {/* Left: Merchant Profile Avatar */}
+                <Link
+                    href="/merchant/profile"
+                    style={{ WebkitTapHighlightColor: 'transparent' }}
+                    className="relative flex items-center justify-center w-10 h-10 rounded-full bg-[#E45C25]/15 text-[#E45C25] font-black text-xs border border-[#E45C25]/30 overflow-hidden flex-shrink-0"
+                >
+                    {merchant.logo_url ? (
+                        <img src={merchant.logo_url} alt={merchant.name} className="w-full h-full object-cover" />
+                    ) : (
+                        merchantInitial
+                    )}
+                    <span className="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-white" />
+                </Link>
+
+                {/* Middle: Brand Logo */}
+                <div className="flex items-center justify-center flex-1 px-2">
+                    <img
+                        src="/images/logo.png"
+                        onError={(e) => { e.currentTarget.src = '/assets/logo.png'; }}
+                        alt="Evopay"
+                        className="h-7 w-auto object-contain"
+                    />
+                </div>
+
+                {/* Right: Notification Bell with Red Badge */}
+                <Link
+                    href="/merchant/developers"
+                    style={{ WebkitTapHighlightColor: 'transparent' }}
+                    className="relative w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center transition flex-shrink-0"
+                    title="Notifications"
+                >
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
+                    </svg>
+                    <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-red-500 ring-2 ring-white" />
+                </Link>
             </header>
 
             {/* Main Content Workspace */}
@@ -233,7 +230,6 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                             style={{ WebkitTapHighlightColor: 'transparent' }}
                             className="flex flex-col items-center justify-center gap-1 py-1 active:scale-95 transition-transform duration-150 focus:outline-hidden"
                         >
-                            {/* Material 3 Pill Indicator */}
                             <div
                                 className={`w-14 h-8 rounded-full flex items-center justify-center transition-all duration-200 ${
                                     active

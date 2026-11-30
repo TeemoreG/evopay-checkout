@@ -38,6 +38,17 @@ function PayLinkNavIcon({ className = 'w-5 h-5' }) {
     );
 }
 
+// Share / Export Box Icon from your reference image
+function ShareBoxIcon({ className = 'w-4 h-4' }) {
+    return (
+        <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 3v13" />
+            <path d="M16 7l-4-4-4 4" />
+            <path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+        </svg>
+    );
+}
+
 export default function MerchantLinks({ merchant, paymentLinks = [] }) {
     const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
     const [editingLink, setEditingLink] = useState(null);
@@ -267,9 +278,11 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
                                                 href={whatsappShareUrl(pl)}
                                                 target="_blank"
                                                 rel="noreferrer"
-                                                className="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold hover:bg-emerald-100 transition"
+                                                style={{ WebkitTapHighlightColor: 'transparent' }}
+                                                className="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition flex items-center justify-center"
+                                                title="Share via WhatsApp"
                                             >
-                                                Share
+                                                <ShareBoxIcon className="w-4 h-4" />
                                             </a>
                                         )}
                                     </div>
