@@ -35,7 +35,7 @@
         })();
     </script>
 
-    <!-- Hide logo & empty logo-header bars ONLY inside installed PWA / APK (never on web app) -->
+    <!-- Hide top logo bar ONLY inside installed PWA / APK and keep the 56px top space -->
     <style>
         @media (display-mode: standalone) {
             img[src="/images/logo.png"]:not(.evopay-keep-logo),
@@ -45,10 +45,22 @@
             }
         }
 
+        @media (display-mode: standalone) and (max-width: 1023px) {
+            main {
+                padding-top: 56px !important;
+            }
+        }
+
         html.evopay-pwa img[src="/images/logo.png"]:not(.evopay-keep-logo),
         html.evopay-pwa header:has(img[src="/images/logo.png"]):not(:has(a[href="/checkout"])):not(:has(nav)),
         html.evopay-pwa aside > div > div:first-child:has(> img[src="/images/logo.png"]) {
             display: none !important;
+        }
+
+        @media (max-width: 1023px) {
+            html.evopay-pwa main {
+                padding-top: 56px !important;
+            }
         }
     </style>
 
