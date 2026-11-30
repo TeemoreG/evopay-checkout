@@ -59,6 +59,8 @@ Route::prefix('merchant')->middleware(['auth', 'role:merchant'])->name('merchant
     Route::get('/', [MerchantPortalController::class, 'dashboard'])->name('dashboard');
     Route::get('/developers', [MerchantPortalController::class, 'developers'])->name('developers');
     Route::post('/payment-links', [MerchantPortalController::class, 'createPaymentLink'])->name('payment-links.create');
+    Route::put('/payment-links/{session}', [MerchantPortalController::class, 'updatePaymentLink'])->name('payment-links.update');
+    Route::delete('/payment-links/{session}', [MerchantPortalController::class, 'destroyPaymentLink'])->name('payment-links.destroy');
     Route::post('/settings', [MerchantPortalController::class, 'updateSettings'])->name('settings.update');
     Route::post('/api-keys', [MerchantPortalController::class, 'createApiKey'])->name('api-keys.create');
     Route::delete('/api-keys/{apiKey}', [MerchantPortalController::class, 'revokeApiKey'])->name('api-keys.revoke');

@@ -139,6 +139,101 @@ class MerchantPortalController extends Controller
         ]);
     }
 
+    public function createPaymentLink(Request $request)
+    {
+        $merchant = $request->user()->merchant;
+
+        $data = $request->validate([
+            'title' => 'required|string|max:120',
+            'description' => 'nullable|string|max:255',
+            'amount' => 'required|numeric|min:1',
+            'customer_name' => 'nullable|string|max:120',
+            'customer_phone' => 'nullable|string|max:25',
+            'expires_hours' => 'nullable|integer|min:1|max:720',
+        ]);
+
+        $customer = array_filter([
+            'name' => isset($data['customer_name']) ? trim($data['customer_name']) : null,
+            'phone' => !empty($data['customer_phone']) ? preg_replace('/[\s\-]+/', '', trim($data['customer_phone'])) : null,
+        ]);
+
+        $expiresHours = (int) ($data['expires_hours'] ?? 168);
+
+        $session = CheckoutSession::create([
+            'token' => CheckoutSession::generateToken('live'),
+            'merchant_id' => $merchant->id,
+            'merchant_reference' => 'PL-' . strtoupper(Str::random(8)),
+            'amount' => round((float) $data['amount'], 2),
+            'currency' => 'KES',
+            'customer' => $customer ?: null,
+            'return_url' => null,
+            'cancel_url' => null,
+            'webhook_url' => $merchant->webhook_url,
+            'status' => 'pending',
+            'metadata' => [
+                'source' => 'payment_link',
+                'title' => trim($data['title']),
+                'description' => isset($data['description']) && trim($data['description']) !== '' ? trim($data['description']) : null,
+            ],
+            'expires_at' => now()->addHours($expiresHours),
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'payment_link' => $this->mapSession($session),
+        ]);
+    }
+
+    public function updatePaymentLink(Request $request, CheckoutSession $session)
+    {
+        $merchant = $request->user()->merchant;
+
+        if ($session->merchant_id !== $merchant->id || ($session->metadata['source'] ?? null) !== 'payment_link') {
+            abort(403);
+        }
+
+        $data = $request->validate([
+            'title' => 'required|string|max:120',
+            'description' => 'nullable|string|max:255',
+            'amount' => 'required|numeric|min:1',
+            'customer_name' => 'nullable|string|max:120',
+            'customer_phone' => 'nullable|string|max:25',
+        ]);
+
+        $customer = array_filter([
+            'name' => isset($data['customer_name']) ? trim($data['customer_name']) : null,
+            'phone' => !empty($data['customer_phone']) ? preg_replace('/[\s\-]+/', '', trim($data['customer_phone'])) : null,
+        ]);
+
+        $meta = $session->metadata ?? [];
+        $meta['title'] = trim($data['title']);
+        $meta['description'] = isset($data['description']) && trim($data['description']) !== '' ? trim($data['description']) : null;
+
+        $session->update([
+            'amount' => round((float) $data['amount'], 2),
+            'customer' => $customer ?: null,
+            'metadata' => $meta,
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'payment_link' => $this->mapSession($session),
+        ]);
+    }
+
+    public function destroyPaymentLink(Request $request, CheckoutSession $session)
+    {
+        $merchant = $request->user()->merchant;
+
+        if ($session->merchant_id !== $merchant->id || ($session->metadata['source'] ?? null) !== 'payment_link') {
+            abort(403);
+        }
+
+        $session->delete();
+
+        return redirect()->back()->with('success', 'Payment link deleted.');
+    }
+
     public function payouts(Request $request)
     {
         $merchant = $request->user()->merchant;
@@ -191,51 +286,6 @@ class MerchantPortalController extends Controller
         $request->user()->update(['name' => $merchant->name]);
 
         return redirect()->back()->with('success', 'Profile updated successfully.');
-    }
-
-    public function createPaymentLink(Request $request)
-    {
-        $merchant = $request->user()->merchant;
-
-        $data = $request->validate([
-            'title' => 'required|string|max:120',
-            'description' => 'nullable|string|max:255',
-            'amount' => 'required|numeric|min:1',
-            'customer_name' => 'nullable|string|max:120',
-            'customer_phone' => 'nullable|string|max:25',
-            'expires_hours' => 'nullable|integer|min:1|max:720',
-        ]);
-
-        $customer = array_filter([
-            'name' => isset($data['customer_name']) ? trim($data['customer_name']) : null,
-            'phone' => !empty($data['customer_phone']) ? preg_replace('/[\s\-]+/', '', trim($data['customer_phone'])) : null,
-        ]);
-
-        $expiresHours = (int) ($data['expires_hours'] ?? 168);
-
-        $session = CheckoutSession::create([
-            'token' => CheckoutSession::generateToken('live'),
-            'merchant_id' => $merchant->id,
-            'merchant_reference' => 'PL-' . strtoupper(Str::random(8)),
-            'amount' => round((float) $data['amount'], 2),
-            'currency' => 'KES',
-            'customer' => $customer ?: null,
-            'return_url' => null,
-            'cancel_url' => null,
-            'webhook_url' => $merchant->webhook_url,
-            'status' => 'pending',
-            'metadata' => [
-                'source' => 'payment_link',
-                'title' => trim($data['title']),
-                'description' => isset($data['description']) && trim($data['description']) !== '' ? trim($data['description']) : null,
-            ],
-            'expires_at' => now()->addHours($expiresHours),
-        ]);
-
-        return response()->json([
-            'status' => 'success',
-            'payment_link' => $this->mapSession($session),
-        ]);
     }
 
     public function withdraw(Request $request)
