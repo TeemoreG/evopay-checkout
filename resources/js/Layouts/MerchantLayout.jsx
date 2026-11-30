@@ -4,59 +4,51 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
     const { url } = usePage();
     const path = url.split('?')[0];
 
-    const isActive = (href) => {
-        if (href === '/merchant') return path === '/merchant';
-        return path.startsWith(href);
+    const isActive = (matchPaths) => {
+        return matchPaths.some((p) => {
+            if (p === '/merchant') return path === '/merchant';
+            return path.startsWith(p);
+        });
     };
 
     const navItems = [
         {
-            name: 'Wallet & Transactions',
+            name: 'Wallet',
             mobileLabel: 'Wallet',
             href: '/merchant',
+            matchPaths: ['/merchant', '/merchant/links'],
             icon: (
-                <svg className="w-5 h-5 lg:w-4 lg:h-4" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a2.25 2.25 0 00-2.25-2.25H15a3 3 0 11-6 0H5.25A2.25 2.25 0 003 12m18 0v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 9m18 0V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v3" />
+                <svg className="w-5 h-5 lg:w-4 lg:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+                    <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
                 </svg>
             ),
         },
         {
-            name: 'Payment Links',
-            mobileLabel: 'Links',
-            href: '/merchant/links',
-            icon: (
-                <svg className="w-5 h-5 lg:w-4 lg:h-4" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
-                </svg>
-            ),
-        },
-        {
-            name: 'Payout History',
+            name: 'Payouts',
             mobileLabel: 'Payouts',
             href: '/merchant/payouts',
+            matchPaths: ['/merchant/payouts'],
             icon: (
-                <svg className="w-5 h-5 lg:w-4 lg:h-4" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z" />
+                <svg className="w-5 h-5 lg:w-4 lg:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4.5" />
+                    <circle cx="12" cy="12" r="2" />
+                    <path d="M6 12h.01" />
+                    <path d="M18 14v7" />
+                    <path d="m15 17 3-3 3 3" />
                 </svg>
             ),
         },
         {
-            name: 'API Keys & Webhooks',
-            mobileLabel: 'API',
-            href: '/merchant/developers',
-            icon: (
-                <svg className="w-5 h-5 lg:w-4 lg:h-4" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" />
-                </svg>
-            ),
-        },
-        {
-            name: 'Profile & Support',
+            name: 'Profile',
             mobileLabel: 'Profile',
             href: '/merchant/profile',
+            matchPaths: ['/merchant/profile', '/merchant/developers'],
             icon: (
-                <svg className="w-5 h-5 lg:w-4 lg:h-4" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                <svg className="w-5 h-5 lg:w-4 lg:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <circle cx="12" cy="10" r="3" />
+                    <path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662" />
                 </svg>
             ),
         },
@@ -80,18 +72,18 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
 
                     <nav className="p-4 space-y-1">
                         {navItems.map((item) => {
-                            const active = isActive(item.href);
+                            const active = isActive(item.matchPaths);
                             return (
                                 <Link
                                     key={item.href}
                                     href={item.href}
-                                    className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs transition ${
+                                    className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition ${
                                         active
-                                            ? 'bg-[#E45C25] text-white font-bold'
+                                            ? 'bg-[#14171D] text-white font-bold'
                                             : 'text-gray-600 font-semibold hover:text-gray-900 hover:bg-gray-100'
                                     }`}
                                 >
-                                    <span className={active ? 'text-white' : 'text-gray-400'}>{item.icon}</span>
+                                    <span className={active ? 'text-[#E45C25]' : 'text-gray-400'}>{item.icon}</span>
                                     <span>{item.name}</span>
                                 </Link>
                             );
@@ -133,23 +125,25 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                 </div>
             </main>
 
-            {/* Fixed Always-Visible Mobile Bottom Navigation */}
+            {/* Fixed Always-Visible 3-Button Mobile Fintech Bottom Navigation */}
             <nav
-                className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-200 grid grid-cols-5 items-center h-16 px-1 shadow-[0_-4px_16px_rgba(0,0,0,0.04)]"
+                className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-gray-200 grid grid-cols-3 items-center gap-1.5 h-16 px-3 shadow-[0_-4px_16px_rgba(0,0,0,0.04)]"
                 style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
             >
                 {navItems.map((item) => {
-                    const active = isActive(item.href);
+                    const active = isActive(item.matchPaths);
                     return (
                         <Link
                             key={item.href}
                             href={item.href}
-                            className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-lg transition ${
-                                active ? 'text-[#E45C25]' : 'text-gray-500 hover:text-gray-900'
+                            className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl transition ${
+                                active
+                                    ? 'bg-[#14171D] text-white'
+                                    : 'text-gray-500 hover:text-gray-900'
                             }`}
                         >
-                            {item.icon}
-                            <span className="text-[10px] font-bold leading-none">{item.mobileLabel}</span>
+                            <span className={active ? 'text-[#E45C25]' : ''}>{item.icon}</span>
+                            <span className="text-[11px] font-bold leading-none">{item.mobileLabel}</span>
                         </Link>
                     );
                 })}
