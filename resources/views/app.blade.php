@@ -22,48 +22,6 @@
         <link rel="manifest" href="/manifest.json">
     @endif
 
-    <!-- Detect installed PWA / Android APK immediately before page paints -->
-    <script>
-        (function () {
-            var isInstalledApp = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
-                || window.navigator.standalone === true
-                || (document.referrer && document.referrer.indexOf('android-app://') === 0);
-
-            if (isInstalledApp) {
-                document.documentElement.classList.add('evopay-pwa');
-            }
-        })();
-    </script>
-
-    <!-- Hide top logo bar ONLY inside installed PWA / APK and keep the 56px top space -->
-    <style>
-        @media (display-mode: standalone) {
-            img[src="/images/logo.png"]:not(.evopay-keep-logo),
-            header:has(img[src="/images/logo.png"]):not(:has(a[href="/checkout"])):not(:has(nav)),
-            aside > div > div:first-child:has(> img[src="/images/logo.png"]) {
-                display: none !important;
-            }
-        }
-
-        @media (display-mode: standalone) and (max-width: 1023px) {
-            main {
-                padding-top: 56px !important;
-            }
-        }
-
-        html.evopay-pwa img[src="/images/logo.png"]:not(.evopay-keep-logo),
-        html.evopay-pwa header:has(img[src="/images/logo.png"]):not(:has(a[href="/checkout"])):not(:has(nav)),
-        html.evopay-pwa aside > div > div:first-child:has(> img[src="/images/logo.png"]) {
-            display: none !important;
-        }
-
-        @media (max-width: 1023px) {
-            html.evopay-pwa main {
-                padding-top: 56px !important;
-            }
-        }
-    </style>
-
     <!-- GOOGLE MAPS PLACES API -->
     <script src="https://maps.googleapis.com/maps/api/js?key={{ config('services.google_maps.api_key') }}&libraries=places&loading=async" async defer></script>
 
@@ -78,7 +36,7 @@
             <div></div>
 
             <div style="display:flex;flex-direction:column;align-items:center;text-align:center;max-width:320px;">
-                <img src="/images/logo.png" alt="Evopay" class="evopay-keep-logo" style="height:54px;width:auto;object-fit:contain;margin-bottom:20px;">
+                <img src="/images/logo.png" alt="Evopay" style="height:54px;width:auto;object-fit:contain;margin-bottom:20px;">
                 <div style="font-size:19px;font-weight:800;color:#14171D;letter-spacing:-0.02em;line-height:1.25;">
                     Evopay Payment Gateway
                 </div>
@@ -109,7 +67,8 @@
                 var splash = document.getElementById('evopay-boot-splash');
                 if (!splash) return;
 
-                var isStandalone = document.documentElement.classList.contains('evopay-pwa')
+                var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+                    || window.navigator.standalone === true
                     || window.location.search.indexOf('source=pwa') !== -1;
 
                 var alreadyBooted = false;

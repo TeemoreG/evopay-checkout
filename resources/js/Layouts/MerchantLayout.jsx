@@ -39,28 +39,16 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
             matchPaths: ['/merchant/links'],
             renderIcon: (active) => (
                 <svg
-                    className="w-6 h-6 lg:w-5 lg:h-5"
-                    viewBox="0 0 32 32"
+                    className="w-5 h-5 lg:w-4 lg:h-4"
+                    viewBox="0 0 24 24"
                     fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
+                    stroke="currentColor"
+                    strokeWidth={active ? '2.15' : '1.85'}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                 >
-                    <defs>
-                        <linearGradient id="evopayNavPayLinkGrad" x1="7" y1="22" x2="38" y2="42" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" stopColor="#E45C25" />
-                            <stop offset="100%" stopColor="#F48356" />
-                        </linearGradient>
-                    </defs>
-                    <circle cx="34" cy="30" r="24" fill="#FFF1EB" />
-                    <rect x="27" y="10" width="24" height="44" rx="5" fill="#14171D" />
-                    <rect x="29.5" y="12.5" width="19" height="39" rx="3.2" fill="#F8FAFC" />
-                    <rect x="35.5" y="14.5" width="7" height="1.8" rx="0.9" fill="#14171D" />
-                    <rect x="7" y="22" width="31" height="20" rx="3.5" fill="url(#evopayNavPayLinkGrad)" />
-                    <rect x="7" y="26.5" width="31" height="4" fill="#14171D" fillOpacity="0.9" />
-                    <rect x="10.5" y="34" width="11" height="2" rx="1" fill="#FFFFFF" fillOpacity="0.95" />
-                    <circle cx="41" cy="39" r="10.5" fill="#FFFFFF" stroke="#E5E7EB" strokeWidth="1" />
-                    <path d="M39.5 36.2h-2.3a2.8 2.8 0 000 5.6h2.3" stroke="#E45C25" strokeWidth="2.5" strokeLinecap="round" />
-                    <path d="M42.5 36.2h2.3a2.8 2.8 0 010 5.6h-2.3" stroke="#14171D" strokeWidth="2.5" strokeLinecap="round" />
-                    <path d="M38.5 39h5" stroke="#E45C25" strokeWidth="2.5" strokeLinecap="round" />
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
                 </svg>
             ),
         },
@@ -169,7 +157,7 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                 )}
             </aside>
 
-            {/* Mobile FinTech Top Header (Avatar left, Logo middle, Notification bell with red dot right) */}
+            {/* Mobile FinTech Top Header (Avatar left, Evopay logo middle, Notification bell right) */}
             <header className="sticky top-0 z-30 w-full bg-white/95 backdrop-blur-md border-b border-gray-200 h-16 px-4 flex items-center justify-between">
                 {/* Left: Merchant Profile Avatar */}
                 <Link
