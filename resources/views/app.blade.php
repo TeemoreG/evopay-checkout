@@ -7,7 +7,7 @@
     <!-- UNIVERSAL FAVICON -->
     <link rel="icon" type="image/png" href="/images/favicon.png">
     <link rel="shortcut icon" type="image/png" href="/images/favicon.png">
-    <link rel="apple-touch-icon" href="/images/favicon.png">
+    <link rel="apple-touch-icon" href="/images/icon-192.png">
 
     @php
         $isPartnerPortal = request()->is('merchant*') || request()->is('transporter*') || request()->is('login*');
@@ -16,6 +16,7 @@
     @if($isPartnerPortal)
         <meta name="theme-color" content="#E45C25">
         <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-title" content="Evopay">
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
         <meta name="mobile-web-app-capable" content="yes">
         <link rel="manifest" href="/manifest.json">
@@ -29,6 +30,77 @@
     @inertiaHead
 </head>
 <body class="antialiased selection:bg-[#E45C25]/20">
+    @if($isPartnerPortal)
+        <!-- Branded PWA Boot Screen (shown only on cold launch of installed app) -->
+        <div id="evopay-boot-splash" style="display:none;position:fixed;inset:0;z-index:99999;background:#FFFFFF;flex-direction:column;align-items:center;justify-content:space-between;padding:48px 24px;font-family:'Instrument Sans',ui-sans-serif,system-ui,sans-serif;transition:opacity 0.35s ease;">
+            <div></div>
+
+            <div style="display:flex;flex-direction:column;align-items:center;text-align:center;max-width:320px;">
+                <img src="/images/logo.png" alt="Evopay" style="height:52px;width:auto;object-fit:contain;margin-bottom:20px;">
+                <div style="font-size:18px;font-weight:800;color:#14171D;letter-spacing:-0.02em;line-height:1.25;">
+                    Evopay Payment Gateway
+                </div>
+                <div style="margin-top:6px;font-size:13px;font-weight:500;color:#6B7280;line-height:1.45;">
+                    Africa's #1 Trusted Payment Partner
+                </div>
+
+                <!-- Subtle loading bar -->
+                <div style="margin-top:28px;width:130px;height:3px;background:#F3F4F6;border-radius:999px;overflow:hidden;">
+                    <div id="evopay-boot-bar" style="width:45%;height:100%;background:#E45C25;border-radius:999px;transition:width 0.9s ease;"></div>
+                </div>
+            </div>
+
+            <div style="text-align:center;">
+                <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;color:#9CA3AF;">
+                    M-Pesa · Visa · Mastercard
+                </div>
+                <div style="margin-top:4px;font-size:11px;color:#D1D5DB;">
+                    Secured by 256-bit Encryption
+                </div>
+            </div>
+        </div>
+
+        <script>
+            (function () {
+                var splash = document.getElementById('evopay-boot-splash');
+                if (!splash) return;
+
+                var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+                    || window.navigator.standalone === true
+                    || window.location.search.indexOf('source=pwa') !== -1;
+
+                var alreadyBooted = false;
+                try { alreadyBooted = sessionStorage.getItem('evopay_booted') === '1'; } catch (e) {}
+
+                if (!isStandalone || alreadyBooted) {
+                    splash.remove();
+                    return;
+                }
+
+                try { sessionStorage.setItem('evopay_booted', '1'); } catch (e) {}
+                splash.style.display = 'flex';
+
+                requestAnimationFrame(function () {
+                    var bar = document.getElementById('evopay-boot-bar');
+                    if (bar) bar.style.width = '100%';
+                });
+
+                function hideSplash() {
+                    setTimeout(function () {
+                        splash.style.opacity = '0';
+                        setTimeout(function () { splash.remove(); }, 380);
+                    }, 950);
+                }
+
+                if (document.readyState === 'complete') {
+                    hideSplash();
+                } else {
+                    window.addEventListener('load', hideSplash);
+                }
+            })();
+        </script>
+    @endif
+
     @inertia
 
     @if($isPartnerPortal)
