@@ -101,10 +101,10 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
     const merchantInitial = (merchant.name || 'M').slice(0, 2).toUpperCase();
 
     return (
-        <div className="min-h-dvh w-full max-w-full overflow-x-hidden bg-[#F6F7F9] text-gray-900 flex flex-col lg:flex-row">
+        <div className="min-h-screen w-full bg-[#F6F7F9] text-gray-900 flex flex-col lg:flex-row">
             <Head title={title} />
 
-            {/* Desktop Full-Height Fixed Sidebar */}
+            {/* Desktop Sidebar (Hidden on mobile) */}
             <aside className="hidden lg:flex w-72 fixed inset-y-0 left-0 bg-white border-r border-gray-200 flex-col justify-between z-30">
                 <div>
                     <div className="h-20 px-6 border-b border-gray-200 flex items-center justify-center">
@@ -157,8 +157,8 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                 )}
             </aside>
 
-            {/* Mobile-Only FinTech Top Header */}
-            <header className="lg:hidden sticky top-0 z-30 w-full bg-white/95 backdrop-blur-md border-b border-gray-200 h-16 px-4 flex items-center justify-between">
+            {/* Mobile FinTech Top Header (Hidden on desktop lg:) */}
+            <header className="lg:hidden sticky top-0 z-30 w-full bg-white/95 backdrop-blur-md border-b border-gray-200 h-16 px-4 flex items-center justify-between flex-shrink-0">
                 <Link
                     href="/merchant/profile"
                     style={{ WebkitTapHighlightColor: 'transparent' }}
@@ -194,14 +194,14 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                 </Link>
             </header>
 
-            {/* Main Content Workspace */}
-            <main className="flex-1 w-full min-w-0 overflow-x-hidden lg:pl-72 pb-24 lg:pb-12">
-                <div className="w-full max-w-lg md:max-w-2xl lg:max-w-4xl mx-auto px-4 sm:px-6 pt-4 sm:pt-7 space-y-5">
+            {/* Main Content Workspace (Properly padded on desktop with lg:pl-72) */}
+            <div className="flex-1 flex flex-col min-w-0 lg:pl-72 pb-24 lg:pb-12">
+                <main className="flex-1 w-full max-w-lg md:max-w-2xl lg:max-w-4xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
                     {children}
-                </div>
-            </main>
+                </main>
+            </div>
 
-            {/* Mobile Bottom Navigation Bar */}
+            {/* Mobile Bottom Navigation Bar (Hidden on desktop) */}
             <nav
                 className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-gray-100 grid grid-cols-4 items-center h-[68px] px-2 shadow-[0_-6px_24px_rgba(0,0,0,0.06)] select-none"
                 style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
