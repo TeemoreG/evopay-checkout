@@ -157,9 +157,8 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                 )}
             </aside>
 
-            {/* Mobile FinTech Top Header (Avatar left, Evopay logo middle, Notification bell right) */}
-            <header className="sticky top-0 z-30 w-full bg-white/95 backdrop-blur-md border-b border-gray-200 h-16 px-4 flex items-center justify-between">
-                {/* Left: Merchant Profile Avatar */}
+            {/* Mobile-Only FinTech Top Header */}
+            <header className="lg:hidden sticky top-0 z-30 w-full bg-white/95 backdrop-blur-md border-b border-gray-200 h-16 px-4 flex items-center justify-between">
                 <Link
                     href="/merchant/profile"
                     style={{ WebkitTapHighlightColor: 'transparent' }}
@@ -173,7 +172,6 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                     <span className="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-white" />
                 </Link>
 
-                {/* Middle: Brand Logo */}
                 <div className="flex items-center justify-center flex-1 px-2">
                     <img
                         src="/images/logo.png"
@@ -183,7 +181,6 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                     />
                 </div>
 
-                {/* Right: Notification Bell with Red Badge */}
                 <Link
                     href="/merchant/developers"
                     style={{ WebkitTapHighlightColor: 'transparent' }}
@@ -204,7 +201,7 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                 </div>
             </main>
 
-            {/* Flutter Material 3 Style Orange-Themed Bottom Navigation Bar */}
+            {/* Mobile Bottom Navigation Bar */}
             <nav
                 className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-gray-100 grid grid-cols-4 items-center h-[68px] px-2 shadow-[0_-6px_24px_rgba(0,0,0,0.06)] select-none"
                 style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
