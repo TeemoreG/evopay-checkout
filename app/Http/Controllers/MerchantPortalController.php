@@ -7,6 +7,7 @@ use App\Models\ApiKey;
 use App\Models\CheckoutSession;
 use App\Models\Merchant;
 use App\Models\WebhookDelivery;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -86,6 +87,28 @@ class MerchantPortalController extends Controller
             ->get()
             ->map(fn ($s) => $this->mapSession($s));
 
+        $settlements = DB::table('settlements')
+            ->where('merchant_id', $merchant->id)
+            ->latest()
+            ->limit(50)
+            ->get()
+            ->map(function ($st) {
+                $dest = is_string($st->destination)
+                    ? json_decode($st->destination, true)
+                    : (array) ($st->destination ?? []);
+
+                return [
+                    'id' => $st->id,
+                    'reference' => $st->reference,
+                    'amount' => (float) $st->amount,
+                    'currency' => $st->currency ?? 'KES',
+                    'channel' => $st->channel,
+                    'destination' => is_array($dest) ? $dest : [],
+                    'status' => $st->status,
+                    'created_at' => Carbon::parse($st->created_at)->toIso8601String(),
+                ];
+            });
+
         return Inertia::render('Merchant/Dashboard', [
             'merchant' => $this->merchantSummary($merchant),
             'wallet' => $walletData,
@@ -95,6 +118,7 @@ class MerchantPortalController extends Controller
                 'total_count' => $walletData['total_count'],
             ],
             'sessions' => $sessions,
+            'settlements' => $settlements,
         ]);
     }
 

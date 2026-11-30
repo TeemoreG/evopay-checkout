@@ -14,13 +14,46 @@ const isSessionExpired = (session) => {
     return Date.now() - createdAt > 30 * 60 * 1000;
 };
 
-export default function MerchantDashboard({ merchant, stats, wallet = {}, sessions = [] }) {
+const formatRevolutDate = (iso) => {
+    const d = new Date(iso);
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const itemDay = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const diffDays = Math.round((todayStart - itemDay) / 86400000);
+    const timeStr = d.toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' });
+
+    if (diffDays === 0) return `Today · ${timeStr}`;
+    if (diffDays === 1) return `Yesterday · ${timeStr}`;
+    return `${d.toLocaleDateString('en-KE', { day: 'numeric', month: 'short' })} · ${timeStr}`;
+};
+
+// Revolut Send (Paper plane pointing up-right -> Withdraw / Outgoing)
+function RevolutSendIcon({ className = 'w-5 h-5' }) {
+    return (
+        <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 3L3 10.5l7.5 3L13.5 21L21 3z" />
+            <path d="M21 3l-10.5 10.5" />
+        </svg>
+    );
+}
+
+// Revolut Receive (Paper plane pointing down-left -> Money In / Incoming)
+function RevolutReceiveIcon({ className = 'w-5 h-5' }) {
+    return (
+        <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 21L21 13.5l-7.5-3L10.5 3L3 21z" />
+            <path d="M3 21l10.5-10.5" />
+        </svg>
+    );
+}
+
+export default function MerchantDashboard({ merchant, stats, wallet = {}, sessions = [], settlements = [] }) {
     const [transactionsOpen, setTransactionsOpen] = useState(true);
     const [statusFilter, setStatusFilter] = useState('all');
     const [showFilters, setShowFilters] = useState(false);
     const [search, setSearch] = useState('');
     const [showBalance, setShowBalance] = useState(true);
-    const [selectedSession, setSelectedSession] = useState(null);
+    const [selectedItem, setSelectedItem] = useState(null);
     const [refundTarget, setRefundTarget] = useState(null);
     const [refundReason, setRefundReason] = useState('');
     const [copiedId, setCopiedId] = useState(false);
@@ -69,18 +102,77 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
         return { line, area };
     }, [sessions]);
 
-    const filteredSessions = sessions.filter((s) => {
-        if (statusFilter !== 'all' && s.status !== statusFilter) return false;
+    // Merge incoming payments (sessions) + outgoing withdrawals (settlements) chronologically
+    const unifiedFeed = useMemo(() => {
+        const sessionItems = sessions.map((s) => {
+            const expired = isSessionExpired(s);
+            const effectiveStatus = expired ? 'expired' : s.status;
+            const kind = s.status === 'paid'
+                ? 'money_in'
+                : s.status === 'refunded'
+                    ? 'refunded'
+                    : effectiveStatus;
+
+            return {
+                uid: `ses-${s.id}`,
+                recordType: 'session',
+                kind,
+                id: s.id,
+                title: s.customer?.name || s.metadata?.title || s.merchant_reference,
+                reference: s.merchant_reference,
+                amount: Number(s.amount || 0),
+                currency: s.currency || 'KES',
+                status: effectiveStatus,
+                mpesa_receipt: s.mpesa_receipt,
+                payment_method: s.payment_method,
+                created_at: s.created_at,
+                raw: s,
+            };
+        });
+
+        const settlementItems = settlements.map((st) => {
+            const dest = st.destination || {};
+            const target = dest.phone || dest.account_number || '';
+            const channelLabel = st.channel === 'bank' ? 'Bank Transfer' : 'M-Pesa B2C';
+
+            return {
+                uid: `set-${st.id}`,
+                recordType: 'withdrawal',
+                kind: 'withdraw',
+                id: st.id,
+                title: `Withdraw · ${channelLabel}`,
+                reference: st.reference,
+                amount: Number(st.amount || 0),
+                currency: st.currency || 'KES',
+                status: st.status,
+                destinationLabel: target,
+                channel: st.channel,
+                created_at: st.created_at,
+                raw: st,
+            };
+        });
+
+        return [...sessionItems, ...settlementItems].sort(
+            (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        );
+    }, [sessions, settlements]);
+
+    const filteredFeed = unifiedFeed.filter((item) => {
+        if (statusFilter === 'money_in' && item.kind !== 'money_in') return false;
+        if (statusFilter === 'withdraw' && item.kind !== 'withdraw') return false;
+        if (statusFilter === 'pending' && item.status !== 'pending') return false;
+        if (statusFilter === 'refunded' && item.kind !== 'refunded') return false;
 
         const q = search.trim().toLowerCase();
         if (!q) return true;
 
         return (
-            s.merchant_reference?.toLowerCase().includes(q) ||
-            s.token?.toLowerCase().includes(q) ||
-            s.mpesa_receipt?.toLowerCase().includes(q) ||
-            s.customer?.name?.toLowerCase().includes(q) ||
-            s.customer?.phone?.toLowerCase().includes(q)
+            item.title?.toLowerCase().includes(q) ||
+            item.reference?.toLowerCase().includes(q) ||
+            item.mpesa_receipt?.toLowerCase().includes(q) ||
+            item.destinationLabel?.toLowerCase().includes(q) ||
+            item.raw?.token?.toLowerCase().includes(q) ||
+            item.raw?.customer?.phone?.toLowerCase().includes(q)
         );
     });
 
@@ -95,7 +187,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                 preserveScroll: true,
                 onSuccess: () => {
                     setRefundTarget(null);
-                    setSelectedSession(null);
+                    setSelectedItem(null);
                     setRefundReason('');
                 },
             }
@@ -104,18 +196,17 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
 
     const exportCsv = () => {
         const rows = [
-            ['Reference', 'Token', 'Customer', 'Phone', 'Amount', 'Currency', 'Method', 'Receipt', 'Status', 'Date'],
-            ...filteredSessions.map((s) => [
-                s.merchant_reference || '',
-                s.token || '',
-                s.customer?.name || '',
-                s.customer?.phone || '',
-                s.amount,
-                s.currency || 'KES',
-                s.payment_method || '',
-                s.mpesa_receipt || '',
-                isSessionExpired(s) ? 'expired' : s.status,
-                s.created_at,
+            ['Type', 'Title', 'Reference', 'Amount', 'Currency', 'Channel / Method', 'Receipt / Destination', 'Status', 'Date'],
+            ...filteredFeed.map((item) => [
+                item.kind === 'money_in' ? 'Money In' : item.kind === 'withdraw' ? 'Withdraw' : item.kind,
+                item.title || '',
+                item.reference || '',
+                item.amount,
+                item.currency,
+                item.payment_method || item.channel || '',
+                item.mpesa_receipt || item.destinationLabel || '',
+                item.status,
+                item.created_at,
             ]),
         ];
 
@@ -131,7 +222,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
 
     return (
         <MerchantLayout title={`${merchant.name} — Evopay Wallet`} merchant={merchant}>
-            {/* VIRTUAL CARD + LEDGER SUMMARY */}
+            {/* VIRTUAL CARD + LEDGER SUMMARY (Unchanged) */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
                 {/* Evopay Virtual Card with Transparent Logo */}
                 <div className="lg:col-span-7 bg-[#14171D] text-white rounded-3xl p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden border border-gray-800">
@@ -268,35 +359,52 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                         href="/merchant/payouts"
                         className="w-full bg-[#E45C25] hover:bg-[#CF501D] text-white font-bold text-xs py-3 px-4 rounded-2xl transition flex items-center justify-center gap-2"
                     >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
-                        </svg>
+                        <RevolutSendIcon className="w-4 h-4" />
                         <span>Withdraw to M-Pesa / Bank</span>
                     </Link>
                 </div>
             </section>
 
-            {/* 3-BUTTON FINTECH ACTION TILES (Withdraw, Pay Link, Support) */}
+            {/* REVOLUT-INSPIRED ACTION TILES (Withdraw, Money In / Pay Link, Support) */}
             <section className="grid grid-cols-3 gap-2.5 sm:gap-3">
                 <Link
                     href="/merchant/payouts"
-                    className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-2xl p-3.5 flex flex-col items-center text-center gap-2 transition"
+                    className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-2xl p-3.5 flex flex-col items-center justify-between text-center gap-2 transition"
                 >
-                    <div className="w-10 h-10 rounded-full bg-[#E45C25]/10 text-[#E45C25] flex items-center justify-center">
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
-                        </svg>
+                    <div className="w-11 h-11 rounded-full bg-gray-100 text-gray-900 flex items-center justify-center">
+                        <RevolutSendIcon className="w-5 h-5" />
                     </div>
                     <span className="text-xs font-bold text-gray-800 leading-tight">Withdraw</span>
                 </Link>
 
                 <Link
                     href="/merchant/links"
-                    className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-2xl p-3.5 flex flex-col items-center text-center gap-2 transition"
+                    className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-2xl p-3.5 flex flex-col items-center justify-between text-center gap-2 transition"
                 >
-                    <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+                    <div className="w-11 h-11 flex items-center justify-center">
+                        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-11 h-11">
+                            <defs>
+                                <linearGradient id="evopayPayLinkCardGrad" x1="7" y1="22" x2="38" y2="42" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stopColor="#E45C25" />
+                                    <stop offset="100%" stopColor="#F48356" />
+                                </linearGradient>
+                            </defs>
+                            <circle cx="34" cy="30" r="24" fill="#FFF1EB" />
+                            <ellipse cx="34" cy="56" rx="17" ry="2" fill="#E5E7EB" />
+                            <rect x="27" y="10" width="24" height="44" rx="5" fill="#14171D" />
+                            <rect x="29.5" y="12.5" width="19" height="39" rx="3.2" fill="#F8FAFC" />
+                            <rect x="35.5" y="14.5" width="7" height="1.8" rx="0.9" fill="#14171D" />
+                            <rect x="32.5" y="20" width="13" height="2.6" rx="1.3" fill="#E2E8F0" />
+                            <rect x="7" y="23.5" width="31" height="20" rx="3.5" fill="#14171D" fillOpacity="0.12" />
+                            <rect x="7" y="22" width="31" height="20" rx="3.5" fill="url(#evopayPayLinkCardGrad)" />
+                            <rect x="7" y="26.5" width="31" height="4" fill="#14171D" fillOpacity="0.9" />
+                            <rect x="10.5" y="34" width="11" height="2" rx="1" fill="#FFFFFF" fillOpacity="0.95" />
+                            <rect x="10.5" y="37.5" width="7" height="2" rx="1" fill="#FFFFFF" fillOpacity="0.7" />
+                            <circle cx="41" cy="40" r="10.5" fill="#14171D" fillOpacity="0.12" />
+                            <circle cx="41" cy="39" r="10.5" fill="#FFFFFF" stroke="#F3F4F6" strokeWidth="1" />
+                            <path d="M39.5 36.2h-2.3a2.8 2.8 0 000 5.6h2.3" stroke="#E45C25" strokeWidth="2.3" strokeLinecap="round" />
+                            <path d="M42.5 36.2h2.3a2.8 2.8 0 010 5.6h-2.3" stroke="#14171D" strokeWidth="2.3" strokeLinecap="round" />
+                            <path d="M38.5 39h5" stroke="#E45C25" strokeWidth="2.3" strokeLinecap="round" />
                         </svg>
                     </div>
                     <span className="text-xs font-bold text-gray-800 leading-tight">Pay Link</span>
@@ -304,10 +412,10 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
 
                 <Link
                     href="/merchant/profile"
-                    className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-2xl p-3.5 flex flex-col items-center text-center gap-2 transition"
+                    className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-2xl p-3.5 flex flex-col items-center justify-between text-center gap-2 transition"
                 >
-                    <div className="w-10 h-10 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center">
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                    <div className="w-11 h-11 rounded-full bg-gray-100 text-gray-900 flex items-center justify-center">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
                         </svg>
                     </div>
@@ -315,261 +423,316 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                 </Link>
             </section>
 
-            {/* COLLAPSIBLE TRANSACTIONS FEED */}
-            <section className="bg-white rounded-3xl border border-gray-200 overflow-hidden">
-                <div className="p-4 sm:px-6 border-b border-gray-100 space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <button
-                            type="button"
-                            onClick={() => setTransactionsOpen((v) => !v)}
-                            className="flex items-center gap-2 text-left cursor-pointer"
+            {/* REVOLUT-STYLE TRANSACTIONS FEED */}
+            <section className="space-y-3">
+                {/* Section Header */}
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                    <button
+                        type="button"
+                        onClick={() => setTransactionsOpen((v) => !v)}
+                        className="flex items-center gap-2 text-left cursor-pointer"
+                    >
+                        <h2 className="text-base sm:text-lg font-extrabold text-gray-900 tracking-tight">Transaction</h2>
+                        <span className="text-xs font-semibold text-gray-400">({filteredFeed.length})</span>
+                        <svg
+                            className={`w-4 h-4 text-gray-400 transition-transform ${transactionsOpen ? 'rotate-180' : ''}`}
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            viewBox="0 0 24 24"
                         >
-                            <h2 className="text-base font-extrabold text-gray-900">Transactions</h2>
-                            <span className="text-xs font-semibold text-gray-400">
-                                ({filteredSessions.length})
-                            </span>
-                            <svg
-                                className={`w-4 h-4 text-gray-500 transition-transform ${transactionsOpen ? 'rotate-180' : ''}`}
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2.2"
-                                viewBox="0 0 24 24"
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                        </svg>
+                    </button>
+
+                    {transactionsOpen && (
+                        <div className="flex items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={exportCsv}
+                                disabled={filteredFeed.length === 0}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-gray-200 text-xs font-semibold text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-40 transition cursor-pointer"
                             >
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                            </svg>
-                        </button>
+                                <svg className="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                                </svg>
+                                <span>CSV</span>
+                            </button>
 
-                        {transactionsOpen && (
-                            <div className="flex items-center gap-2">
-                                <button
-                                    type="button"
-                                    onClick={exportCsv}
-                                    disabled={filteredSessions.length === 0}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-40 transition cursor-pointer"
-                                >
-                                    <svg className="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-                                    </svg>
-                                    <span>CSV</span>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => setShowFilters((v) => !v)}
-                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer ${
-                                        showFilters || statusFilter !== 'all' || search
-                                            ? 'border-[#E45C25] text-[#E45C25] bg-[#E45C25]/5'
-                                            : 'border-gray-200 text-gray-700 bg-white hover:bg-gray-50'
-                                    }`}
-                                >
-                                    <span>Filters</span>
-                                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M3 4.5h18M6 12h12m-9 7.5h6" />
-                                    </svg>
-                                </button>
-                            </div>
-                        )}
-                    </div>
-
-                    {transactionsOpen && showFilters && (
-                        <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                            <div className="flex flex-wrap gap-1.5">
-                                {['all', 'paid', 'pending', 'refunded', 'failed'].map((tab) => (
-                                    <button
-                                        key={tab}
-                                        type="button"
-                                        onClick={() => setStatusFilter(tab)}
-                                        className={`px-3 py-1 rounded-full text-[11px] font-semibold capitalize transition cursor-pointer ${
-                                            statusFilter === tab
-                                                ? 'bg-gray-900 text-white'
-                                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                                        }`}
-                                    >
-                                        {tab}
-                                    </button>
-                                ))}
-                            </div>
-
-                            <input
-                                type="text"
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                placeholder="Search receipt, ref, phone..."
-                                className="w-full sm:w-60 bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5 text-xs text-gray-900 placeholder-gray-400 focus:outline-hidden focus:border-[#E45C25]"
-                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowFilters((v) => !v)}
+                                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-bold transition cursor-pointer ${
+                                    showFilters || statusFilter !== 'all' || search
+                                        ? 'border-[#14171D] bg-[#14171D] text-white'
+                                        : 'border-gray-200 text-gray-800 bg-white hover:bg-gray-50'
+                                }`}
+                            >
+                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+                                </svg>
+                                <span>{statusFilter === 'all' ? 'All' : statusFilter.replace('_', ' ')}</span>
+                            </button>
                         </div>
                     )}
                 </div>
 
-                {transactionsOpen && (
-                    filteredSessions.length === 0 ? (
-                        <div className="p-10 text-center text-xs text-gray-500">
-                            No transactions match your filter.
+                {/* Expandable Pill Filters + Search */}
+                {transactionsOpen && showFilters && (
+                    <div className="bg-white rounded-2xl border border-gray-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div className="flex flex-wrap gap-1.5">
+                            {[
+                                { key: 'all', label: 'All' },
+                                { key: 'money_in', label: 'Money In' },
+                                { key: 'withdraw', label: 'Withdraw' },
+                                { key: 'pending', label: 'Pending' },
+                                { key: 'refunded', label: 'Refunded' },
+                            ].map((tab) => (
+                                <button
+                                    key={tab.key}
+                                    type="button"
+                                    onClick={() => setStatusFilter(tab.key)}
+                                    className={`px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
+                                        statusFilter === tab.key
+                                            ? 'bg-[#14171D] text-white'
+                                            : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                    }`}
+                                >
+                                    {tab.label}
+                                </button>
+                            ))}
                         </div>
-                    ) : (
-                        <div className="divide-y divide-gray-100">
-                            {filteredSessions.map((s) => {
-                                const isPaid = s.status === 'paid';
-                                const isRefunded = s.status === 'refunded';
-                                const isMpesa = s.payment_method === 'mpesa';
-                                const expired = isSessionExpired(s);
 
-                                return (
-                                    <div
-                                        key={s.id}
-                                        onClick={() => setSelectedSession(s)}
-                                        className="p-4 sm:px-6 flex items-center justify-between gap-3 hover:bg-gray-50/70 transition cursor-pointer"
-                                    >
-                                        <div className="flex items-center gap-3.5 min-w-0">
-                                            <div className={`w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0 ${
-                                                isPaid
-                                                    ? 'bg-emerald-50 text-emerald-600'
-                                                    : isRefunded
-                                                        ? 'bg-purple-50 text-purple-600'
-                                                        : expired
-                                                            ? 'bg-gray-100 text-gray-400'
-                                                            : 'bg-amber-50 text-amber-600'
-                                            }`}>
-                                                {isRefunded ? (
-                                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
-                                                    </svg>
-                                                ) : isPaid && isMpesa ? (
-                                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
-                                                    </svg>
-                                                ) : isPaid ? (
-                                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" />
-                                                    </svg>
-                                                ) : (
-                                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                                    </svg>
-                                                )}
+                        <input
+                            type="text"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search name, receipt, ref..."
+                            className="w-full sm:w-60 bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5 text-xs text-gray-900 placeholder-gray-400 focus:outline-hidden focus:border-[#E45C25]"
+                        />
+                    </div>
+                )}
+
+                {/* Transaction Rows Card */}
+                {transactionsOpen && (
+                    <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden">
+                        {filteredFeed.length === 0 ? (
+                            <div className="p-10 text-center text-xs text-gray-500">
+                                No transactions match your filter.
+                            </div>
+                        ) : (
+                            <div className="divide-y divide-gray-100">
+                                {filteredFeed.map((item) => {
+                                    const isMoneyIn = item.kind === 'money_in';
+                                    const isWithdraw = item.kind === 'withdraw';
+                                    const isRefunded = item.kind === 'refunded';
+                                    const isExpired = item.kind === 'expired';
+
+                                    const subtitleLabel = isMoneyIn
+                                        ? 'Money In'
+                                        : isWithdraw
+                                            ? `Withdraw (${item.status})`
+                                            : isRefunded
+                                                ? 'Refunded'
+                                                : isExpired
+                                                    ? 'Expired'
+                                                    : 'Pending';
+
+                                    return (
+                                        <div
+                                            key={item.uid}
+                                            onClick={() => setSelectedItem(item)}
+                                            className="px-4 py-3.5 sm:px-5 flex items-center justify-between gap-3 hover:bg-gray-50/80 transition cursor-pointer"
+                                        >
+                                            <div className="flex items-center gap-3.5 min-w-0">
+                                                {/* Revolut Circular Send / Receive Icon Badge */}
+                                                <div
+                                                    className={`w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 ${
+                                                        isMoneyIn
+                                                            ? 'bg-emerald-50 text-emerald-600'
+                                                            : isWithdraw
+                                                                ? 'bg-red-50 text-red-600'
+                                                                : isRefunded
+                                                                    ? 'bg-purple-50 text-purple-600'
+                                                                    : isExpired
+                                                                        ? 'bg-gray-100 text-gray-400'
+                                                                        : 'bg-amber-50 text-amber-600'
+                                                    }`}
+                                                >
+                                                    {isMoneyIn ? (
+                                                        <RevolutReceiveIcon className="w-5 h-5" />
+                                                    ) : isWithdraw || isRefunded ? (
+                                                        <RevolutSendIcon className="w-5 h-5" />
+                                                    ) : (
+                                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.85" viewBox="0 0 24 24">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                        </svg>
+                                                    )}
+                                                </div>
+
+                                                <div className="min-w-0">
+                                                    <p className="font-bold text-xs sm:text-sm text-gray-900 truncate">
+                                                        {item.title}
+                                                    </p>
+                                                    <p className="text-[11px] text-gray-500 truncate mt-0.5">
+                                                        {subtitleLabel} · {formatRevolutDate(item.created_at)}
+                                                        {item.mpesa_receipt ? ` · ${item.mpesa_receipt}` : ''}
+                                                    </p>
+                                                </div>
                                             </div>
 
-                                            <div className="min-w-0">
-                                                <p className="font-bold text-xs sm:text-sm text-gray-900 truncate">
-                                                    {s.customer?.name || s.metadata?.title || s.merchant_reference}
+                                            <div className="text-right flex-shrink-0">
+                                                <p
+                                                    className={`font-bold text-xs sm:text-sm whitespace-nowrap ${
+                                                        isMoneyIn
+                                                            ? 'text-emerald-600'
+                                                            : isWithdraw
+                                                                ? 'text-red-600'
+                                                                : isRefunded
+                                                                    ? 'text-purple-600'
+                                                                    : isExpired
+                                                                        ? 'text-gray-400'
+                                                                        : 'text-gray-900'
+                                                    }`}
+                                                >
+                                                    {isMoneyIn
+                                                        ? `+ ${formatMoney(item.amount)}`
+                                                        : isWithdraw || isRefunded
+                                                            ? `− ${formatMoney(item.amount)}`
+                                                            : formatMoney(item.amount)}{' '}
+                                                    {item.currency}
                                                 </p>
-                                                <p className="text-[11px] text-gray-500 truncate mt-0.5">
-                                                    {new Date(s.created_at).toLocaleDateString('en-KE', {
-                                                        day: 'numeric',
-                                                        month: 'short',
-                                                        year: 'numeric',
-                                                    })}{' '}
-                                                    |{' '}
-                                                    {new Date(s.created_at).toLocaleTimeString('en-KE', {
-                                                        hour: '2-digit',
-                                                        minute: '2-digit',
-                                                    })}
-                                                    {s.mpesa_receipt ? ` · ${s.mpesa_receipt}` : ''}
-                                                </p>
-                                            </div>
-                                        </div>
 
-                                        <div className="text-right flex-shrink-0">
-                                            <p
-                                                className={`font-bold text-xs sm:text-sm ${
-                                                    isPaid
-                                                        ? 'text-emerald-600'
-                                                        : isRefunded
-                                                            ? 'text-purple-600'
-                                                            : expired
-                                                                ? 'text-gray-400'
-                                                                : 'text-gray-900'
-                                                }`}
-                                            >
-                                                {isPaid ? `+ ${formatMoney(s.amount)}` : isRefunded ? `− ${formatMoney(s.amount)}` : formatMoney(s.amount)} {s.currency || 'KES'}
-                                            </p>
-
-                                            <div className="flex items-center justify-end gap-2 mt-0.5">
-                                                <span className="text-[10px] font-medium text-gray-400 capitalize">
-                                                    {expired ? 'Expired' : s.status}
-                                                </span>
-                                                {isPaid && (
+                                                {item.recordType === 'session' && item.status === 'paid' && (
                                                     <button
                                                         type="button"
                                                         onClick={(e) => {
                                                             e.stopPropagation();
-                                                            setRefundTarget(s);
+                                                            setRefundTarget(item.raw);
                                                         }}
-                                                        className="text-[11px] font-semibold text-[#E45C25] hover:underline cursor-pointer"
+                                                        className="text-[11px] font-semibold text-[#E45C25] hover:underline cursor-pointer mt-0.5 inline-block"
                                                     >
                                                         Refund
                                                     </button>
                                                 )}
                                             </div>
                                         </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    )
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </div>
                 )}
             </section>
 
-            {/* TRANSACTION DETAIL MODAL */}
-            {selectedSession && (
+            {/* TRANSACTION / WITHDRAWAL RECEIPT MODAL */}
+            {selectedItem && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
                     <div className="bg-white border border-gray-200 p-6 rounded-2xl max-w-sm w-full space-y-4">
                         <div className="flex justify-between items-center pb-3 border-b border-gray-100">
-                            <div>
-                                <h4 className="font-bold text-base text-gray-900">Transaction Receipt</h4>
-                                <p className="text-xs font-mono text-gray-500">{selectedSession.merchant_reference}</p>
+                            <div className="flex items-center gap-2.5 min-w-0">
+                                <div className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${
+                                    selectedItem.kind === 'money_in'
+                                        ? 'bg-emerald-50 text-emerald-600'
+                                        : 'bg-red-50 text-red-600'
+                                }`}>
+                                    {selectedItem.kind === 'money_in' ? (
+                                        <RevolutReceiveIcon className="w-4 h-4" />
+                                    ) : (
+                                        <RevolutSendIcon className="w-4 h-4" />
+                                    )}
+                                </div>
+                                <div className="min-w-0">
+                                    <h4 className="font-bold text-sm text-gray-900 truncate">
+                                        {selectedItem.recordType === 'withdrawal' ? 'Withdrawal Details' : 'Transaction Receipt'}
+                                    </h4>
+                                    <p className="text-xs font-mono text-gray-500 truncate">{selectedItem.reference}</p>
+                                </div>
                             </div>
                             <button
                                 type="button"
-                                onClick={() => setSelectedSession(null)}
-                                className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center text-xs font-bold text-gray-500 cursor-pointer"
+                                onClick={() => setSelectedItem(null)}
+                                className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center text-xs font-bold text-gray-500 cursor-pointer flex-shrink-0"
                             >
                                 ✕
                             </button>
                         </div>
 
-                        <div className="space-y-2.5 text-xs">
-                            <div className="flex justify-between py-1.5 border-b border-gray-100">
-                                <span className="text-gray-500">Amount</span>
-                                <span className="font-extrabold text-gray-900">
-                                    {formatMoney(selectedSession.amount)} {selectedSession.currency || 'KES'}
-                                </span>
+                        {selectedItem.recordType === 'withdrawal' ? (
+                            <div className="space-y-2.5 text-xs">
+                                <div className="flex justify-between py-1.5 border-b border-gray-100">
+                                    <span className="text-gray-500">Amount</span>
+                                    <span className="font-extrabold text-red-600">
+                                        − {formatMoney(selectedItem.amount)} {selectedItem.currency}
+                                    </span>
+                                </div>
+                                <div className="flex justify-between py-1.5 border-b border-gray-100">
+                                    <span className="text-gray-500">Status</span>
+                                    <span className="font-bold uppercase text-gray-900">{selectedItem.status}</span>
+                                </div>
+                                <div className="flex justify-between py-1.5 border-b border-gray-100">
+                                    <span className="text-gray-500">Channel</span>
+                                    <span className="font-semibold uppercase text-gray-900">{selectedItem.channel}</span>
+                                </div>
+                                <div className="flex justify-between py-1.5 border-b border-gray-100">
+                                    <span className="text-gray-500">Destination</span>
+                                    <span className="font-mono font-semibold text-gray-900">
+                                        {selectedItem.destinationLabel || '—'}
+                                    </span>
+                                </div>
+                                <div className="flex justify-between py-1.5">
+                                    <span className="text-gray-500">Date</span>
+                                    <span className="font-medium text-gray-900">
+                                        {new Date(selectedItem.created_at).toLocaleString('en-KE')}
+                                    </span>
+                                </div>
                             </div>
-                            <div className="flex justify-between py-1.5 border-b border-gray-100">
-                                <span className="text-gray-500">Status</span>
-                                <span className="font-bold uppercase text-gray-900">
-                                    {isSessionExpired(selectedSession) ? 'expired' : selectedSession.status}
-                                </span>
+                        ) : (
+                            <div className="space-y-2.5 text-xs">
+                                <div className="flex justify-between py-1.5 border-b border-gray-100">
+                                    <span className="text-gray-500">Amount</span>
+                                    <span className="font-extrabold text-gray-900">
+                                        {formatMoney(selectedItem.amount)} {selectedItem.currency}
+                                    </span>
+                                </div>
+                                <div className="flex justify-between py-1.5 border-b border-gray-100">
+                                    <span className="text-gray-500">Status</span>
+                                    <span className="font-bold uppercase text-gray-900">{selectedItem.status}</span>
+                                </div>
+                                <div className="flex justify-between py-1.5 border-b border-gray-100">
+                                    <span className="text-gray-500">Customer</span>
+                                    <span className="font-semibold text-gray-900">{selectedItem.raw?.customer?.name || '—'}</span>
+                                </div>
+                                <div className="flex justify-between py-1.5 border-b border-gray-100">
+                                    <span className="text-gray-500">Phone / Email</span>
+                                    <span className="font-medium text-gray-900">
+                                        {selectedItem.raw?.customer?.phone || selectedItem.raw?.customer?.email || '—'}
+                                    </span>
+                                </div>
+                                <div className="flex justify-between py-1.5 border-b border-gray-100">
+                                    <span className="text-gray-500">Channel</span>
+                                    <span className="font-semibold uppercase text-gray-900">
+                                        {selectedItem.payment_method || '—'}
+                                    </span>
+                                </div>
+                                <div className="flex justify-between py-1.5 border-b border-gray-100">
+                                    <span className="text-gray-500">Receipt</span>
+                                    <span className="font-mono font-semibold text-emerald-700">
+                                        {selectedItem.mpesa_receipt || '—'}
+                                    </span>
+                                </div>
+                                <div className="flex justify-between py-1.5 gap-3">
+                                    <span className="text-gray-500 flex-shrink-0">Session Token</span>
+                                    <span className="font-mono text-gray-600 truncate">{selectedItem.raw?.token}</span>
+                                </div>
                             </div>
-                            <div className="flex justify-between py-1.5 border-b border-gray-100">
-                                <span className="text-gray-500">Customer</span>
-                                <span className="font-semibold text-gray-900">{selectedSession.customer?.name || '—'}</span>
-                            </div>
-                            <div className="flex justify-between py-1.5 border-b border-gray-100">
-                                <span className="text-gray-500">Phone / Email</span>
-                                <span className="font-medium text-gray-900">
-                                    {selectedSession.customer?.phone || selectedSession.customer?.email || '—'}
-                                </span>
-                            </div>
-                            <div className="flex justify-between py-1.5 border-b border-gray-100">
-                                <span className="text-gray-500">Channel</span>
-                                <span className="font-semibold uppercase text-gray-900">{selectedSession.payment_method || '—'}</span>
-                            </div>
-                            <div className="flex justify-between py-1.5 border-b border-gray-100">
-                                <span className="text-gray-500">Receipt</span>
-                                <span className="font-mono font-semibold text-emerald-700">{selectedSession.mpesa_receipt || '—'}</span>
-                            </div>
-                            <div className="flex justify-between py-1.5 gap-3">
-                                <span className="text-gray-500 flex-shrink-0">Session Token</span>
-                                <span className="font-mono text-gray-600 truncate">{selectedSession.token}</span>
-                            </div>
-                        </div>
+                        )}
 
                         <div className="flex gap-2 pt-1">
-                            {selectedSession.status === 'paid' && (
+                            {selectedItem.recordType === 'session' && selectedItem.status === 'paid' && (
                                 <button
                                     type="button"
-                                    onClick={() => setRefundTarget(selectedSession)}
+                                    onClick={() => setRefundTarget(selectedItem.raw)}
                                     className="flex-1 bg-purple-600 hover:bg-purple-700 text-white py-2.5 rounded-xl font-bold text-xs transition cursor-pointer"
                                 >
                                     Issue Refund
@@ -577,7 +740,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                             )}
                             <button
                                 type="button"
-                                onClick={() => setSelectedSession(null)}
+                                onClick={() => setSelectedItem(null)}
                                 className="flex-1 bg-gray-100 text-gray-800 py-2.5 rounded-xl font-bold text-xs cursor-pointer"
                             >
                                 Close
