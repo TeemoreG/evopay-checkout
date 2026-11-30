@@ -83,17 +83,23 @@ export default function MerchantDevelopers({ merchant, apiKeys = [], deliveries 
 
     return (
         <MerchantLayout title="API Keys & Webhooks — Evopay" merchant={merchant}>
-            <div>
-                <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight">
-                    API Keys & Webhooks
-                </h1>
-                <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
-                    Manage integration keys, callback URLs, and delivery logs.
-                </p>
-            </div>
+            {/* Header Card */}
+            <section className="bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 shadow-xs flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#E45C25] block">
+                        Developer Console
+                    </span>
+                    <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight mt-0.5 truncate">
+                        API Keys & Webhooks
+                    </h1>
+                    <p className="text-xs text-gray-500 mt-0.5 truncate">
+                        Manage integration keys, callback URLs, and delivery logs.
+                    </p>
+                </div>
+            </section>
 
             {/* Mobile Segmented Switcher */}
-            <div className="lg:hidden grid grid-cols-3 gap-1 bg-white p-1 rounded-2xl border border-gray-200">
+            <div className="lg:hidden grid grid-cols-3 gap-1 bg-white p-1 rounded-2xl border border-gray-200 shadow-xs">
                 {[
                     { id: 'keys', label: `Keys (${apiKeys.length})` },
                     { id: 'settings', label: 'Webhooks' },
@@ -103,9 +109,9 @@ export default function MerchantDevelopers({ merchant, apiKeys = [], deliveries 
                         key={tab.id}
                         type="button"
                         onClick={() => setMobileSection(tab.id)}
-                        className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                        className={`py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                             mobileSection === tab.id
-                                ? 'bg-[#E45C25] text-white'
+                                ? 'bg-[#14171D] text-white'
                                 : 'text-gray-600 hover:text-gray-900'
                         }`}
                     >
@@ -115,7 +121,7 @@ export default function MerchantDevelopers({ merchant, apiKeys = [], deliveries 
             </div>
 
             {newSecretKey && (
-                <div className="rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-4 sm:p-5">
+                <div className="rounded-3xl border-2 border-emerald-500 bg-emerald-50 p-5 shadow-xs">
                     <div className="flex items-start justify-between gap-3">
                         <div>
                             <p className="text-sm font-extrabold text-emerald-900">Copy your new Secret Key</p>
@@ -132,14 +138,14 @@ export default function MerchantDevelopers({ merchant, apiKeys = [], deliveries 
                         </button>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between gap-2 bg-white border border-emerald-200 px-3.5 py-2.5 rounded-xl">
+                    <div className="mt-3 flex items-center justify-between gap-2 bg-white border border-emerald-200 px-4 py-3 rounded-2xl">
                         <code className="text-xs font-mono font-bold text-gray-900 break-all">
                             {newSecretKey}
                         </code>
                         <button
                             type="button"
                             onClick={() => copyText('new-sk', newSecretKey)}
-                            className="p-1.5 rounded-lg text-emerald-700 hover:bg-emerald-50 cursor-pointer flex-shrink-0"
+                            className="p-2 rounded-xl text-emerald-700 hover:bg-emerald-50 cursor-pointer flex-shrink-0"
                             title="Copy Secret Key"
                         >
                             <CopyIcon copied={copiedId === 'new-sk'} />
@@ -150,7 +156,7 @@ export default function MerchantDevelopers({ merchant, apiKeys = [], deliveries 
 
             <div className="grid lg:grid-cols-2 gap-5 items-start">
                 {/* API Keys Card */}
-                <section className={`${mobileSection === 'keys' ? 'block' : 'hidden'} lg:block bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 space-y-4`}>
+                <section className={`${mobileSection === 'keys' ? 'block' : 'hidden'} lg:block bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 space-y-4 shadow-xs`}>
                     <div>
                         <h2 className="text-base font-extrabold text-gray-900">API Keys</h2>
                         <p className="text-xs text-gray-500 mt-0.5">Authenticate checkout session requests from your server.</p>
@@ -162,14 +168,14 @@ export default function MerchantDevelopers({ merchant, apiKeys = [], deliveries 
                             value={keyName}
                             onChange={(e) => setKeyName(e.target.value)}
                             placeholder="Key label (e.g. Storefront)"
-                            className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-hidden focus:border-[#E45C25]"
+                            className="flex-1 bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-xs sm:text-sm focus:outline-hidden focus:border-[#E45C25]"
                             required
                         />
                         <div className="flex gap-2">
                             <select
                                 value={keyMode}
                                 onChange={(e) => setKeyMode(e.target.value)}
-                                className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-semibold"
+                                className="bg-gray-50 border border-gray-200 rounded-2xl px-3.5 py-3 text-xs sm:text-sm font-semibold"
                             >
                                 <option value="live">Live</option>
                                 <option value="test">Test</option>
@@ -177,27 +183,28 @@ export default function MerchantDevelopers({ merchant, apiKeys = [], deliveries 
                             <button
                                 type="submit"
                                 disabled={creatingKey}
-                                className="flex-1 sm:flex-initial bg-[#E45C25] hover:bg-[#CF501D] text-white px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer disabled:opacity-50"
+                                style={{ WebkitTapHighlightColor: 'transparent' }}
+                                className="flex-1 sm:flex-initial bg-[#E45C25] hover:bg-[#CF501D] text-white px-5 py-3 rounded-2xl font-bold text-xs sm:text-sm transition cursor-pointer disabled:opacity-50 active:scale-95 shadow-xs"
                             >
                                 {creatingKey ? 'Creating...' : '+ Generate'}
                             </button>
                         </div>
                     </form>
 
-                    <div className="space-y-2.5">
+                    <div className="space-y-3">
                         {apiKeys.length === 0 ? (
-                            <p className="text-xs text-gray-500 py-4 text-center">No API keys created yet.</p>
+                            <p className="text-xs text-gray-500 py-6 text-center">No API keys created yet.</p>
                         ) : (
                             apiKeys.map((k) => (
-                                <div key={k.id} className="p-3.5 rounded-2xl border border-gray-200 bg-gray-50/70 space-y-2">
+                                <div key={k.id} className="p-4 rounded-2xl border border-gray-200 bg-gray-50/70 space-y-2.5">
                                     <div className="flex items-center justify-between gap-2">
                                         <div className="flex items-center gap-2 min-w-0">
                                             <span className="font-bold text-xs sm:text-sm text-gray-900 truncate">{k.name}</span>
-                                            <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-white border border-gray-200 text-gray-700">
+                                            <span className="text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full bg-white border border-gray-200 text-gray-700">
                                                 {k.mode}
                                             </span>
                                             {!k.is_active && (
-                                                <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200">
+                                                <span className="text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200">
                                                     Revoked
                                                 </span>
                                             )}
@@ -213,7 +220,7 @@ export default function MerchantDevelopers({ merchant, apiKeys = [], deliveries 
                                         )}
                                     </div>
 
-                                    <div className="flex items-center justify-between gap-2 bg-white border border-gray-200 rounded-xl px-3 py-2 text-[11px] font-mono text-gray-600">
+                                    <div className="flex items-center justify-between gap-2 bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-[11px] font-mono text-gray-600">
                                         <span className="truncate">{k.public_key}</span>
                                         <button
                                             type="button"
@@ -237,7 +244,7 @@ export default function MerchantDevelopers({ merchant, apiKeys = [], deliveries 
                 {/* Business & Webhook Settings Card */}
                 <form
                     onSubmit={saveSettings}
-                    className={`${mobileSection === 'settings' ? 'block' : 'hidden'} lg:block bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 space-y-4`}
+                    className={`${mobileSection === 'settings' ? 'block' : 'hidden'} lg:block bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 space-y-4 shadow-xs`}
                 >
                     <div>
                         <h2 className="text-base font-extrabold text-gray-900">Business & Webhook Settings</h2>
@@ -245,7 +252,7 @@ export default function MerchantDevelopers({ merchant, apiKeys = [], deliveries 
                     </div>
 
                     {settingsForm.recentlySuccessful && (
-                        <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs font-semibold text-emerald-800">
+                        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs font-semibold text-emerald-800">
                             Settings saved successfully.
                         </div>
                     )}
@@ -256,7 +263,7 @@ export default function MerchantDevelopers({ merchant, apiKeys = [], deliveries 
                             type="text"
                             value={settingsForm.data.name}
                             onChange={(e) => settingsForm.setData('name', e.target.value)}
-                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-hidden focus:border-[#E45C25]"
+                            className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-sm focus:outline-hidden focus:border-[#E45C25]"
                             required
                         />
                     </div>
@@ -268,7 +275,7 @@ export default function MerchantDevelopers({ merchant, apiKeys = [], deliveries 
                                 type="email"
                                 value={settingsForm.data.email}
                                 onChange={(e) => settingsForm.setData('email', e.target.value)}
-                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm"
+                                className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-sm"
                             />
                         </div>
                         <div>
@@ -278,7 +285,7 @@ export default function MerchantDevelopers({ merchant, apiKeys = [], deliveries 
                                 value={settingsForm.data.logo_url}
                                 onChange={(e) => settingsForm.setData('logo_url', e.target.value)}
                                 placeholder="https://..."
-                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm"
+                                className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-sm"
                             />
                         </div>
                     </div>
@@ -290,7 +297,7 @@ export default function MerchantDevelopers({ merchant, apiKeys = [], deliveries 
                             value={settingsForm.data.webhook_url}
                             onChange={(e) => settingsForm.setData('webhook_url', e.target.value)}
                             placeholder="https://yourapp.co.ke/api/evopay/webhook"
-                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm"
+                            className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-sm"
                         />
                     </div>
 
@@ -302,7 +309,7 @@ export default function MerchantDevelopers({ merchant, apiKeys = [], deliveries 
                                 value={settingsForm.data.default_return_url}
                                 onChange={(e) => settingsForm.setData('default_return_url', e.target.value)}
                                 placeholder="https://yourapp.co.ke/success"
-                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm"
+                                className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-sm"
                             />
                         </div>
                         <div>
@@ -312,7 +319,7 @@ export default function MerchantDevelopers({ merchant, apiKeys = [], deliveries 
                                 value={settingsForm.data.default_cancel_url}
                                 onChange={(e) => settingsForm.setData('default_cancel_url', e.target.value)}
                                 placeholder="https://yourapp.co.ke/cart"
-                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm"
+                                className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-sm"
                             />
                         </div>
                     </div>
@@ -320,12 +327,13 @@ export default function MerchantDevelopers({ merchant, apiKeys = [], deliveries 
                     <button
                         type="submit"
                         disabled={settingsForm.processing}
-                        className="w-full bg-gray-900 hover:bg-black text-white py-3 rounded-xl font-bold text-sm transition cursor-pointer disabled:opacity-50"
+                        style={{ WebkitTapHighlightColor: 'transparent' }}
+                        className="w-full bg-[#14171D] hover:bg-black text-white py-3.5 rounded-2xl font-bold text-sm transition cursor-pointer disabled:opacity-50 active:scale-95"
                     >
                         {settingsForm.processing ? 'Saving...' : 'Save Settings'}
                     </button>
 
-                    <div className="pt-4 border-t border-gray-100 space-y-1.5">
+                    <div className="pt-4 border-t border-gray-100 space-y-2">
                         <div className="flex items-center justify-between">
                             <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
                                 Webhook Secret (X-Evopay-Signature)
@@ -339,7 +347,7 @@ export default function MerchantDevelopers({ merchant, apiKeys = [], deliveries 
                                 {rotatingSecret ? 'Rotating...' : 'Rotate Secret'}
                             </button>
                         </div>
-                        <div className="flex items-center justify-between gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2">
+                        <div className="flex items-center justify-between gap-2 bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3">
                             <code className="text-xs font-mono text-gray-800 break-all">
                                 {webhookSecret || 'Not generated'}
                             </code>
@@ -359,8 +367,8 @@ export default function MerchantDevelopers({ merchant, apiKeys = [], deliveries 
             </div>
 
             {/* Webhook Deliveries Log */}
-            <section className={`${mobileSection === 'logs' ? 'block' : 'hidden'} lg:block bg-white rounded-3xl border border-gray-200 overflow-hidden`}>
-                <div className="p-5 border-b border-gray-100 flex items-center justify-between">
+            <section className={`${mobileSection === 'logs' ? 'block' : 'hidden'} lg:block bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-xs`}>
+                <div className="p-5 sm:px-6 border-b border-gray-100 flex items-center justify-between">
                     <div>
                         <h2 className="text-base font-extrabold text-gray-900">Recent Webhook Deliveries</h2>
                         <p className="text-xs text-gray-500 mt-0.5">Last 30 outbound event attempts.</p>
@@ -369,11 +377,11 @@ export default function MerchantDevelopers({ merchant, apiKeys = [], deliveries 
                 </div>
 
                 {deliveries.length === 0 ? (
-                    <p className="p-8 text-center text-xs text-gray-500">No webhooks dispatched yet.</p>
+                    <p className="p-10 text-center text-xs text-gray-500">No webhooks dispatched yet.</p>
                 ) : (
                     <div className="divide-y divide-gray-100">
                         {deliveries.map((d) => (
-                            <div key={d.id} className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                            <div key={d.id} className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs hover:bg-gray-50/70 transition">
                                 <div className="min-w-0">
                                     <div className="flex flex-wrap items-center gap-2">
                                         <span className="font-bold text-gray-900">{d.event}</span>
@@ -387,7 +395,7 @@ export default function MerchantDevelopers({ merchant, apiKeys = [], deliveries 
                                 </div>
 
                                 <div className="flex items-center justify-between sm:justify-end gap-3 flex-shrink-0">
-                                    <span className={`font-bold px-2.5 py-1 rounded-full text-[11px] ${
+                                    <span className={`font-bold px-3 py-1 rounded-full text-[11px] ${
                                         d.delivered_at ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'
                                     }`}>
                                         {d.response_code ? `HTTP ${d.response_code}` : 'Failed'}

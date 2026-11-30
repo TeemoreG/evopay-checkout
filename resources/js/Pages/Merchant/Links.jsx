@@ -15,6 +15,40 @@ const isSessionExpired = (session) => {
     return Date.now() - createdAt > 30 * 60 * 1000;
 };
 
+// Branded Pay Link Icon Component (matching the navigation icon)
+function PayLinkNavIcon({ className = 'w-5 h-5' }) {
+    return (
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+            <defs>
+                <linearGradient id="evopayLinksCardGrad" x1="7" y1="22" x2="38" y2="42" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#E45C25" />
+                    <stop offset="100%" stopColor="#F48356" />
+                </linearGradient>
+            </defs>
+            <path
+                d="M7.5 23H5.5A2.5 2.5 0 0 1 3 20.5v-10A2.5 2.5 0 0 1 5.5 8H19.5"
+                stroke="currentColor"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+            />
+            <path
+                d="M25 13.5v7a2.5 2.5 0 0 1-2.5 2.5h-2"
+                stroke="currentColor"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+            />
+            <path d="M3.5 12h16" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+            <path d="M6.5 16.8h5.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            <path d="M6.5 19.6h3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            <path d="M13 20.8h-2a2.2 2.2 0 0 0 0 4.4h2" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
+            <path d="M15 20.8h2a2.2 2.2 0 0 1 0 4.4h-2" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
+            <path d="M12.3 23h3.4" stroke="#E45C25" strokeWidth="2.1" strokeLinecap="round" />
+            <circle cx="24.5" cy="8.5" r="4.8" fill="#E45C25" />
+            <path d="M24.5 6.4v4.2M22.4 8.5h4.2" stroke="#FFFFFF" strokeWidth="1.9" strokeLinecap="round" />
+        </svg>
+    );
+}
+
 export default function MerchantLinks({ merchant, paymentLinks = [] }) {
     const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
     const [createdLink, setCreatedLink] = useState(null);
@@ -88,13 +122,11 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
     return (
         <MerchantLayout title={`Payment Links — ${merchant.name}`} merchant={merchant}>
             {/* Header + 3-Stat Summary */}
-            <section className="bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 space-y-4">
+            <section className="bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 space-y-4 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-11 h-11 rounded-2xl bg-[#E45C25]/10 text-[#E45C25] flex items-center justify-center flex-shrink-0">
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
-                            </svg>
+                    <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="w-11 h-11 rounded-2xl bg-[#E45C25]/15 text-[#E45C25] flex items-center justify-center flex-shrink-0 p-2">
+                            <PayLinkNavIcon className="w-full h-full" />
                         </div>
                         <div className="min-w-0">
                             <h1 className="text-lg sm:text-xl font-extrabold text-gray-900 tracking-tight truncate">
@@ -113,7 +145,8 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
                             setLinkError(null);
                             setIsLinkModalOpen(true);
                         }}
-                        className="bg-[#E45C25] hover:bg-[#CF501D] text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl transition cursor-pointer inline-flex items-center gap-1.5"
+                        style={{ WebkitTapHighlightColor: 'transparent' }}
+                        className="bg-[#E45C25] hover:bg-[#CF501D] text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-2xl transition cursor-pointer inline-flex items-center gap-1.5 active:scale-95 shadow-sm"
                     >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -122,7 +155,7 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
                     </button>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2.5 pt-3 border-t border-gray-100 text-xs">
+                <div className="grid grid-cols-3 gap-2.5 pt-4 border-t border-gray-100 text-xs">
                     <div className="p-3 rounded-2xl bg-gray-50 border border-gray-100">
                         <span className="text-[10px] font-bold uppercase text-gray-400 block">Total</span>
                         <span className="font-extrabold text-gray-900 mt-0.5 block">{paymentLinks.length}</span>
@@ -139,7 +172,7 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
             </section>
 
             {/* Links List */}
-            <section className="bg-white rounded-3xl border border-gray-200 overflow-hidden">
+            <section className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-xs">
                 {paymentLinks.length === 0 ? (
                     <div className="p-12 text-center space-y-3">
                         <p className="text-sm font-semibold text-gray-700">No payment links created yet</p>
@@ -166,17 +199,15 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
 
                             return (
                                 <div key={pl.id} className="p-4 sm:px-6 flex items-center justify-between gap-3 hover:bg-gray-50/70 transition">
-                                    <div className="flex items-center gap-3 min-w-0">
-                                        <div className={`w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0 ${
+                                    <div className="flex items-center gap-3.5 min-w-0">
+                                        <div className={`w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 p-2.5 ${
                                             isPaid
                                                 ? 'bg-emerald-50 text-emerald-600'
                                                 : expired
                                                     ? 'bg-gray-100 text-gray-400'
-                                                    : 'bg-[#E45C25]/10 text-[#E45C25]'
+                                                    : 'bg-[#E45C25]/15 text-[#E45C25]'
                                         }`}>
-                                            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
-                                            </svg>
+                                            <PayLinkNavIcon className="w-full h-full" />
                                         </div>
 
                                         <div className="min-w-0">
@@ -194,15 +225,15 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
                                         </div>
                                     </div>
 
-                                    <div className="flex items-center gap-2 flex-shrink-0">
-                                        <p className="font-bold text-xs sm:text-sm text-gray-900 mr-1">
+                                    <div className="flex items-center gap-2.5 flex-shrink-0">
+                                        <p className="font-bold text-xs sm:text-sm text-gray-900">
                                             {formatMoney(pl.amount)}
                                         </p>
 
                                         <button
                                             type="button"
                                             onClick={() => copyText(`pl-${pl.id}`, pl.checkout_url)}
-                                            className="p-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 cursor-pointer"
+                                            className="p-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 cursor-pointer transition"
                                             title="Copy Payment Link"
                                         >
                                             <CopyIcon copied={copiedKey === `pl-${pl.id}`} />
@@ -213,7 +244,7 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
                                                 href={whatsappShareUrl(pl)}
                                                 target="_blank"
                                                 rel="noreferrer"
-                                                className="px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold hover:bg-emerald-100"
+                                                className="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold hover:bg-emerald-100 transition"
                                             >
                                                 Share
                                             </a>
@@ -228,11 +259,11 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
 
             {/* CREATE BRANDED PAYMENT LINK MODAL */}
             {isLinkModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 overflow-y-auto">
-                    <div className="bg-white border border-gray-200 p-6 rounded-2xl max-w-md w-full space-y-4">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4 overflow-y-auto">
+                    <div className="bg-white border border-gray-200 p-6 rounded-3xl max-w-md w-full space-y-4 shadow-2xl">
                         <div className="flex justify-between items-center pb-3 border-b border-gray-100">
                             <div>
-                                <h4 className="font-bold text-base text-gray-900">Create Payment Link</h4>
+                                <h4 className="font-extrabold text-base text-gray-900">Create Payment Link</h4>
                                 <p className="text-xs text-gray-500">Branded checkout for {merchant.name}</p>
                             </div>
                             <button
@@ -246,7 +277,7 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
 
                         {createdLink ? (
                             <div className="space-y-4 text-xs">
-                                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">
+                                <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1">
                                     <span className="text-[10px] font-bold uppercase text-emerald-700">Ready to Share</span>
                                     <p className="font-bold text-sm text-gray-900">{createdLink.metadata?.title}</p>
                                     <p className="font-extrabold text-[#E45C25] text-base">
@@ -254,7 +285,7 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
                                     </p>
                                 </div>
 
-                                <div className="flex items-center justify-between gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5">
+                                <div className="flex items-center justify-between gap-2 bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3">
                                     <span className="font-mono text-xs text-gray-800 truncate">{createdLink.checkout_url}</span>
                                     <button
                                         type="button"
@@ -271,7 +302,7 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
                                         href={whatsappShareUrl(createdLink)}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-bold text-center"
+                                        className="bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-2xl font-bold text-center transition"
                                     >
                                         Share WhatsApp
                                     </a>
@@ -279,7 +310,7 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
                                         href={createdLink.checkout_url}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="bg-gray-900 hover:bg-black text-white py-2.5 rounded-xl font-bold text-center"
+                                        className="bg-gray-900 hover:bg-black text-white py-3 rounded-2xl font-bold text-center transition"
                                     >
                                         Open Link →
                                     </a>
@@ -294,28 +325,28 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
                                 </button>
                             </div>
                         ) : (
-                            <form onSubmit={submitPaymentLink} className="space-y-3.5 text-xs">
+                            <form onSubmit={submitPaymentLink} className="space-y-4 text-xs">
                                 {linkError && (
-                                    <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-medium">
+                                    <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 font-medium">
                                         {linkError}
                                     </div>
                                 )}
 
                                 <div>
-                                    <label className="font-semibold text-gray-700 mb-1 block">Payment Title *</label>
+                                    <label className="font-semibold text-gray-700 mb-1.5 block">Payment Title *</label>
                                     <input
                                         type="text"
                                         value={linkForm.title}
                                         onChange={(e) => setLinkForm({ ...linkForm, title: e.target.value })}
                                         placeholder="e.g. 20 Bags Cement Deposit"
-                                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-hidden focus:border-[#E45C25]"
+                                        className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-sm focus:outline-hidden focus:border-[#E45C25]"
                                         required
                                     />
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-2.5">
                                     <div>
-                                        <label className="font-semibold text-gray-700 mb-1 block">Amount (KES) *</label>
+                                        <label className="font-semibold text-gray-700 mb-1.5 block">Amount (KES) *</label>
                                         <input
                                             type="number"
                                             min="1"
@@ -323,17 +354,17 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
                                             value={linkForm.amount}
                                             onChange={(e) => setLinkForm({ ...linkForm, amount: e.target.value })}
                                             placeholder="1500"
-                                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm font-mono focus:outline-hidden focus:border-[#E45C25]"
+                                            className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-sm font-mono focus:outline-hidden focus:border-[#E45C25]"
                                             required
                                         />
                                     </div>
 
                                     <div>
-                                        <label className="font-semibold text-gray-700 mb-1 block">Link Expiry</label>
+                                        <label className="font-semibold text-gray-700 mb-1.5 block">Link Expiry</label>
                                         <select
                                             value={linkForm.expires_hours}
                                             onChange={(e) => setLinkForm({ ...linkForm, expires_hours: e.target.value })}
-                                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm"
+                                            className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-3.5 py-3 text-sm"
                                         >
                                             <option value="24">24 Hours</option>
                                             <option value="168">7 Days</option>
@@ -343,35 +374,35 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
                                 </div>
 
                                 <div>
-                                    <label className="font-semibold text-gray-700 mb-1 block">Description (Optional)</label>
+                                    <label className="font-semibold text-gray-700 mb-1.5 block">Description (Optional)</label>
                                     <input
                                         type="text"
                                         value={linkForm.description}
                                         onChange={(e) => setLinkForm({ ...linkForm, description: e.target.value })}
                                         placeholder="Short note shown to customer on checkout"
-                                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm"
+                                        className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-sm focus:outline-hidden focus:border-[#E45C25]"
                                     />
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-2.5">
                                     <div>
-                                        <label className="font-semibold text-gray-700 mb-1 block">Customer Name (Optional)</label>
+                                        <label className="font-semibold text-gray-700 mb-1.5 block">Customer Name (Optional)</label>
                                         <input
                                             type="text"
                                             value={linkForm.customer_name}
                                             onChange={(e) => setLinkForm({ ...linkForm, customer_name: e.target.value })}
                                             placeholder="e.g. Jane Doe"
-                                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm"
+                                            className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-sm focus:outline-hidden focus:border-[#E45C25]"
                                         />
                                     </div>
                                     <div>
-                                        <label className="font-semibold text-gray-700 mb-1 block">Customer Phone (Optional)</label>
+                                        <label className="font-semibold text-gray-700 mb-1.5 block">Customer Phone (Optional)</label>
                                         <input
                                             type="tel"
                                             value={linkForm.customer_phone}
                                             onChange={(e) => setLinkForm({ ...linkForm, customer_phone: e.target.value })}
                                             placeholder="0712345678"
-                                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm font-mono"
+                                            className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-sm font-mono focus:outline-hidden focus:border-[#E45C25]"
                                         />
                                     </div>
                                 </div>
@@ -379,7 +410,8 @@ export default function MerchantLinks({ merchant, paymentLinks = [] }) {
                                 <button
                                     type="submit"
                                     disabled={linkSaving}
-                                    className="w-full bg-[#E45C25] hover:bg-[#CF501D] text-white py-3 rounded-xl font-bold text-sm transition disabled:opacity-50 cursor-pointer"
+                                    style={{ WebkitTapHighlightColor: 'transparent' }}
+                                    className="w-full bg-[#E45C25] hover:bg-[#CF501D] text-white py-3.5 rounded-2xl font-bold text-sm transition disabled:opacity-50 cursor-pointer active:scale-95"
                                 >
                                     {linkSaving ? 'Generating Link...' : 'Generate Branded Link'}
                                 </button>
