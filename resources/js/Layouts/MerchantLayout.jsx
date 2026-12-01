@@ -18,18 +18,13 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
             href: '/merchant',
             matchPaths: ['/merchant'],
             renderIcon: (active) => (
-                <svg
-                    className="w-5 h-5 lg:w-4 lg:h-4"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={active ? '2.15' : '1.85'}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                >
-                    <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
-                    <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
-                </svg>
+                <img
+                    src="/images/favicon.png"
+                    alt="Wallet"
+                    className={`w-5 h-5 lg:w-4 lg:h-4 object-contain transition-all duration-150 ${
+                        active ? 'opacity-100 scale-105' : 'grayscale opacity-55'
+                    }`}
+                />
             ),
         },
         {

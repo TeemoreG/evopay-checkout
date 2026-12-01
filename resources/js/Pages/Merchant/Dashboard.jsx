@@ -6,12 +6,24 @@ const formatMoney = (amount) =>
     Number(amount || 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const isSessionExpired = (session) => {
-    if (session.status !== 'pending') return false;
+    if (!session || session.status !== 'pending') return false;
     if (session.expires_at) {
         return Date.now() > new Date(session.expires_at).getTime();
     }
     const createdAt = new Date(session.created_at).getTime();
     return Date.now() - createdAt > 30 * 60 * 1000;
+};
+
+const getDateGroupLabel = (iso) => {
+    const d = new Date(iso);
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const itemDay = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const diffDays = Math.round((todayStart - itemDay) / 86400000);
+
+    if (diffDays === 0) return 'Today';
+    if (diffDays === 1) return 'Yesterday';
+    return d.toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
 const formatRevolutDate = (iso) => {
@@ -51,6 +63,30 @@ const resolvePaymentLogo = (method) => {
     return null;
 };
 
+function PayLinkIllustration({ className = 'w-11 h-11', gradId = 'evopayDashPayLinkGrad' }) {
+    return (
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+            <defs>
+                <linearGradient id={gradId} x1="7" y1="22" x2="38" y2="42" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#E45C25" />
+                    <stop offset="100%" stopColor="#F48356" />
+                </linearGradient>
+            </defs>
+            <circle cx="34" cy="30" r="24" fill="#FFF1EB" />
+            <rect x="27" y="10" width="24" height="44" rx="5" fill="#14171D" />
+            <rect x="29.5" y="12.5" width="19" height="39" rx="3.2" fill="#F8FAFC" />
+            <rect x="35.5" y="14.5" width="7" height="1.8" rx="0.9" fill="#14171D" />
+            <rect x="7" y="22" width="31" height="20" rx="3.5" fill={`url(#${gradId})`} />
+            <rect x="7" y="26.5" width="31" height="4" fill="#14171D" fillOpacity="0.9" />
+            <rect x="10.5" y="34" width="11" height="2" rx="1" fill="#FFFFFF" fillOpacity="0.95" />
+            <circle cx="41" cy="39" r="10.5" fill="#FFFFFF" stroke="#E5E7EB" strokeWidth="1" />
+            <path d="M39.5 36.2h-2.3a2.8 2.8 0 000 5.6h2.3" stroke="#E45C25" strokeWidth="2.5" strokeLinecap="round" />
+            <path d="M42.5 36.2h2.3a2.8 2.8 0 010 5.6h-2.3" stroke="#14171D" strokeWidth="2.5" strokeLinecap="round" />
+            <path d="M38.5 39h5" stroke="#E45C25" strokeWidth="2.5" strokeLinecap="round" />
+        </svg>
+    );
+}
+
 function RevolutSendIcon({ className = 'w-5 h-5' }) {
     return (
         <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round">
@@ -79,6 +115,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
     const [refundTarget, setRefundTarget] = useState(null);
     const [refundReason, setRefundReason] = useState('');
     const [copiedId, setCopiedId] = useState(false);
+    const [copiedLinkUid, setCopiedLinkUid] = useState(null);
 
     const availableBalance = Number(wallet.available_balance || 0);
     const cleanSlug = (merchant.slug || 'account').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -88,6 +125,13 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
         navigator.clipboard?.writeText(virtualAccountId);
         setCopiedId(true);
         setTimeout(() => setCopiedId(false), 1800);
+    };
+
+    const copyCheckoutLink = (uid, url) => {
+        if (!url) return;
+        navigator.clipboard?.writeText(url);
+        setCopiedLinkUid(uid);
+        setTimeout(() => setCopiedLinkUid(null), 1800);
     };
 
     const sparklinePoints = useMemo(() => {
@@ -137,6 +181,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
             return {
                 uid: `ses-${s.id}`,
                 recordType: 'session',
+                isPaymentLink: s.metadata?.source === 'payment_link',
                 kind,
                 id: s.id,
                 title: s.customer?.name || s.metadata?.title || s.merchant_reference,
@@ -146,6 +191,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                 status: effectiveStatus,
                 mpesa_receipt: s.mpesa_receipt,
                 payment_method: s.payment_method,
+                checkout_url: s.checkout_url,
                 created_at: s.created_at,
                 raw: s,
             };
@@ -159,6 +205,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
             return {
                 uid: `set-${st.id}`,
                 recordType: 'withdrawal',
+                isPaymentLink: false,
                 kind: 'withdraw',
                 id: st.id,
                 title: `Withdraw · ${channelLabel}`,
@@ -178,8 +225,31 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
         );
     }, [sessions, settlements]);
 
+    const pulseMetrics = useMemo(() => {
+        let todayTotal = 0;
+        let pendingTotal = 0;
+        let activeLinks = 0;
+
+        unifiedFeed.forEach((item) => {
+            if (item.kind === 'money_in' && getDateGroupLabel(item.created_at) === 'Today') {
+                todayTotal += item.amount;
+            }
+            if (item.recordType === 'session' && item.status === 'pending') {
+                pendingTotal += item.amount;
+                if (item.isPaymentLink) activeLinks += 1;
+            }
+        });
+
+        const totalCount = Number(stats.total_count || 0);
+        const paidCount = Number(stats.paid_count || 0);
+        const successRate = totalCount > 0 ? Math.round((paidCount / totalCount) * 100) : 0;
+
+        return { todayTotal, pendingTotal, activeLinks, successRate };
+    }, [unifiedFeed, stats]);
+
     const filteredFeed = unifiedFeed.filter((item) => {
         if (statusFilter === 'money_in' && item.kind !== 'money_in') return false;
+        if (statusFilter === 'pay_links' && !item.isPaymentLink) return false;
         if (statusFilter === 'withdraw' && item.kind !== 'withdraw') return false;
         if (statusFilter === 'pending' && item.status !== 'pending') return false;
         if (statusFilter === 'refunded' && item.kind !== 'refunded') return false;
@@ -196,6 +266,20 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
             item.raw?.customer?.phone?.toLowerCase().includes(q)
         );
     });
+
+    const groupedFeed = useMemo(() => {
+        const groups = [];
+        filteredFeed.forEach((item) => {
+            const label = getDateGroupLabel(item.created_at);
+            const last = groups[groups.length - 1];
+            if (!last || last.label !== label) {
+                groups.push({ label, items: [item] });
+            } else {
+                last.items.push(item);
+            }
+        });
+        return groups;
+    }, [filteredFeed]);
 
     const confirmRefund = (e) => {
         e.preventDefault();
@@ -243,6 +327,26 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
 
     return (
         <MerchantLayout title={`${merchant.name} — Evopay Wallet`} merchant={merchant}>
+            {/* TOP GREETING & QUICK PULSE BAR */}
+            <section className="flex flex-wrap items-center justify-between gap-2 px-1">
+                <div className="min-w-0">
+                    <p className="text-[11px] font-semibold text-gray-500">Welcome back</p>
+                    <h2 className="text-base sm:text-lg font-extrabold text-gray-900 truncate tracking-tight">
+                        {merchant.name}
+                    </h2>
+                </div>
+
+                <div className="flex items-center gap-2">
+                    <Link
+                        href="/merchant/links"
+                        className="inline-flex items-center gap-1.5 bg-white border border-gray-200 hover:border-[#E45C25] px-3 py-1.5 rounded-full text-[11px] font-bold text-gray-800 shadow-2xs transition"
+                    >
+                        <span className="w-2 h-2 rounded-full bg-[#E45C25]" />
+                        <span>{pulseMetrics.activeLinks} Active Links</span>
+                    </Link>
+                </div>
+            </section>
+
             {/* VIRTUAL CARD + LEDGER SUMMARY */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
                 <div className="lg:col-span-7 bg-[#14171D] text-white rounded-3xl p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden border border-gray-800 shadow-xs">
@@ -400,25 +504,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                     className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-3xl p-4 flex flex-col items-center justify-between text-center gap-2 transition active:scale-95 shadow-xs"
                 >
                     <div className="w-11 h-11 flex items-center justify-center">
-                        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-11 h-11">
-                            <defs>
-                                <linearGradient id="evopayDashPayLinkGrad" x1="7" y1="22" x2="38" y2="42" gradientUnits="userSpaceOnUse">
-                                    <stop offset="0%" stopColor="#E45C25" />
-                                    <stop offset="100%" stopColor="#F48356" />
-                                </linearGradient>
-                            </defs>
-                            <circle cx="34" cy="30" r="24" fill="#FFF1EB" />
-                            <rect x="27" y="10" width="24" height="44" rx="5" fill="#14171D" />
-                            <rect x="29.5" y="12.5" width="19" height="39" rx="3.2" fill="#F8FAFC" />
-                            <rect x="35.5" y="14.5" width="7" height="1.8" rx="0.9" fill="#14171D" />
-                            <rect x="7" y="22" width="31" height="20" rx="3.5" fill="url(#evopayDashPayLinkGrad)" />
-                            <rect x="7" y="26.5" width="31" height="4" fill="#14171D" fillOpacity="0.9" />
-                            <rect x="10.5" y="34" width="11" height="2" rx="1" fill="#FFFFFF" fillOpacity="0.95" />
-                            <circle cx="41" cy="39" r="10.5" fill="#FFFFFF" stroke="#E5E7EB" strokeWidth="1" />
-                            <path d="M39.5 36.2h-2.3a2.8 2.8 0 000 5.6h2.3" stroke="#E45C25" strokeWidth="2.5" strokeLinecap="round" />
-                            <path d="M42.5 36.2h2.3a2.8 2.8 0 010 5.6h-2.3" stroke="#14171D" strokeWidth="2.5" strokeLinecap="round" />
-                            <path d="M38.5 39h5" stroke="#E45C25" strokeWidth="2.5" strokeLinecap="round" />
-                        </svg>
+                        <PayLinkIllustration className="w-11 h-11" gradId="evopayDashPayLinkGrad" />
                     </div>
                     <span className="text-xs font-bold text-gray-800 leading-tight">Pay Link</span>
                 </Link>
@@ -435,6 +521,37 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                     </div>
                     <span className="text-xs font-bold text-gray-800 leading-tight">Support</span>
                 </Link>
+            </section>
+
+            {/* BUSINESS PULSE STRIP */}
+            <section className="grid grid-cols-3 gap-2.5 sm:gap-3">
+                <div className="bg-white rounded-2xl border border-gray-200 p-3.5 shadow-2xs">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">
+                        Collected Today
+                    </span>
+                    <p className="text-xs sm:text-sm font-extrabold text-emerald-600 mt-1 truncate">
+                        {showBalance ? `+ ${formatMoney(pulseMetrics.todayTotal)}` : '••••••'}
+                    </p>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-gray-200 p-3.5 shadow-2xs">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">
+                        Pending Inflow
+                    </span>
+                    <p className="text-xs sm:text-sm font-extrabold text-amber-600 mt-1 truncate">
+                        {showBalance ? `${formatMoney(pulseMetrics.pendingTotal)}` : '••••••'}
+                    </p>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-gray-200 p-3.5 shadow-2xs">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">
+                        Conversion
+                    </span>
+                    <p className="text-xs sm:text-sm font-extrabold text-gray-900 mt-1">
+                        {pulseMetrics.successRate}%
+                        <span className="text-[10px] font-medium text-gray-400 ml-1">paid</span>
+                    </p>
+                </div>
             </section>
 
             {/* MODERN MOBILE APP-STYLE TRANSACTIONS FEED */}
@@ -459,7 +576,6 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
 
                     {transactionsOpen && (
                         <div className="flex items-center gap-2">
-                            {/* Bundled CSV & Filter Button */}
                             <button
                                 type="button"
                                 onClick={() => setShowFilters((v) => !v)}
@@ -478,175 +594,226 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                     )}
                 </div>
 
-                {transactionsOpen && showFilters && (
-                    <div className="bg-white rounded-3xl border border-gray-200 p-4 space-y-3 shadow-xs">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex flex-wrap gap-1.5">
-                                {[
-                                    { key: 'all', label: 'All' },
-                                    { key: 'money_in', label: 'Money In' },
-                                    { key: 'withdraw', label: 'Withdraw' },
-                                    { key: 'pending', label: 'Pending' },
-                                    { key: 'refunded', label: 'Refunded' },
-                                ].map((tab) => (
-                                    <button
-                                        key={tab.key}
-                                        type="button"
-                                        onClick={() => setStatusFilter(tab.key)}
-                                        className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
-                                            statusFilter === tab.key
-                                                ? 'bg-[#14171D] text-white'
-                                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                                        }`}
-                                    >
-                                        {tab.label}
-                                    </button>
-                                ))}
-                            </div>
-
+                {/* 1-Tap Quick Channel/Status Pills */}
+                {transactionsOpen && (
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 px-0.5">
+                        {[
+                            { key: 'all', label: 'All' },
+                            { key: 'money_in', label: 'Money In' },
+                            { key: 'pay_links', label: 'Pay Links' },
+                            { key: 'withdraw', label: 'Withdraw' },
+                            { key: 'pending', label: 'Pending' },
+                            { key: 'refunded', label: 'Refunded' },
+                        ].map((tab) => (
                             <button
+                                key={tab.key}
                                 type="button"
-                                onClick={exportCsv}
-                                disabled={filteredFeed.length === 0}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 bg-gray-50 hover:bg-gray-100 disabled:opacity-40 transition cursor-pointer"
+                                onClick={() => setStatusFilter(tab.key)}
+                                style={{ WebkitTapHighlightColor: 'transparent' }}
+                                className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+                                    statusFilter === tab.key
+                                        ? 'bg-[#14171D] text-white shadow-2xs'
+                                        : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+                                }`}
                             >
-                                <svg className="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-                                </svg>
-                                <span>Export CSV</span>
+                                {tab.label}
                             </button>
-                        </div>
+                        ))}
+                    </div>
+                )}
 
+                {transactionsOpen && showFilters && (
+                    <div className="bg-white rounded-3xl border border-gray-200 p-4 flex flex-col sm:flex-row sm:items-center gap-2.5 shadow-xs">
                         <input
                             type="text"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Search name, receipt, ref..."
-                            className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 placeholder-gray-400 focus:outline-hidden focus:border-[#E45C25]"
+                            className="flex-1 bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 placeholder-gray-400 focus:outline-hidden focus:border-[#E45C25]"
                         />
+
+                        <button
+                            type="button"
+                            onClick={exportCsv}
+                            disabled={filteredFeed.length === 0}
+                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl border border-gray-200 text-xs font-bold text-gray-700 bg-gray-50 hover:bg-gray-100 disabled:opacity-40 transition cursor-pointer flex-shrink-0"
+                        >
+                            <svg className="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                            </svg>
+                            <span>Export CSV</span>
+                        </button>
                     </div>
                 )}
 
                 {transactionsOpen && (
-                    <div className="space-y-2.5">
-                        {filteredFeed.length === 0 ? (
+                    <div className="space-y-4">
+                        {groupedFeed.length === 0 ? (
                             <div className="bg-white rounded-3xl border border-gray-200 p-12 text-center text-xs text-gray-500 shadow-xs">
                                 No transactions match your filter.
                             </div>
                         ) : (
-                            filteredFeed.map((item) => {
-                                const isMoneyIn = item.kind === 'money_in';
-                                const isWithdraw = item.kind === 'withdraw';
-                                const isRefunded = item.kind === 'refunded';
-                                const isExpired = item.kind === 'expired';
-                                const paymentLogo = resolvePaymentLogo(
-                                    item.payment_method || item.channel || item.raw?.metadata?.payment_method
-                                );
+                            groupedFeed.map((group) => (
+                                <div key={group.label} className="space-y-2">
+                                    <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400 px-1.5">
+                                        {group.label}
+                                    </p>
 
-                                const subtitleLabel = isMoneyIn
-                                    ? 'Money In'
-                                    : isWithdraw
-                                        ? `Withdraw (${item.status})`
-                                        : isRefunded
-                                            ? 'Refunded'
-                                            : isExpired
-                                                ? 'Expired'
-                                                : 'Pending';
+                                    <div className="space-y-2.5">
+                                        {group.items.map((item) => {
+                                            const isMoneyIn = item.kind === 'money_in';
+                                            const isWithdraw = item.kind === 'withdraw';
+                                            const isRefunded = item.kind === 'refunded';
+                                            const isExpired = item.kind === 'expired';
+                                            const isPendingPayLink = item.isPaymentLink && item.status === 'pending';
 
-                                return (
-                                    <div
-                                        key={item.uid}
-                                        onClick={() => setSelectedItem(item)}
-                                        className="bg-white rounded-3xl border border-gray-200 p-4 sm:p-5 flex items-center justify-between gap-3 hover:border-gray-300 transition cursor-pointer shadow-xs active:scale-[0.99]"
-                                    >
-                                        <div className="flex items-center gap-3.5 min-w-0">
-                                            {paymentLogo ? (
-                                                <div className="w-12 h-12 rounded-2xl bg-white border border-gray-200 p-1.5 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                                                    <img
-                                                        src={paymentLogo.src}
-                                                        alt={paymentLogo.alt}
-                                                        className={`w-full h-full object-contain ${isExpired ? 'opacity-60' : ''}`}
-                                                    />
-                                                </div>
-                                            ) : isWithdraw && item.channel === 'bank' ? (
-                                                <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
-                                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.85" viewBox="0 0 24 24">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18" />
-                                                    </svg>
-                                                </div>
-                                            ) : (
-                                                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 ${
-                                                    isMoneyIn
-                                                        ? 'bg-emerald-50 text-emerald-600'
-                                                        : isWithdraw
-                                                            ? 'bg-red-50 text-red-600'
-                                                            : isRefunded
-                                                                ? 'bg-purple-50 text-purple-600'
-                                                                : isExpired
-                                                                    ? 'bg-gray-100 text-gray-400'
-                                                                    : 'bg-amber-50 text-amber-600'
-                                                }`}>
-                                                    {isMoneyIn ? (
-                                                        <RevolutReceiveIcon className="w-6 h-6" />
-                                                    ) : isWithdraw || isRefunded ? (
-                                                        <RevolutSendIcon className="w-6 h-6" />
-                                                    ) : (
-                                                        <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.85" viewBox="0 0 24 24">
-                                                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                                        </svg>
-                                                    )}
-                                                </div>
-                                            )}
+                                            const paymentLogo = resolvePaymentLogo(
+                                                item.payment_method || item.channel || item.raw?.metadata?.payment_method
+                                            );
 
-                                            <div className="min-w-0">
-                                                <p className="font-bold text-sm text-gray-900 truncate">
-                                                    {item.title}
-                                                </p>
-                                                <p className="text-xs text-gray-500 truncate mt-0.5">
-                                                    {subtitleLabel} · {formatRevolutDate(item.created_at)}
-                                                    {item.mpesa_receipt ? ` · ${item.mpesa_receipt}` : ''}
-                                                </p>
-                                            </div>
-                                        </div>
+                                            const subtitleLabel = isMoneyIn
+                                                ? 'Money In'
+                                                : isWithdraw
+                                                    ? `Withdraw (${item.status})`
+                                                    : isRefunded
+                                                        ? 'Refunded'
+                                                        : item.isPaymentLink
+                                                            ? `Pay Link · ${isExpired ? 'Expired' : 'Pending'}`
+                                                            : isExpired
+                                                                ? 'Expired'
+                                                                : 'Pending';
 
-                                        <div className="text-right flex-shrink-0">
-                                            <p
-                                                className={`font-extrabold text-sm sm:text-base ${
-                                                    isMoneyIn
-                                                        ? 'text-emerald-600'
-                                                        : isWithdraw
-                                                            ? 'text-red-600'
-                                                            : isRefunded
-                                                                ? 'text-purple-600'
-                                                                : isExpired
-                                                                    ? 'text-gray-400'
-                                                                    : 'text-gray-900'
-                                                }`}
-                                            >
-                                                {isMoneyIn
-                                                    ? `+ ${formatMoney(item.amount)}`
-                                                    : isWithdraw || isRefunded
-                                                        ? `− ${formatMoney(item.amount)}`
-                                                        : formatMoney(item.amount)}{' '}
-                                                {item.currency}
-                                            </p>
+                                            const statusDotColor = isMoneyIn
+                                                ? 'bg-emerald-500'
+                                                : isRefunded
+                                                    ? 'bg-purple-500'
+                                                    : isWithdraw
+                                                        ? 'bg-red-500'
+                                                        : isExpired
+                                                            ? 'bg-gray-400'
+                                                            : 'bg-amber-500';
 
-                                            {item.recordType === 'session' && item.status === 'paid' && (
-                                                <button
-                                                    type="button"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        setRefundTarget(item.raw);
-                                                    }}
-                                                    className="text-xs font-bold text-[#E45C25] hover:underline cursor-pointer mt-0.5 inline-block"
+                                            return (
+                                                <div
+                                                    key={item.uid}
+                                                    onClick={() => setSelectedItem(item)}
+                                                    className={`bg-white rounded-3xl border border-gray-200 p-4 sm:p-5 flex items-center justify-between gap-3 hover:border-gray-300 transition cursor-pointer shadow-xs active:scale-[0.99] ${
+                                                        isExpired ? 'opacity-75' : ''
+                                                    }`}
                                                 >
-                                                    Refund
-                                                </button>
-                                            )}
-                                        </div>
+                                                    <div className="flex items-center gap-3.5 min-w-0">
+                                                        {paymentLogo ? (
+                                                            <div className="relative w-12 h-12 rounded-2xl bg-white border border-gray-200 p-1.5 flex items-center justify-center flex-shrink-0">
+                                                                <img
+                                                                    src={paymentLogo.src}
+                                                                    alt={paymentLogo.alt}
+                                                                    className={`w-full h-full object-contain ${isExpired ? 'opacity-65' : ''}`}
+                                                                />
+                                                                <span className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ring-2 ring-white ${statusDotColor}`} />
+                                                            </div>
+                                                        ) : item.isPaymentLink ? (
+                                                            <div className="relative w-12 h-12 rounded-2xl bg-[#FFF8F5] border border-[#E45C25]/20 p-1 flex items-center justify-center flex-shrink-0">
+                                                                <PayLinkIllustration
+                                                                    className={`w-full h-full ${isExpired ? 'opacity-60' : ''}`}
+                                                                    gradId={`evopayTxnPayLink-${item.id}`}
+                                                                />
+                                                                <span className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ring-2 ring-white ${statusDotColor}`} />
+                                                            </div>
+                                                        ) : isWithdraw && item.channel === 'bank' ? (
+                                                            <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
+                                                                <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.85" viewBox="0 0 24 24">
+                                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18" />
+                                                                </svg>
+                                                            </div>
+                                                        ) : (
+                                                            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 ${
+                                                                isMoneyIn
+                                                                    ? 'bg-emerald-50 text-emerald-600'
+                                                                    : isWithdraw
+                                                                        ? 'bg-red-50 text-red-600'
+                                                                        : isRefunded
+                                                                            ? 'bg-purple-50 text-purple-600'
+                                                                            : isExpired
+                                                                                ? 'bg-gray-100 text-gray-400'
+                                                                                : 'bg-amber-50 text-amber-600'
+                                                            }`}>
+                                                                {isMoneyIn ? (
+                                                                    <RevolutReceiveIcon className="w-6 h-6" />
+                                                                ) : isWithdraw || isRefunded ? (
+                                                                    <RevolutSendIcon className="w-6 h-6" />
+                                                                ) : (
+                                                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.85" viewBox="0 0 24 24">
+                                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                                    </svg>
+                                                                )}
+                                                            </div>
+                                                        )}
+
+                                                        <div className="min-w-0">
+                                                            <p className="font-bold text-sm text-gray-900 truncate">
+                                                                {item.title}
+                                                            </p>
+                                                            <p className="text-xs text-gray-500 truncate mt-0.5">
+                                                                {subtitleLabel} · {formatRevolutDate(item.created_at)}
+                                                                {item.mpesa_receipt ? ` · ${item.mpesa_receipt}` : ''}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="text-right flex-shrink-0">
+                                                        <p
+                                                            className={`font-extrabold text-sm sm:text-base ${
+                                                                isMoneyIn
+                                                                    ? 'text-emerald-600'
+                                                                    : isWithdraw
+                                                                        ? 'text-red-600'
+                                                                        : isRefunded
+                                                                            ? 'text-purple-600'
+                                                                            : isExpired
+                                                                                ? 'text-gray-400'
+                                                                                : 'text-gray-900'
+                                                            }`}
+                                                        >
+                                                            {isMoneyIn
+                                                                ? `+ ${formatMoney(item.amount)}`
+                                                                : isWithdraw || isRefunded
+                                                                    ? `− ${formatMoney(item.amount)}`
+                                                                    : formatMoney(item.amount)}{' '}
+                                                            {item.currency}
+                                                        </p>
+
+                                                        {item.recordType === 'session' && item.status === 'paid' && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    setRefundTarget(item.raw);
+                                                                }}
+                                                                className="text-xs font-bold text-[#E45C25] hover:underline cursor-pointer mt-0.5 inline-block"
+                                                            >
+                                                                Refund
+                                                            </button>
+                                                        )}
+
+                                                        {isPendingPayLink && item.checkout_url && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    copyCheckoutLink(item.uid, item.checkout_url);
+                                                                }}
+                                                                className="text-xs font-bold text-[#E45C25] hover:underline cursor-pointer mt-0.5 inline-block"
+                                                            >
+                                                                {copiedLinkUid === item.uid ? 'Copied!' : 'Copy Link'}
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
                                     </div>
-                                );
-                            })
+                                </div>
+                            ))
                         )}
                     </div>
                 )}
@@ -695,7 +862,9 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                             </div>
                             <div className="flex justify-between py-1.5 border-b border-gray-100">
                                 <span className="text-gray-500">Channel</span>
-                                <span className="font-semibold uppercase text-gray-900">{selectedItem.payment_method || '—'}</span>
+                                <span className="font-semibold uppercase text-gray-900">
+                                    {selectedItem.payment_method || selectedItem.channel || (selectedItem.isPaymentLink ? 'Payment Link' : '—')}
+                                </span>
                             </div>
                             <div className="flex justify-between py-1.5 border-b border-gray-100">
                                 <span className="text-gray-500">Receipt</span>
@@ -703,11 +872,20 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                             </div>
                             <div className="flex justify-between py-1.5 gap-3">
                                 <span className="text-gray-500 flex-shrink-0">Session Token</span>
-                                <span className="font-mono text-gray-600 truncate">{selectedItem.raw?.token}</span>
+                                <span className="font-mono text-gray-600 truncate">{selectedItem.raw?.token || selectedItem.reference}</span>
                             </div>
                         </div>
 
                         <div className="flex gap-2 pt-1">
+                            {selectedItem.isPaymentLink && selectedItem.status === 'pending' && selectedItem.checkout_url && (
+                                <button
+                                    type="button"
+                                    onClick={() => copyCheckoutLink(selectedItem.uid, selectedItem.checkout_url)}
+                                    className="flex-1 bg-[#E45C25] hover:bg-[#CF501D] text-white py-3 rounded-2xl font-bold text-xs transition cursor-pointer"
+                                >
+                                    {copiedLinkUid === selectedItem.uid ? 'Copied Link!' : 'Copy Pay Link'}
+                                </button>
+                            )}
                             {selectedItem.recordType === 'session' && selectedItem.status === 'paid' && (
                                 <button
                                     type="button"
