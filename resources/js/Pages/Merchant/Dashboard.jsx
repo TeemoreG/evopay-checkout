@@ -27,6 +27,30 @@ const formatRevolutDate = (iso) => {
     return `${d.toLocaleDateString('en-KE', { day: 'numeric', month: 'short' })} · ${timeStr}`;
 };
 
+const PAYMENT_LOGOS = {
+    mpesa: {
+        src: 'https://res.cloudinary.com/dvqjgbdhp/image/upload/v1795000028/1_q6VZ_q0WIism6TgZ9kBIWQ_km524l.png',
+        alt: 'M-Pesa',
+    },
+    card: {
+        src: 'https://res.cloudinary.com/dvqjgbdhp/image/upload/v1795000459/visa_mx9x3z.jpg',
+        alt: 'Visa / Mastercard',
+    },
+    airtel: {
+        src: 'https://res.cloudinary.com/dvqjgbdhp/image/upload/v1795000336/Airtel-Money-Logo_zhsldw.png',
+        alt: 'Airtel Money',
+    },
+};
+
+const resolvePaymentLogo = (method) => {
+    const m = (method || '').toLowerCase().trim();
+    if (!m) return null;
+    if (m.includes('mpesa') || m.includes('m-pesa')) return PAYMENT_LOGOS.mpesa;
+    if (m.includes('airtel')) return PAYMENT_LOGOS.airtel;
+    if (m.includes('card') || m.includes('visa') || m.includes('mastercard') || m.includes('mpgs')) return PAYMENT_LOGOS.card;
+    return null;
+};
+
 function RevolutSendIcon({ className = 'w-5 h-5' }) {
     return (
         <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round">
@@ -515,6 +539,9 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                                 const isWithdraw = item.kind === 'withdraw';
                                 const isRefunded = item.kind === 'refunded';
                                 const isExpired = item.kind === 'expired';
+                                const paymentLogo = resolvePaymentLogo(
+                                    item.payment_method || item.channel || item.raw?.metadata?.payment_method
+                                );
 
                                 const subtitleLabel = isMoneyIn
                                     ? 'Money In'
@@ -533,27 +560,43 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                                         className="bg-white rounded-3xl border border-gray-200 p-4 sm:p-5 flex items-center justify-between gap-3 hover:border-gray-300 transition cursor-pointer shadow-xs active:scale-[0.99]"
                                     >
                                         <div className="flex items-center gap-3.5 min-w-0">
-                                            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 ${
-                                                isMoneyIn
-                                                    ? 'bg-emerald-50 text-emerald-600'
-                                                    : isWithdraw
-                                                        ? 'bg-red-50 text-red-600'
-                                                        : isRefunded
-                                                            ? 'bg-purple-50 text-purple-600'
-                                                            : isExpired
-                                                                ? 'bg-gray-100 text-gray-400'
-                                                                : 'bg-amber-50 text-amber-600'
-                                            }`}>
-                                                {isMoneyIn ? (
-                                                    <RevolutReceiveIcon className="w-6 h-6" />
-                                                ) : isWithdraw || isRefunded ? (
-                                                    <RevolutSendIcon className="w-6 h-6" />
-                                                ) : (
+                                            {paymentLogo ? (
+                                                <div className="w-12 h-12 rounded-2xl bg-white border border-gray-200 p-1.5 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                                                    <img
+                                                        src={paymentLogo.src}
+                                                        alt={paymentLogo.alt}
+                                                        className={`w-full h-full object-contain ${isExpired ? 'opacity-60' : ''}`}
+                                                    />
+                                                </div>
+                                            ) : isWithdraw && item.channel === 'bank' ? (
+                                                <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
                                                     <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.85" viewBox="0 0 24 24">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18" />
                                                     </svg>
-                                                )}
-                                            </div>
+                                                </div>
+                                            ) : (
+                                                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 ${
+                                                    isMoneyIn
+                                                        ? 'bg-emerald-50 text-emerald-600'
+                                                        : isWithdraw
+                                                            ? 'bg-red-50 text-red-600'
+                                                            : isRefunded
+                                                                ? 'bg-purple-50 text-purple-600'
+                                                                : isExpired
+                                                                    ? 'bg-gray-100 text-gray-400'
+                                                                    : 'bg-amber-50 text-amber-600'
+                                                }`}>
+                                                    {isMoneyIn ? (
+                                                        <RevolutReceiveIcon className="w-6 h-6" />
+                                                    ) : isWithdraw || isRefunded ? (
+                                                        <RevolutSendIcon className="w-6 h-6" />
+                                                    ) : (
+                                                        <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.85" viewBox="0 0 24 24">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                        </svg>
+                                                    )}
+                                                </div>
+                                            )}
 
                                             <div className="min-w-0">
                                                 <p className="font-bold text-sm text-gray-900 truncate">
