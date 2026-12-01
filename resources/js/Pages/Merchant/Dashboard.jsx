@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, router } from '@inertiajs/react';
 import MerchantLayout from '../../Layouts/MerchantLayout';
 
@@ -120,6 +120,37 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
     const availableBalance = Number(wallet.available_balance || 0);
     const cleanSlug = (merchant.slug || 'account').toUpperCase().replace(/[^A-Z0-9]/g, '');
     const virtualAccountId = `EVP-${cleanSlug}`;
+
+    // Auto-hide "Welcome back" greeting after login
+    const welcomeStorageKey = `evopay_welcome_seen_${cleanSlug}`;
+    const [showWelcome, setShowWelcome] = useState(() => {
+        try {
+            return sessionStorage.getItem(welcomeStorageKey) !== '1';
+        } catch {
+            return true;
+        }
+    });
+    const [welcomeVisible, setWelcomeVisible] = useState(true);
+
+    useEffect(() => {
+        if (!showWelcome) return;
+
+        const fadeTimer = setTimeout(() => {
+            setWelcomeVisible(false);
+            try {
+                sessionStorage.setItem(welcomeStorageKey, '1');
+            } catch {}
+        }, 10000);
+
+        const removeTimer = setTimeout(() => {
+            setShowWelcome(false);
+        }, 10550);
+
+        return () => {
+            clearTimeout(fadeTimer);
+            clearTimeout(removeTimer);
+        };
+    }, [showWelcome, welcomeStorageKey]);
 
     const copyVirtualId = () => {
         navigator.clipboard?.writeText(virtualAccountId);
@@ -329,13 +360,21 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
 
     return (
         <MerchantLayout title={`${merchant.name} — Evopay Wallet`} merchant={merchant}>
-            {/* CLEAN MOBILE GREETING HEADER */}
-            <section className="px-1">
-                <p className="text-[11px] font-semibold text-gray-500">Welcome back</p>
-                <h2 className="text-lg sm:text-xl font-extrabold text-gray-900 truncate tracking-tight">
-                    {merchant.name}
-                </h2>
-            </section>
+            {/* CLEAN MOBILE GREETING HEADER (auto-hides smoothly after login) */}
+            {showWelcome && (
+                <section
+                    className={`px-1 overflow-hidden transition-all duration-500 ease-out ${
+                        welcomeVisible
+                            ? 'max-h-20 opacity-100 translate-y-0 mb-0'
+                            : 'max-h-0 opacity-0 -translate-y-2 -mb-5 sm:-mb-6 pointer-events-none'
+                    }`}
+                >
+                    <p className="text-[11px] font-semibold text-gray-500">Welcome back</p>
+                    <h2 className="text-lg sm:text-xl font-extrabold text-gray-900 truncate tracking-tight">
+                        {merchant.name}
+                    </h2>
+                </section>
+            )}
 
             {/* VIRTUAL CARD + LEDGER SUMMARY */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
@@ -565,6 +604,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                         </svg>
                     </button>
 
+                    {/* CSV & Filter Feature Commented Out For Now
                     {transactionsOpen && (
                         <div className="flex items-center gap-2">
                             <button
@@ -598,9 +638,10 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                             </button>
                         </div>
                     )}
+                    */}
                 </div>
 
-                {/* 1-Tap Quick Channel/Status Pills */}
+                {/* Filter Pills & Search Commented Out For Now
                 {transactionsOpen && (
                     <div className="flex items-center gap-1.5 overflow-x-auto pb-1 px-0.5">
                         {[
@@ -639,12 +680,13 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                         />
                     </div>
                 )}
+                */}
 
                 {transactionsOpen && (
                     <div className="space-y-4">
                         {groupedFeed.length === 0 ? (
                             <div className="bg-white rounded-3xl border border-gray-200 p-12 text-center text-xs text-gray-500 shadow-xs">
-                                No transactions match your filter.
+                                No transactions yet.
                             </div>
                         ) : (
                             groupedFeed.map((group) => (
@@ -812,7 +854,6 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                         onClick={(e) => e.stopPropagation()}
                         className="bg-white border border-gray-200 p-6 rounded-t-3xl sm:rounded-3xl max-w-sm w-full space-y-4 shadow-2xl"
                     >
-                        {/* Mobile Bottom Sheet Handle */}
                         <div className="w-10 h-1 rounded-full bg-gray-300 mx-auto -mt-1 mb-1 sm:hidden" />
 
                         <div className="flex justify-between items-center pb-3 border-b border-gray-100">
