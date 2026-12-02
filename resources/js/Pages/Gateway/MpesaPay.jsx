@@ -264,9 +264,6 @@ export default function GatewayMpesaPay({ session, merchant }) {
                                         autoFocus
                                         className="w-full rounded-2xl bg-gray-50 border border-gray-200 focus:border-[#E45C25] focus:outline-hidden pl-4 pr-20 py-4 text-base font-mono text-gray-900 placeholder-gray-400"
                                     />
-                                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                                        <img src={MPESA_LOGO} alt="M-Pesa" className="h-7 w-auto object-contain" />
-                                    </div>
                                 </div>
 
                                 {normalizedPreview ? (
