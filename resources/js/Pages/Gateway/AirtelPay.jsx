@@ -168,11 +168,6 @@ export default function GatewayAirtelPay({ session, merchant }) {
                     <div className="text-center space-y-3 pb-6 border-b border-gray-100">
                         <div className="flex flex-col items-center gap-2">
                             <div className="h-16 sm:h-20 px-6 py-3 rounded-2xl bg-white border border-gray-200/80 shadow-xs inline-flex items-center justify-center">
-                                <img
-                                    src={AIRTEL_LOGO}
-                                    alt="Airtel Money"
-                                    className="h-11 sm:h-12 w-auto object-contain"
-                                />
                             </div>
                             <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 border border-red-200 px-3 py-0.5 text-[11px] font-bold text-red-700">
                                 Airtel Money Express
