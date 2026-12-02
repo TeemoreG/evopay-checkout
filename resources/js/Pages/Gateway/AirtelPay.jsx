@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import axios from 'axios';
 
 const formatMoney = (amount, currency = 'KES') =>
@@ -250,7 +250,7 @@ export default function GatewayAirtelPay({ session, merchant }) {
                             </div>
                         </div>
                     ) : (
-                        <form id="airtel-form" onSubmit={handleSubmit} className="space-y-4">
+                        <form onSubmit={handleSubmit} className="space-y-4">
                             <div>
                                 <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">
                                     Airtel Money Phone Number
@@ -304,8 +304,8 @@ export default function GatewayAirtelPay({ session, merchant }) {
                 <div className="pt-8 space-y-4">
                     {!isWaitingForPin && (
                         <button
-                            type="submit"
-                            form="airtel-form"
+                            type="button"
+                            onClick={handleSubmit}
                             disabled={isSending}
                             className="w-full bg-[#E45C25] hover:bg-[#CF501D] text-white py-4 rounded-2xl font-extrabold text-sm sm:text-base disabled:opacity-40 transition cursor-pointer"
                         >
