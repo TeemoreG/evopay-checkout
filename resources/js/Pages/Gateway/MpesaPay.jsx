@@ -273,6 +273,13 @@ export default function GatewayMpesaPay({ session, merchant }) {
                                     </p>
                                 )}
                             </div>
+
+                            <div className="rounded-2xl bg-gray-50 border border-gray-100 p-4 text-xs text-gray-600 space-y-1">
+                                <p className="font-bold text-gray-900">How M-Pesa works:</p>
+                                <p>1. Enter your Safaricom M-Pesa number and tap Pay.</p>
+                                <p>2. Enter your M-Pesa PIN on the pop-up sent to your phone.</p>
+                                <p>3. You will be redirected automatically once confirmed.</p>
+                            </div>
                         </form>
                     )}
                 </div>

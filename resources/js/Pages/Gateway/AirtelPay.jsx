@@ -274,6 +274,13 @@ export default function GatewayAirtelPay({ session, merchant }) {
                                     </p>
                                 )}
                             </div>
+
+                            <div className="rounded-2xl bg-gray-50 border border-gray-100 p-4 text-xs text-gray-600 space-y-1">
+                                <p className="font-bold text-gray-900">How Airtel Money works:</p>
+                                <p>1. Enter your Airtel Money phone number and tap Pay.</p>
+                                <p>2. Approve the USSD pop-up on your phone with your PIN.</p>
+                                <p>3. You will be redirected automatically once confirmed.</p>
+                            </div>
                         </div>
                     )}
                 </div>
