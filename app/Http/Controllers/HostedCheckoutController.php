@@ -149,10 +149,6 @@ class HostedCheckoutController extends Controller
         }
     }
 
-    /**
-     * GET /c/{token}/airtel
-     * Render the hosted Airtel Money phone prompt screen.
-     */
     public function airtelShow(string $token): Response|\Illuminate\Http\RedirectResponse
     {
         $session = CheckoutSession::with('merchant')->where('token', $token)->firstOrFail();
@@ -182,10 +178,6 @@ class HostedCheckoutController extends Controller
         ]);
     }
 
-    /**
-     * POST /c/{token}/airtel/push
-     * Trigger Airtel Money USSD Push for this session.
-     */
     public function airtelPush(Request $request, string $token, AirtelMoneyService $airtel): JsonResponse
     {
         $session = CheckoutSession::where('token', $token)->firstOrFail();
@@ -240,10 +232,6 @@ class HostedCheckoutController extends Controller
         }
     }
 
-    /**
-     * POST /api/webhooks/airtel
-     * Async callback from Airtel Money, verified server-to-server via Airtel Transaction Enquiry.
-     */
     public function airtelCallback(Request $request, AirtelMoneyService $airtel): JsonResponse
     {
         Log::info('Airtel Money Callback Received:', $request->all());
@@ -261,7 +249,6 @@ class HostedCheckoutController extends Controller
         }
 
         try {
-            // Confirm status directly with Airtel API so callbacks cannot be spoofed
             $verified = $airtel->queryTransaction($txId);
         } catch (\Throwable $e) {
             Log::warning("Airtel callback verification query failed for {$txId}: " . $e->getMessage());
@@ -298,10 +285,6 @@ class HostedCheckoutController extends Controller
         return response()->json(['status' => 'ok'], 200);
     }
 
-    /**
-     * GET /c/{token}/status
-     * Polling endpoint with throttled Safaricom STK Query & Airtel Enquiry fallbacks.
-     */
     public function checkStatus(
         Request $request,
         string $token,
@@ -365,9 +348,9 @@ class HostedCheckoutController extends Controller
         ) {
             $force = $request->boolean('force');
             $secondsSincePrompt = $session->updated_at ? $session->updated_at->diffInSeconds(now()) : 0;
-            $shouldQuery = $force || $secondsSincePrompt >= 15;
+            $shouldQuery = $force || $secondsSincePrompt >= 6;
 
-            if ($shouldQuery && Cache::add("airtel_query_lock_{$session->token}", true, $force ? 4 : 10)) {
+            if ($shouldQuery && Cache::add("airtel_query_lock_{$session->token}", true, $force ? 3 : 5)) {
                 try {
                     $query = $airtel->queryTransaction($session->airtel_transaction_id);
 
@@ -380,7 +363,7 @@ class HostedCheckoutController extends Controller
 
                         if ($query['state'] === 'paid') {
                             $locked->markAsPaid('airtel', $query['receipt'] ?? null);
-                            Log::info("CheckoutSession {$locked->token} confirmed paid via Airtel Enquiry fallback.");
+                            Log::info("CheckoutSession {$locked->token} confirmed paid via Airtel Enquiry.");
                             return 'payment.succeeded';
                         }
 

@@ -47,18 +47,14 @@ export default function GatewayMpesaPay({ session, merchant }) {
         if (manual) setIsCheckingNow(true);
         try {
             const url = manual
-                ? `/c/${session.token}/status?force=1`
-                : `/c/${session.token}/status`;
+                ? `/c/${encodeURIComponent(session.token)}/status?force=1`
+                : `/c/${encodeURIComponent(session.token)}/status`;
 
             const res = await axios.get(url);
 
             if (res.data.status === 'paid') {
                 stopPolling();
-                if (res.data.redirect_url) {
-                    window.location.href = res.data.redirect_url;
-                } else {
-                    window.location.href = `/c/${session.token}/success`;
-                }
+                window.location.href = res.data.redirect_url || `/c/${encodeURIComponent(session.token)}/success`;
                 return true;
             }
 
@@ -97,7 +93,7 @@ export default function GatewayMpesaPay({ session, merchant }) {
             if (!finished && attempts >= maxAttempts) {
                 stopPolling();
                 setIsWaitingForPin(false);
-                setError('Confirmation timed out. If you entered your PIN, wait for the SMS or click Pay to retry.');
+                setError('Confirmation timed out. If you entered your PIN, wait for the SMS or tap Pay to retry.');
             }
         }, 3000);
     };
@@ -115,12 +111,12 @@ export default function GatewayMpesaPay({ session, merchant }) {
         setIsSending(true);
 
         try {
-            const res = await axios.post(`/c/${session.token}/mpesa/stk-push`, {
+            const res = await axios.post(`/c/${encodeURIComponent(session.token)}/mpesa/stk-push`, {
                 phone: normalized,
             });
 
             if (res.data.status === 'paid') {
-                window.location.href = `/c/${session.token}/success`;
+                window.location.href = `/c/${encodeURIComponent(session.token)}/success`;
                 return;
             }
 
@@ -144,13 +140,18 @@ export default function GatewayMpesaPay({ session, merchant }) {
             {/* Top Bar */}
             <header className="border-b border-gray-100 px-4 sm:px-6 h-14 flex items-center justify-between max-w-2xl w-full mx-auto">
                 <a
-                    href={`/c/${session.token}`}
+                    href={`/c/${encodeURIComponent(session.token)}`}
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 hover:text-gray-900"
                 >
                     <span>← Back</span>
                 </a>
 
-                <img src={MPESA_LOGO} alt="M-Pesa" className="h-6 object-contain" />
+                <img
+                    src="/images/logo.png"
+                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                    alt="Evopay"
+                    className="h-5 w-auto object-contain"
+                />
 
                 <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
@@ -161,19 +162,34 @@ export default function GatewayMpesaPay({ session, merchant }) {
             </header>
 
             {/* Main Mobile-First Sheet */}
-            <main className="flex-1 w-full max-w-lg mx-auto px-5 py-8 flex flex-col justify-between">
+            <main className="flex-1 w-full max-w-lg mx-auto px-5 py-7 flex flex-col justify-between">
                 <div className="space-y-6">
-                    {/* Merchant & Amount */}
-                    <div className="text-center space-y-2 pb-6 border-b border-gray-100">
-                        <p className="text-xs font-bold uppercase tracking-wider text-gray-400">
-                            {merchant.name}
-                        </p>
-                        <h1 className="text-3xl sm:text-4xl font-black text-gray-900 tracking-tight">
-                            {formatMoney(session.amount, session.currency)}
-                        </h1>
-                        <p className="text-xs font-mono text-gray-500">
-                            Ref: {session.merchant_reference}
-                        </p>
+                    {/* Prominent M-Pesa Brand Card + Amount */}
+                    <div className="text-center space-y-3 pb-6 border-b border-gray-100">
+                        <div className="flex flex-col items-center gap-2">
+                            <div className="h-16 sm:h-20 px-6 py-3 rounded-2xl bg-white border border-gray-200/80 shadow-xs inline-flex items-center justify-center">
+                                <img
+                                    src={MPESA_LOGO}
+                                    alt="M-Pesa"
+                                    className="h-11 sm:h-12 w-auto object-contain"
+                                />
+                            </div>
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-0.5 text-[11px] font-bold text-emerald-700">
+                                M-Pesa STK Push Express
+                            </span>
+                        </div>
+
+                        <div className="pt-1">
+                            <p className="text-xs font-bold uppercase tracking-wider text-gray-400">
+                                {merchant.name}
+                            </p>
+                            <h1 className="text-3xl sm:text-4xl font-black text-gray-900 tracking-tight mt-1">
+                                {formatMoney(session.amount, session.currency)}
+                            </h1>
+                            <p className="text-xs font-mono text-gray-500 mt-1">
+                                Ref: {session.merchant_reference}
+                            </p>
+                        </div>
                     </div>
 
                     {error && (
@@ -193,8 +209,12 @@ export default function GatewayMpesaPay({ session, merchant }) {
                     )}
 
                     {isWaitingForPin ? (
-                        <div className="py-6 text-center space-y-4">
-                            <div className="w-12 h-12 border-3 border-[#E45C25] border-t-transparent rounded-full animate-spin mx-auto" />
+                        <div className="py-5 text-center space-y-4">
+                            <div className="relative w-20 h-20 mx-auto flex items-center justify-center">
+                                <div className="absolute inset-0 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+                                <img src={MPESA_LOGO} alt="M-Pesa" className="h-7 w-auto object-contain" />
+                            </div>
+
                             <div>
                                 <h2 className="text-base font-extrabold text-gray-900">Enter your M-Pesa PIN</h2>
                                 <p className="text-xs text-gray-500 mt-1">
@@ -202,9 +222,9 @@ export default function GatewayMpesaPay({ session, merchant }) {
                                 </p>
                             </div>
 
-                            <div className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3.5 py-1.5 text-xs font-semibold text-gray-700">
+                            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-100 px-3.5 py-1.5 text-xs font-semibold text-gray-700">
                                 <span>Awaiting confirmation</span>
-                                <span className="text-[#E45C25] font-mono font-bold">{secondsLeft}s</span>
+                                <span className="text-emerald-700 font-mono font-bold">{secondsLeft}s</span>
                             </div>
 
                             <div className="pt-4 space-y-3">
@@ -235,14 +255,19 @@ export default function GatewayMpesaPay({ session, merchant }) {
                                 <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">
                                     Safaricom M-Pesa Number
                                 </label>
-                                <input
-                                    type="tel"
-                                    value={phone}
-                                    onChange={(e) => setPhone(e.target.value)}
-                                    placeholder="e.g. 0712345678"
-                                    autoFocus
-                                    className="w-full rounded-2xl bg-gray-50 border border-gray-200 focus:border-[#E45C25] focus:outline-hidden px-4 py-4 text-base font-mono text-gray-900 placeholder-gray-400"
-                                />
+                                <div className="relative">
+                                    <input
+                                        type="tel"
+                                        value={phone}
+                                        onChange={(e) => setPhone(e.target.value)}
+                                        placeholder="e.g. 0712345678"
+                                        autoFocus
+                                        className="w-full rounded-2xl bg-gray-50 border border-gray-200 focus:border-[#E45C25] focus:outline-hidden pl-4 pr-20 py-4 text-base font-mono text-gray-900 placeholder-gray-400"
+                                    />
+                                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                                        <img src={MPESA_LOGO} alt="M-Pesa" className="h-7 w-auto object-contain" />
+                                    </div>
+                                </div>
 
                                 {normalizedPreview ? (
                                     <p className="mt-2 text-xs text-emerald-700 font-semibold">
@@ -250,9 +275,26 @@ export default function GatewayMpesaPay({ session, merchant }) {
                                     </p>
                                 ) : (
                                     <p className="mt-2 text-xs text-gray-400">
-                                        Enter an active Safaricom number to receive the STK push.
+                                        Enter an active Safaricom number (07xx or 011x) to receive the STK push.
                                     </p>
                                 )}
+
+                                {session.customer_phone && phone !== session.customer_phone && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setPhone(session.customer_phone)}
+                                        className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#E45C25] hover:underline cursor-pointer"
+                                    >
+                                        Use contact number ({session.customer_phone})
+                                    </button>
+                                )}
+                            </div>
+
+                            <div className="rounded-2xl bg-gray-50 border border-gray-100 p-4 text-xs text-gray-600 space-y-1">
+                                <p className="font-bold text-gray-900">How M-Pesa works:</p>
+                                <p>1. Enter your Safaricom M-Pesa number and tap Pay.</p>
+                                <p>2. Enter your M-Pesa PIN on the pop-up sent to your phone.</p>
+                                <p>3. You will be redirected automatically once confirmed.</p>
                             </div>
                         </form>
                     )}
@@ -272,7 +314,7 @@ export default function GatewayMpesaPay({ session, merchant }) {
                     )}
 
                     <div className="flex items-center justify-between text-[11px] text-gray-400 pt-2 border-t border-gray-100">
-                        <a href={`/c/${session.token}`} className="text-gray-500 hover:text-gray-900 font-semibold">
+                        <a href={`/c/${encodeURIComponent(session.token)}`} className="text-gray-500 hover:text-gray-900 font-semibold">
                             ← Change method
                         </a>
                         <span>Secured by Evopay</span>

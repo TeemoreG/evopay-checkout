@@ -114,7 +114,6 @@ class AirtelMoneyService
         $token = $this->getAccessToken();
         $response = $this->sendCollectionRequest($token, $payload);
 
-        // Retry once with a fresh token if cached token expired early
         if ($response->status() === 401) {
             $token = $this->getAccessToken(true);
             $response = $this->sendCollectionRequest($token, $payload);
@@ -185,11 +184,13 @@ class AirtelMoneyService
             ];
         }
 
-        if ($statusCode === 'TF') {
+        if (in_array($statusCode, ['TF', 'TE'], true)) {
             return [
                 'state' => 'failed',
                 'receipt' => null,
-                'message' => $tx['message'] ?? 'Airtel Money payment failed or was cancelled.',
+                'message' => $tx['message'] ?? ($statusCode === 'TE'
+                    ? 'Airtel Money prompt timed out. Please try again.'
+                    : 'Airtel Money payment failed or was cancelled.'),
             ];
         }
 

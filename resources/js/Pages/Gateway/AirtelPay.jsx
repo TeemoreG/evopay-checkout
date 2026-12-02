@@ -146,7 +146,12 @@ export default function GatewayAirtelPay({ session, merchant }) {
                     <span>← Back</span>
                 </a>
 
-                <img src={AIRTEL_LOGO} alt="Airtel Money" className="h-6 object-contain" />
+                <img
+                    src="/images/logo.png"
+                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                    alt="Evopay"
+                    className="h-5 w-auto object-contain"
+                />
 
                 <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
@@ -157,26 +162,34 @@ export default function GatewayAirtelPay({ session, merchant }) {
             </header>
 
             {/* Main Mobile-First Sheet */}
-            <main className="flex-1 w-full max-w-lg mx-auto px-5 py-8 flex flex-col justify-between">
+            <main className="flex-1 w-full max-w-lg mx-auto px-5 py-7 flex flex-col justify-between">
                 <div className="space-y-6">
-                    {/* Merchant & Amount Summary with Airtel Branding */}
-                    <div className="text-center space-y-2.5 pb-6 border-b border-gray-100">
-                        <div className="flex items-center justify-center gap-2">
-                            <div className="inline-flex items-center gap-2 rounded-full bg-red-50 border border-red-100 px-3 py-1">
-                                <img src={AIRTEL_LOGO} alt="Airtel Money" className="h-4 w-auto object-contain" />
-                                <span className="text-[11px] font-bold text-red-700">Airtel Money Express</span>
+                    {/* Prominent Airtel Money Brand Card + Amount */}
+                    <div className="text-center space-y-3 pb-6 border-b border-gray-100">
+                        <div className="flex flex-col items-center gap-2">
+                            <div className="h-16 sm:h-20 px-6 py-3 rounded-2xl bg-white border border-gray-200/80 shadow-xs inline-flex items-center justify-center">
+                                <img
+                                    src={AIRTEL_LOGO}
+                                    alt="Airtel Money"
+                                    className="h-11 sm:h-12 w-auto object-contain"
+                                />
                             </div>
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 border border-red-200 px-3 py-0.5 text-[11px] font-bold text-red-700">
+                                Airtel Money Express
+                            </span>
                         </div>
 
-                        <p className="text-xs font-bold uppercase tracking-wider text-gray-400 pt-1">
-                            {merchant.name}
-                        </p>
-                        <h1 className="text-3xl sm:text-4xl font-black text-gray-900 tracking-tight">
-                            {formatMoney(session.amount, session.currency)}
-                        </h1>
-                        <p className="text-xs font-mono text-gray-500">
-                            Ref: {session.merchant_reference}
-                        </p>
+                        <div className="pt-1">
+                            <p className="text-xs font-bold uppercase tracking-wider text-gray-400">
+                                {merchant.name}
+                            </p>
+                            <h1 className="text-3xl sm:text-4xl font-black text-gray-900 tracking-tight mt-1">
+                                {formatMoney(session.amount, session.currency)}
+                            </h1>
+                            <p className="text-xs font-mono text-gray-500 mt-1">
+                                Ref: {session.merchant_reference}
+                            </p>
+                        </div>
                     </div>
 
                     {error && (
@@ -196,10 +209,10 @@ export default function GatewayAirtelPay({ session, merchant }) {
                     )}
 
                     {isWaitingForPin ? (
-                        <div className="py-6 text-center space-y-4">
-                            <div className="relative w-16 h-16 mx-auto flex items-center justify-center">
+                        <div className="py-5 text-center space-y-4">
+                            <div className="relative w-20 h-20 mx-auto flex items-center justify-center">
                                 <div className="absolute inset-0 border-4 border-red-600 border-t-transparent rounded-full animate-spin" />
-                                <img src={AIRTEL_LOGO} alt="Airtel" className="h-5 w-auto object-contain" />
+                                <img src={AIRTEL_LOGO} alt="Airtel Money" className="h-7 w-auto object-contain" />
                             </div>
 
                             <div>
@@ -249,10 +262,10 @@ export default function GatewayAirtelPay({ session, merchant }) {
                                         onChange={(e) => setPhone(e.target.value)}
                                         placeholder="e.g. 0733123456 or 0100123456"
                                         autoFocus
-                                        className="w-full rounded-2xl bg-gray-50 border border-gray-200 focus:border-[#E45C25] focus:outline-hidden pl-4 pr-14 py-4 text-base font-mono text-gray-900 placeholder-gray-400"
+                                        className="w-full rounded-2xl bg-gray-50 border border-gray-200 focus:border-[#E45C25] focus:outline-hidden pl-4 pr-20 py-4 text-base font-mono text-gray-900 placeholder-gray-400"
                                     />
                                     <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                                        <img src={AIRTEL_LOGO} alt="Airtel" className="h-5 w-auto object-contain" />
+                                        <img src={AIRTEL_LOGO} alt="Airtel Money" className="h-7 w-auto object-contain" />
                                     </div>
                                 </div>
 
