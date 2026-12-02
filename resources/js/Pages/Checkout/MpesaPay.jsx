@@ -233,16 +233,6 @@ export default function MpesaPay({ order }) {
                                         Enter the Safaricom number that will receive the M-Pesa PIN prompt.
                                     </p>
                                 )}
-
-                                {order.contact_phone && phone !== order.contact_phone && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setPhone(order.contact_phone)}
-                                        className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-primary hover:underline cursor-pointer"
-                                    >
-                                        Use contact number ({order.contact_phone})
-                                    </button>
-                                )}
                             </div>
 
                             <div className="rounded-xl bg-brand-light border border-brand-border p-3.5 text-xs text-gray-600 space-y-1">

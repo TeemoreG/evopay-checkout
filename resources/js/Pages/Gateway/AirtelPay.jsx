@@ -273,23 +273,6 @@ export default function GatewayAirtelPay({ session, merchant }) {
                                         Enter an active Airtel Money number (073x, 075x, 078x, or 010x).
                                     </p>
                                 )}
-
-                                {session.customer_phone && phone !== session.customer_phone && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setPhone(session.customer_phone)}
-                                        className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#E45C25] hover:underline cursor-pointer"
-                                    >
-                                        Use contact number ({session.customer_phone})
-                                    </button>
-                                )}
-                            </div>
-
-                            <div className="rounded-2xl bg-gray-50 border border-gray-100 p-4 text-xs text-gray-600 space-y-1">
-                                <p className="font-bold text-gray-900">How Airtel Money works:</p>
-                                <p>1. Enter your Airtel Money phone number and tap Pay.</p>
-                                <p>2. Approve the USSD pop-up on your phone with your PIN.</p>
-                                <p>3. You will be redirected automatically once confirmed.</p>
                             </div>
                         </div>
                     )}

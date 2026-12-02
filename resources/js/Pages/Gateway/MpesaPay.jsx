@@ -272,23 +272,6 @@ export default function GatewayMpesaPay({ session, merchant }) {
                                         Enter an active Safaricom number (07xx or 011x) to receive the STK push.
                                     </p>
                                 )}
-
-                                {session.customer_phone && phone !== session.customer_phone && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setPhone(session.customer_phone)}
-                                        className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#E45C25] hover:underline cursor-pointer"
-                                    >
-                                        Use contact number ({session.customer_phone})
-                                    </button>
-                                )}
-                            </div>
-
-                            <div className="rounded-2xl bg-gray-50 border border-gray-100 p-4 text-xs text-gray-600 space-y-1">
-                                <p className="font-bold text-gray-900">How M-Pesa works:</p>
-                                <p>1. Enter your Safaricom M-Pesa number and tap Pay.</p>
-                                <p>2. Enter your M-Pesa PIN on the pop-up sent to your phone.</p>
-                                <p>3. You will be redirected automatically once confirmed.</p>
                             </div>
                         </form>
                     )}
