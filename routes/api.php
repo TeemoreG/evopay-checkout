@@ -11,6 +11,7 @@ Route::post('/distance', [CheckoutController::class, 'getDistance'])
 
 // Provider Inbound Webhooks (CSRF-free under /api/*)
 Route::post('/webhooks/mpgs', [HostedCheckoutController::class, 'mpgsWebhook']);
+Route::post('/webhooks/airtel', [HostedCheckoutController::class, 'airtelCallback']);
 
 // Merchant v1 API (Authenticated via Bearer sk_live_... / sk_test_...)
 Route::prefix('v1')->middleware(['auth.api_key', 'throttle:api-v1'])->group(function () {

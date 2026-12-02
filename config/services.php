@@ -34,6 +34,14 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
+    
+    'airtel' => [
+        'client_id' => env('AIRTEL_CLIENT_ID'),
+        'client_secret' => env('AIRTEL_CLIENT_SECRET'),
+        'env' => env('AIRTEL_ENV', 'sandbox'),
+        'country' => env('AIRTEL_COUNTRY', 'KE'),
+        'currency' => env('AIRTEL_CURRENCY', 'KES'),
+    ],
 
     'mpesa' => [
         'consumer_key' => env('MPESA_CONSUMER_KEY'),

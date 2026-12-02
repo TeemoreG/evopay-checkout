@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Jobs\DispatchMerchantWebhook;
 use App\Models\CheckoutSession;
+use App\Services\AirtelMoneyService;
 use App\Services\MpgsService;
 use App\Services\MpesaService;
 use Illuminate\Http\JsonResponse;
@@ -11,15 +12,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class HostedCheckoutController extends Controller
 {
-    /**
-     * GET /c/{token}
-     * Render the hosted payment method selector branded with the merchant.
-     */
     public function show(string $token): Response|\Illuminate\Http\RedirectResponse
     {
         $session = CheckoutSession::with('merchant')->where('token', $token)->firstOrFail();
@@ -61,10 +59,6 @@ class HostedCheckoutController extends Controller
         ]);
     }
 
-    /**
-     * GET /c/{token}/mpesa
-     * Render the hosted M-Pesa phone prompt screen.
-     */
     public function mpesaShow(string $token): Response|\Illuminate\Http\RedirectResponse
     {
         $session = CheckoutSession::with('merchant')->where('token', $token)->firstOrFail();
@@ -94,10 +88,6 @@ class HostedCheckoutController extends Controller
         ]);
     }
 
-    /**
-     * POST /c/{token}/mpesa/stk-push
-     * Trigger M-Pesa STK Push for this session.
-     */
     public function mpesaStkPush(Request $request, string $token, MpesaService $mpesa): JsonResponse
     {
         $session = CheckoutSession::where('token', $token)->firstOrFail();
@@ -160,11 +150,164 @@ class HostedCheckoutController extends Controller
     }
 
     /**
-     * GET /c/{token}/status
-     * Polling endpoint with throttled Safaricom STK Query fallback if callback is delayed.
+     * GET /c/{token}/airtel
+     * Render the hosted Airtel Money phone prompt screen.
      */
-    public function checkStatus(Request $request, string $token, MpesaService $mpesa): JsonResponse
+    public function airtelShow(string $token): Response|\Illuminate\Http\RedirectResponse
     {
+        $session = CheckoutSession::with('merchant')->where('token', $token)->firstOrFail();
+
+        if ($session->isPaid()) {
+            return $this->redirectToMerchantSuccess($session);
+        }
+
+        if ($session->isExpired()) {
+            return redirect()->route('gateway.show', $token);
+        }
+
+        return Inertia::render('Gateway/AirtelPay', [
+            'session' => [
+                'token' => $session->token,
+                'merchant_reference' => $session->merchant_reference,
+                'amount' => (float) $session->amount,
+                'currency' => $session->currency,
+                'status' => $session->status,
+                'customer_phone' => $session->customer['phone'] ?? '',
+                'customer_name' => $session->customer['name'] ?? '',
+            ],
+            'merchant' => [
+                'name' => $session->merchant->name,
+                'logo_url' => $session->merchant->logo_url,
+            ],
+        ]);
+    }
+
+    /**
+     * POST /c/{token}/airtel/push
+     * Trigger Airtel Money USSD Push for this session.
+     */
+    public function airtelPush(Request $request, string $token, AirtelMoneyService $airtel): JsonResponse
+    {
+        $session = CheckoutSession::where('token', $token)->firstOrFail();
+
+        if ($session->isPaid()) {
+            return response()->json([
+                'status' => 'paid',
+                'message' => 'Payment already completed.',
+            ]);
+        }
+
+        if ($session->isExpired()) {
+            return response()->json([
+                'status' => 'expired',
+                'error' => 'Checkout session has expired.',
+            ], 410);
+        }
+
+        $request->validate([
+            'phone' => 'required|string|min:9|max:15',
+        ]);
+
+        $phone = preg_replace('/[\s\-]+/', '', trim($request->input('phone')));
+        $airtelTxId = 'EVP' . strtoupper(Str::random(15));
+
+        try {
+            $airtel->ussdPush($phone, (float) $session->amount, $session->merchant_reference, $airtelTxId);
+
+            $customer = $session->customer ?? [];
+            if (empty($customer['phone'])) {
+                $customer['phone'] = $phone;
+            }
+
+            $session->update([
+                'payment_method' => 'airtel',
+                'status' => 'pending',
+                'failure_reason' => null,
+                'airtel_transaction_id' => $airtelTxId,
+                'customer' => $customer,
+            ]);
+
+            Cache::forget("airtel_query_lock_{$session->token}");
+
+            return response()->json([
+                'status' => 'pending',
+                'message' => 'Airtel Money prompt sent! Please enter your Airtel Money PIN.',
+            ]);
+        } catch (\Exception $e) {
+            $session->markAsFailed($e->getMessage());
+
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * POST /api/webhooks/airtel
+     * Async callback from Airtel Money, verified server-to-server via Airtel Transaction Enquiry.
+     */
+    public function airtelCallback(Request $request, AirtelMoneyService $airtel): JsonResponse
+    {
+        Log::info('Airtel Money Callback Received:', $request->all());
+
+        $tx = $request->input('transaction', []);
+        $txId = $tx['id'] ?? $request->input('data.transaction.id');
+
+        if (!$txId) {
+            return response()->json(['status' => 'ignored'], 200);
+        }
+
+        $session = CheckoutSession::where('airtel_transaction_id', $txId)->first();
+        if (!$session || $session->isPaid()) {
+            return response()->json(['status' => 'ok'], 200);
+        }
+
+        try {
+            // Confirm status directly with Airtel API so callbacks cannot be spoofed
+            $verified = $airtel->queryTransaction($txId);
+        } catch (\Throwable $e) {
+            Log::warning("Airtel callback verification query failed for {$txId}: " . $e->getMessage());
+            return response()->json(['status' => 'deferred'], 200);
+        }
+
+        $dispatchedEvent = DB::transaction(function () use ($session, $verified, $tx) {
+            $locked = CheckoutSession::where('id', $session->id)->lockForUpdate()->first();
+            if (!$locked || $locked->isPaid()) {
+                return null;
+            }
+
+            if ($verified['state'] === 'paid') {
+                $receipt = $verified['receipt'] ?? ($tx['airtel_money_id'] ?? null);
+                $locked->markAsPaid('airtel', $receipt);
+                Log::info("CheckoutSession {$locked->token} paid via Airtel Money. Receipt: {$receipt}");
+                return 'payment.succeeded';
+            }
+
+            if ($verified['state'] === 'failed' && $locked->status === 'pending') {
+                $locked->markAsFailed($verified['message'] ?? 'Airtel Money payment failed or was cancelled.');
+                Log::warning("CheckoutSession {$locked->token} failed via Airtel callback.");
+                return 'payment.failed';
+            }
+
+            return null;
+        });
+
+        if ($dispatchedEvent) {
+            $session->refresh();
+            DispatchMerchantWebhook::dispatch($session, $dispatchedEvent);
+        }
+
+        return response()->json(['status' => 'ok'], 200);
+    }
+
+    /**
+     * GET /c/{token}/status
+     * Polling endpoint with throttled Safaricom STK Query & Airtel Enquiry fallbacks.
+     */
+    public function checkStatus(
+        Request $request,
+        string $token,
+        MpesaService $mpesa,
+        AirtelMoneyService $airtel
+    ): JsonResponse {
         $session = CheckoutSession::where('token', $token)->firstOrFail();
 
         if (
@@ -215,20 +358,61 @@ class HostedCheckoutController extends Controller
                     Log::warning("STK Query fallback error for {$session->token}: " . $e->getMessage());
                 }
             }
+        } elseif (
+            $session->status === 'pending'
+            && $session->payment_method === 'airtel'
+            && !empty($session->airtel_transaction_id)
+        ) {
+            $force = $request->boolean('force');
+            $secondsSincePrompt = $session->updated_at ? $session->updated_at->diffInSeconds(now()) : 0;
+            $shouldQuery = $force || $secondsSincePrompt >= 15;
+
+            if ($shouldQuery && Cache::add("airtel_query_lock_{$session->token}", true, $force ? 4 : 10)) {
+                try {
+                    $query = $airtel->queryTransaction($session->airtel_transaction_id);
+
+                    $dispatchedEvent = DB::transaction(function () use ($session, $query) {
+                        $locked = CheckoutSession::where('id', $session->id)->lockForUpdate()->first();
+
+                        if (!$locked || $locked->status !== 'pending') {
+                            return null;
+                        }
+
+                        if ($query['state'] === 'paid') {
+                            $locked->markAsPaid('airtel', $query['receipt'] ?? null);
+                            Log::info("CheckoutSession {$locked->token} confirmed paid via Airtel Enquiry fallback.");
+                            return 'payment.succeeded';
+                        }
+
+                        if ($query['state'] === 'failed') {
+                            $reason = $query['message'] ?? 'Airtel Money payment failed or was cancelled.';
+                            $locked->markAsFailed($reason);
+                            Log::warning("CheckoutSession {$locked->token} failed via Airtel Enquiry: {$reason}");
+                            return 'payment.failed';
+                        }
+
+                        return null;
+                    });
+
+                    $session->refresh();
+
+                    if ($dispatchedEvent) {
+                        DispatchMerchantWebhook::dispatch($session, $dispatchedEvent);
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning("Airtel Enquiry fallback error for {$session->token}: " . $e->getMessage());
+                }
+            }
         }
 
         return response()->json([
             'status' => $session->status,
             'message' => $session->failure_reason,
-            'receipt' => $session->mpesa_receipt,
+            'receipt' => $session->mpesa_receipt ?? $session->airtel_receipt,
             'redirect_url' => $session->isPaid() ? $this->buildReturnUrl($session) : null,
         ]);
     }
 
-    /**
-     * POST /c/{token}/mpgs/init
-     * Initialize Mastercard MPGS Hosted Checkout session.
-     */
     public function mpgsInit(string $token, MpgsService $mpgs): JsonResponse
     {
         $session = CheckoutSession::with('merchant')->where('token', $token)->firstOrFail();
@@ -285,10 +469,6 @@ class HostedCheckoutController extends Controller
         }
     }
 
-    /**
-     * GET /c/{token}/mpgs/pay
-     * Render the Blade launcher with Mastercard checkout.min.js.
-     */
     public function mpgsPay(string $token, MpgsService $mpgs)
     {
         $session = CheckoutSession::with('merchant')->where('token', $token)->firstOrFail();
@@ -317,10 +497,6 @@ class HostedCheckoutController extends Controller
         ]);
     }
 
-    /**
-     * GET /c/{token}/mpgs/callback
-     * Mastercard return URL callback.
-     */
     public function mpgsCallback(Request $request, string $token, MpgsService $mpgs)
     {
         $session = CheckoutSession::with('merchant')->where('token', $token)->firstOrFail();
@@ -404,10 +580,6 @@ class HostedCheckoutController extends Controller
         }
     }
 
-    /**
-     * POST /api/webhooks/mpgs
-     * Server-to-server webhook from Mastercard MPGS (confirms payments even if customer closes browser).
-     */
     public function mpgsWebhook(Request $request): JsonResponse
     {
         $expectedSecret = env('MPGS_WEBHOOK_SECRET');
@@ -480,9 +652,6 @@ class HostedCheckoutController extends Controller
         return response()->json(['status' => 'ok'], 200);
     }
 
-    /**
-     * GET /c/{token}/mpgs/cancel
-     */
     public function mpgsCancel(string $token)
     {
         $session = CheckoutSession::where('token', $token)->firstOrFail();
@@ -501,10 +670,6 @@ class HostedCheckoutController extends Controller
         ]);
     }
 
-    /**
-     * GET /c/{token}/success
-     * Default receipt page if the merchant did not provide a return_url.
-     */
     public function success(string $token): Response
     {
         $session = CheckoutSession::with('merchant')->where('token', $token)->firstOrFail();
@@ -517,6 +682,7 @@ class HostedCheckoutController extends Controller
                 'currency' => $session->currency,
                 'payment_method' => $session->payment_method,
                 'mpesa_receipt' => $session->mpesa_receipt,
+                'airtel_receipt' => $session->airtel_receipt,
                 'customer' => $session->customer ?? [],
                 'paid_at' => $session->paid_at?->toIso8601String(),
             ],

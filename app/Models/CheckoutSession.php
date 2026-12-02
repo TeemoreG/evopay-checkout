@@ -10,7 +10,7 @@ class CheckoutSession extends Model
 {
     protected $fillable = [
         'token',
-        'idempotency_key', // Added this
+        'idempotency_key',
         'merchant_id',
         'merchant_reference',
         'amount',
@@ -25,6 +25,8 @@ class CheckoutSession extends Model
         'mpesa_request_id',
         'mpesa_receipt',
         'mpgs_session_id',
+        'airtel_transaction_id',
+        'airtel_receipt',
         'metadata',
         'expires_at',
         'paid_at',
@@ -60,13 +62,20 @@ class CheckoutSession extends Model
 
     public function markAsPaid(string $method, ?string $receipt = null): void
     {
-        $this->update([
+        $attributes = [
             'status' => 'paid',
             'payment_method' => $method,
-            'mpesa_receipt' => $receipt ?? $this->mpesa_receipt,
             'failure_reason' => null,
             'paid_at' => now(),
-        ]);
+        ];
+
+        if ($method === 'airtel') {
+            $attributes['airtel_receipt'] = $receipt ?? $this->airtel_receipt;
+        } else {
+            $attributes['mpesa_receipt'] = $receipt ?? $this->mpesa_receipt;
+        }
+
+        $this->update($attributes);
     }
 
     public function markAsFailed(string $reason): void

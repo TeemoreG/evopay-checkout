@@ -23,9 +23,9 @@ const paymentMethods = [
     {
         key: 'airtel',
         label: 'Airtel Money',
-        subtitle: 'Coming soon',
+        subtitle: 'Instant USSD prompt',
         image: 'https://res.cloudinary.com/dvqjgbdhp/image/upload/v1795000336/Airtel-Money-Logo_zhsldw.png',
-        disabled: true,
+        disabled: false,
     },
 ];
 
@@ -55,6 +55,11 @@ export default function GatewayPay({ session, merchant }) {
             return;
         }
 
+        if (selected === 'airtel') {
+            router.visit(`/c/${encodeURIComponent(session.token)}/airtel`);
+            return;
+        }
+
         if (selected === 'card') {
             setIsLoading(true);
             try {
@@ -77,6 +82,12 @@ export default function GatewayPay({ session, merchant }) {
             }
         }
     };
+
+    const buttonLabel = selected === 'card'
+        ? `Continue to Card · ${formatAmount(session.amount, session.currency)}`
+        : selected === 'airtel'
+            ? `Pay with Airtel Money · ${formatAmount(session.amount, session.currency)}`
+            : `Pay with M-Pesa · ${formatAmount(session.amount, session.currency)}`;
 
     return (
         <div className="min-h-screen bg-white text-gray-900 flex flex-col justify-between">
@@ -104,7 +115,7 @@ export default function GatewayPay({ session, merchant }) {
             {/* Main Edge-to-Edge Responsive Checkout Sheet */}
             <main className="flex-1 w-full max-w-lg mx-auto px-5 py-6 sm:py-10 flex flex-col justify-between">
                 <div className="space-y-6">
-                    {/* Merchant Identity + Amount Summary (Flat, no heavy card box) */}
+                    {/* Merchant Identity + Amount Summary */}
                     <div className="text-center space-y-3 pb-6 border-b border-gray-100">
                         <div className="flex justify-center">
                             {merchant.logo_url ? (
@@ -199,21 +210,15 @@ export default function GatewayPay({ session, merchant }) {
                                             </div>
                                         </div>
 
-                                        {pm.disabled ? (
-                                            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-gray-100 text-gray-500">
-                                                Soon
-                                            </span>
-                                        ) : (
-                                            <span
-                                                className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition ${
-                                                    isSelected
-                                                        ? 'border-[#E45C25] bg-[#E45C25]'
-                                                        : 'border-gray-300 bg-white'
-                                                }`}
-                                            >
-                                                {isSelected && <span className="w-2 h-2 rounded-full bg-white" />}
-                                            </span>
-                                        )}
+                                        <span
+                                            className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition ${
+                                                isSelected
+                                                    ? 'border-[#E45C25] bg-[#E45C25]'
+                                                    : 'border-gray-300 bg-white'
+                                            }`}
+                                        >
+                                            {isSelected && <span className="w-2 h-2 rounded-full bg-white" />}
+                                        </span>
                                     </button>
                                 );
                             })}
@@ -231,10 +236,8 @@ export default function GatewayPay({ session, merchant }) {
                     >
                         {isLoading ? (
                             <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        ) : selected === 'card' ? (
-                            `Continue to Card · ${formatAmount(session.amount, session.currency)}`
                         ) : (
-                            `Pay with M-Pesa · ${formatAmount(session.amount, session.currency)}`
+                            buttonLabel
                         )}
                     </button>
 
@@ -248,7 +251,7 @@ export default function GatewayPay({ session, merchant }) {
                             </a>
                         )}
                         <p className="text-[11px] text-gray-400">
-                            Powered by Evopay · Safaricom M-Pesa · Mastercard
+                            Powered by Evopay · M-Pesa · Airtel Money · Mastercard
                         </p>
                     </div>
                 </div>

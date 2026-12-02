@@ -37,6 +37,10 @@ Route::prefix('c/{token}')->name('gateway.')->group(function () {
     Route::post('/mpesa/stk-push', [HostedCheckoutController::class, 'mpesaStkPush'])
         ->middleware('throttle:payment-init')
         ->name('mpesa.push');
+    Route::get('/airtel', [HostedCheckoutController::class, 'airtelShow'])->name('airtel');
+    Route::post('/airtel/push', [HostedCheckoutController::class, 'airtelPush'])
+        ->middleware('throttle:payment-init')
+        ->name('airtel.push');
     Route::get('/status', [HostedCheckoutController::class, 'checkStatus'])
         ->middleware('throttle:status-poll')
         ->name('status');

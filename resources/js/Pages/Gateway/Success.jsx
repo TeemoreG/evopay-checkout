@@ -4,11 +4,13 @@ const formatMoney = (amount, currency = 'KES') =>
     `${currency} ` + Number(amount || 0).toLocaleString('en-KE', { minimumFractionDigits: 0 });
 
 export default function GatewaySuccess({ session, merchant }) {
+    const receipt = session.mpesa_receipt || session.airtel_receipt;
+    const receiptLabel = session.payment_method === 'airtel' ? 'Airtel Money Receipt' : 'M-Pesa Receipt';
+
     return (
         <MainLayout minimal>
             <div className="min-h-[82vh] flex flex-col justify-center py-6 sm:py-12 px-4 sm:px-6">
                 <div className="w-full max-w-md mx-auto bg-white rounded-3xl border border-brand-border p-6 sm:p-8 shadow-xs">
-                    {/* Merchant Branding Header */}
                     <div className="flex items-center justify-between pb-4 border-b border-brand-border">
                         <div className="flex items-center gap-2">
                             {merchant.logo_url ? (
@@ -27,7 +29,6 @@ export default function GatewaySuccess({ session, merchant }) {
                         </span>
                     </div>
 
-                    {/* Confirmation Icon & Amount */}
                     <div className="py-6 text-center border-b border-brand-border/60">
                         <div className="w-14 h-14 mx-auto bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-2xl font-bold">
                             ✓
@@ -43,11 +44,10 @@ export default function GatewaySuccess({ session, merchant }) {
                         </p>
                     </div>
 
-                    {/* Transaction Receipt Details */}
                     <div className="py-5 space-y-2.5 text-xs">
                         <div className="flex justify-between">
                             <span className="text-gray-500">Merchant Reference</span>
-                            <span className="font-semibold text-brand-dark">{session.merchant_reference}</span>
+                            <span className="font-bold text-brand-dark">{session.merchant_reference}</span>
                         </div>
                         <div className="flex justify-between">
                             <span className="text-gray-500">Payment Method</span>
@@ -55,10 +55,10 @@ export default function GatewaySuccess({ session, merchant }) {
                                 {session.payment_method || 'Paid'}
                             </span>
                         </div>
-                        {session.mpesa_receipt && (
+                        {receipt && (
                             <div className="flex justify-between">
-                                <span className="text-gray-500">M-Pesa Receipt</span>
-                                <span className="font-bold text-emerald-700">{session.mpesa_receipt}</span>
+                                <span className="text-gray-500">{receiptLabel}</span>
+                                <span className="font-bold text-emerald-700">{receipt}</span>
                             </div>
                         )}
                         {session.paid_at && (

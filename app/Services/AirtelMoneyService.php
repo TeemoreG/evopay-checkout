@@ -1,0 +1,202 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+
+class AirtelMoneyService
+{
+    protected string $baseUrl;
+    protected string $clientId;
+    protected string $clientSecret;
+    protected string $country;
+    protected string $currency;
+    protected string $env;
+
+    public function __construct()
+    {
+        $this->env = (string) config('services.airtel.env', 'sandbox');
+        $this->baseUrl = $this->env === 'production'
+            ? 'https://openapi.airtel.africa'
+            : 'https://openapiuat.airtel.africa';
+        $this->clientId = (string) config('services.airtel.client_id', '');
+        $this->clientSecret = (string) config('services.airtel.client_secret', '');
+        $this->country = (string) config('services.airtel.country', 'KE');
+        $this->currency = (string) config('services.airtel.currency', 'KES');
+    }
+
+    protected function tokenCacheKey(): string
+    {
+        return 'airtel_oauth_token_' . $this->env;
+    }
+
+    public function getAccessToken(bool $forceRefresh = false): string
+    {
+        if ($forceRefresh) {
+            Cache::forget($this->tokenCacheKey());
+        }
+
+        if ($cached = Cache::get($this->tokenCacheKey())) {
+            return $cached;
+        }
+
+        if (empty($this->clientId) || empty($this->clientSecret)) {
+            throw new \Exception('Airtel Money credentials are not configured.');
+        }
+
+        $response = Http::timeout(15)
+            ->acceptJson()
+            ->post("{$this->baseUrl}/auth/oauth2/token", [
+                'client_id' => $this->clientId,
+                'client_secret' => $this->clientSecret,
+                'grant_type' => 'client_credentials',
+            ]);
+
+        if ($response->failed() || empty($response->json('access_token'))) {
+            Log::error('Airtel Token Error: ' . $response->body());
+            throw new \Exception('Failed to authenticate with Airtel Money.');
+        }
+
+        $token = $response->json('access_token');
+        $expiresIn = (int) ($response->json('expires_in') ?? 180);
+        Cache::put($this->tokenCacheKey(), $token, max(30, $expiresIn - 30));
+
+        return $token;
+    }
+
+    /**
+     * Normalize Kenyan numbers to 9-digit MSISDN required by Airtel (e.g. 733123456).
+     */
+    public function normalizeMsisdn(string $phone): ?string
+    {
+        $digits = preg_replace('/\D/', '', $phone);
+
+        if (str_starts_with($digits, '254') && strlen($digits) === 12) {
+            $digits = substr($digits, 3);
+        } elseif (str_starts_with($digits, '0') && strlen($digits) === 10) {
+            $digits = substr($digits, 1);
+        }
+
+        if (strlen($digits) === 9 && (str_starts_with($digits, '7') || str_starts_with($digits, '1'))) {
+            return $digits;
+        }
+
+        return null;
+    }
+
+    /**
+     * Trigger Airtel Money USSD Push collection request.
+     */
+    public function ussdPush(string $phone, float $amount, string $reference, string $transactionId): array
+    {
+        $msisdn = $this->normalizeMsisdn($phone);
+        if (!$msisdn) {
+            throw new \Exception('Please enter a valid Kenyan Airtel Money number (e.g. 0733123456).');
+        }
+
+        $payload = [
+            'reference' => substr(preg_replace('/[^a-zA-Z0-9\s\-_]/', '', $reference), 0, 25) ?: 'Evopay',
+            'subscriber' => [
+                'country' => $this->country,
+                'currency' => $this->currency,
+                'msisdn' => $msisdn,
+            ],
+            'transaction' => [
+                'amount' => round($amount, 2),
+                'country' => $this->country,
+                'currency' => $this->currency,
+                'id' => $transactionId,
+            ],
+        ];
+
+        $token = $this->getAccessToken();
+        $response = $this->sendCollectionRequest($token, $payload);
+
+        // Retry once with a fresh token if cached token expired early
+        if ($response->status() === 401) {
+            $token = $this->getAccessToken(true);
+            $response = $this->sendCollectionRequest($token, $payload);
+        }
+
+        $data = $response->json() ?? [];
+
+        if ($response->failed() || ($data['status']['success'] ?? false) !== true) {
+            Log::error('Airtel USSD Push Error: ' . $response->body());
+            $msg = $data['status']['message'] ?? $data['message'] ?? 'Failed to send Airtel Money prompt.';
+            throw new \Exception($msg);
+        }
+
+        return $data;
+    }
+
+    protected function sendCollectionRequest(string $token, array $payload)
+    {
+        return Http::timeout(20)
+            ->withToken($token)
+            ->withHeaders([
+                'Accept' => '*/*',
+                'Content-Type' => 'application/json',
+                'X-Country' => $this->country,
+                'X-Currency' => $this->currency,
+            ])
+            ->post("{$this->baseUrl}/merchant/v1/payments/", $payload);
+    }
+
+    /**
+     * Query Airtel Money directly for transaction status.
+     * Returns ['state' => 'paid'|'failed'|'pending', 'receipt' => string|null, 'message' => string|null].
+     */
+    public function queryTransaction(string $transactionId): array
+    {
+        $token = $this->getAccessToken();
+
+        $response = Http::timeout(15)
+            ->withToken($token)
+            ->withHeaders([
+                'Accept' => '*/*',
+                'X-Country' => $this->country,
+                'X-Currency' => $this->currency,
+            ])
+            ->get("{$this->baseUrl}/standard/v1/payments/{$transactionId}");
+
+        if ($response->status() === 401) {
+            $token = $this->getAccessToken(true);
+            $response = Http::timeout(15)
+                ->withToken($token)
+                ->withHeaders([
+                    'Accept' => '*/*',
+                    'X-Country' => $this->country,
+                    'X-Currency' => $this->currency,
+                ])
+                ->get("{$this->baseUrl}/standard/v1/payments/{$transactionId}");
+        }
+
+        $data = $response->json() ?? [];
+        $tx = $data['data']['transaction'] ?? $data['transaction'] ?? [];
+        $statusCode = strtoupper((string) ($tx['status'] ?? $tx['status_code'] ?? ''));
+
+        if ($statusCode === 'TS') {
+            return [
+                'state' => 'paid',
+                'receipt' => $tx['airtel_money_id'] ?? null,
+                'message' => $tx['message'] ?? 'Payment confirmed.',
+            ];
+        }
+
+        if ($statusCode === 'TF') {
+            return [
+                'state' => 'failed',
+                'receipt' => null,
+                'message' => $tx['message'] ?? 'Airtel Money payment failed or was cancelled.',
+            ];
+        }
+
+        return [
+            'state' => 'pending',
+            'receipt' => null,
+            'message' => $tx['message'] ?? null,
+        ];
+    }
+}
