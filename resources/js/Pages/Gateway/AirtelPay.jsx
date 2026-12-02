@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Head, router } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import axios from 'axios';
 
 const formatMoney = (amount, currency = 'KES') =>
     `${currency} ` + Number(amount || 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-const AIRTEL_LOGO = 'https://res.cloudinary.com/dvqjgbdhp/image/upload/v1795000336/Airtel-Money-Logo_zhsldw.png';
+const AIRTEL_LOGO = 'https://res.cloudinary.com/dvqjgbdhp/image/upload/v1796200256/airtel_money_d7xpbe.jpg'
 
 const normalizePhone = (raw) => {
     const digits = raw.replace(/\D/g, '');
@@ -99,7 +99,7 @@ export default function GatewayAirtelPay({ session, merchant }) {
     };
 
     const handleSubmit = async (e) => {
-        e.preventDefault();
+        if (e) e.preventDefault();
         const normalized = normalizePhone(phone);
 
         if (!normalized) {
@@ -250,7 +250,7 @@ export default function GatewayAirtelPay({ session, merchant }) {
                             </div>
                         </div>
                     ) : (
-                        <form onSubmit={handleSubmit} className="space-y-4">
+                        <div className="space-y-4">
                             <div>
                                 <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">
                                     Airtel Money Phone Number
@@ -260,6 +260,7 @@ export default function GatewayAirtelPay({ session, merchant }) {
                                         type="tel"
                                         value={phone}
                                         onChange={(e) => setPhone(e.target.value)}
+                                        onKeyDown={(e) => { if (e.key === 'Enter') handleSubmit(); }}
                                         placeholder="e.g. 0733123456 or 0100123456"
                                         autoFocus
                                         className="w-full rounded-2xl bg-gray-50 border border-gray-200 focus:border-[#E45C25] focus:outline-hidden pl-4 pr-20 py-4 text-base font-mono text-gray-900 placeholder-gray-400"
@@ -296,7 +297,7 @@ export default function GatewayAirtelPay({ session, merchant }) {
                                 <p>2. Approve the USSD pop-up on your phone with your PIN.</p>
                                 <p>3. You will be redirected automatically once confirmed.</p>
                             </div>
-                        </form>
+                        </div>
                     )}
                 </div>
 
@@ -307,7 +308,8 @@ export default function GatewayAirtelPay({ session, merchant }) {
                             type="button"
                             onClick={handleSubmit}
                             disabled={isSending}
-                            className="w-full bg-[#E45C25] hover:bg-[#CF501D] text-white py-4 rounded-2xl font-extrabold text-sm sm:text-base disabled:opacity-40 transition cursor-pointer"
+                            style={{ WebkitTapHighlightColor: 'transparent' }}
+                            className="w-full bg-[#E45C25] hover:bg-[#CF501D] text-white py-4 rounded-2xl font-extrabold text-sm sm:text-base disabled:opacity-40 transition cursor-pointer active:scale-95 shadow-sm"
                         >
                             {isSending ? 'Sending Prompt...' : `Pay ${formatMoney(session.amount, session.currency)}`}
                         </button>
