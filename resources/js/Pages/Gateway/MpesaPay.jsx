@@ -174,9 +174,6 @@ export default function GatewayMpesaPay({ session, merchant }) {
                                     className="h-11 sm:h-12 w-auto object-contain"
                                 />
                             </div>
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-0.5 text-[11px] font-bold text-emerald-700">
-                                M-Pesa STK Push Express
-                            </span>
                         </div>
 
                         <div className="pt-1">
