@@ -256,7 +256,7 @@ export default function AdminOrders({ orders = [] }) {
                                             {order.customer?.phone ? ` · ${order.customer.phone}` : ''}
                                         </span>
                                         <span className="font-medium text-brand-primary">
-                                            📍 {order.delivery?.pickup_location_name || 'Store Pickup'}
+                                            {order.delivery?.pickup_location_name || 'Store Pickup'}
                                         </span>
                                         {order.delivery?.pickup_date && (
                                             <span>

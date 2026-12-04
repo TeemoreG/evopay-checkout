@@ -236,7 +236,7 @@
 
         <!-- Collection Depot Details -->
         <div class="pickup-box">
-            <div class="title">📍 Collection Depot</div>
+            <div class="title">Collection Depot</div>
             <p class="name">{{ $order->delivery['pickup_location_name'] ?? 'Mombasa Cement Limited - Athi River Plant' }}</p>
             <div style="color: #6B7280; font-size: 11px; margin-top: 2px;">
                 {{ $order->delivery['pickup_location_address'] ?? 'Factory Depot, Athi River' }}

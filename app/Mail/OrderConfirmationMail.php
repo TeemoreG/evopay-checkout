@@ -57,7 +57,7 @@
                     <tr>
                         <td>
                             <p style="margin: 0 0 6px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #E05A26;">
-                                📍 Collection Depot & Scheduled Date
+                                Collection Depot & Scheduled Date
                             </p>
                             <p style="margin: 0; font-size: 15px; font-weight: 800; color: #1A1A1A;">
                                 {{ $delivery['pickup_location_name'] ?? 'Mombasa Cement Limited - Athi River Plant' }}

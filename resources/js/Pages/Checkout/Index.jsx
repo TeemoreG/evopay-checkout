@@ -324,7 +324,7 @@ export default function CheckoutIndex({ pickup_locations = [] }) {
 
                         {selectedDepot && (
                             <div className="mt-4 p-3.5 rounded-xl bg-brand-light border border-brand-border flex items-start gap-2.5 text-xs text-gray-600">
-                                <span className="text-brand-primary text-base">📍</span>
+                                <span className="text-brand-primary text-base"></span>
                                 <div>
                                     <p className="font-bold text-brand-dark">{selectedDepot.name}</p>
                                     <p className="text-gray-500 mt-0.5">{selectedDepot.address}</p>

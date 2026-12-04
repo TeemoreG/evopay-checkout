@@ -64,7 +64,7 @@ export default function CheckoutSuccess({ order = null }) {
                             {/* Scheduled Pickup Card */}
                             <div className="rounded-2xl border-2 border-brand-primary/40 bg-brand-primary/5 p-4 sm:p-5 space-y-2">
                                 <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-brand-primary bg-white border border-brand-primary/30 px-2.5 py-0.5 rounded-full shadow-2xs">
-                                    <span>📍 Collection Pass Confirmed</span>
+                                    <span>Collection Pass Confirmed</span>
                                 </span>
                                 <h2 className="text-base font-extrabold text-brand-dark mt-1">
                                     {pickupName}
