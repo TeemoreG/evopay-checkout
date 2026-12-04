@@ -1,77 +1,51 @@
-import { Link, router } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import MainLayout from '../../Layouts/MainLayout';
 import { useCart } from '../../Stores/cart';
-import GoogleAddressInput from '../../Components/GoogleAddressInput';
 import axios from 'axios';
 
 const formatKES = (v) =>
     'KSh ' + Number(v || 0).toLocaleString('en-KE', { minimumFractionDigits: 0 });
 
-function getVehicleImage(type = '') {
-    const t = (type || '').toLowerCase();
-    if (t.includes('motorbike') || t.includes('courier') || t.includes('bike')) return '/images/motorbike.png';
-    if (t.includes('canter')) return '/images/canter.png';
-    if (t.includes('tipper') || t.includes('lorry') || t.includes('trailer') || t.includes('prime') || t.includes('mover')) return '/images/tipper.png';
-    if (t.includes('tuk') || t.includes('van')) return '/images/tuktuk.png';
-    return '/images/pickup.png';
-}
+const defaultPickupLocations = [
+    {
+        id: 'athi_river',
+        name: 'Mombasa Cement Limited - Athi River Plant',
+        subtitle: 'Cement manufacturer · Athi River Plant',
+        address: 'Mombasa Cement Limited - Athi River Plant, Athi River',
+    },
+    {
+        id: 'mombasa_road',
+        name: 'Tuff and Steel - Mombasa Road',
+        subtitle: 'Hardware & Steel · Mombasa Road, next to Imaara Mall',
+        address: 'Tuffsteel Distribution Center, Mombasa Road, Nairobi',
+    },
+];
 
-function VehicleThumbnail({ type = '', className = 'w-14 h-10' }) {
-    return (
-        <div className={`${className} rounded-xl bg-gray-50 border border-gray-200/80 p-1 flex items-center justify-center flex-shrink-0 overflow-hidden`}>
-            <img
-                src={getVehicleImage(type)}
-                alt={type || 'Delivery vehicle'}
-                loading="lazy"
-                decoding="async"
-                className="w-full h-full object-contain"
-            />
-        </div>
-    );
-}
-
-export default function CheckoutIndex({ transporters = [], free_radius_km = 3 }) {
+export default function CheckoutIndex({ pickup_locations = [] }) {
+    const locations = pickup_locations.length > 0 ? pickup_locations : defaultPickupLocations;
     const { items, setQty, removeItem } = useCart();
     const [isProcessing, setIsProcessing] = useState(false);
     const [paymentError, setPaymentError] = useState(null);
-    const [distanceKm, setDistanceKm] = useState(0);
-    const [isCalculatingDistance, setIsCalculatingDistance] = useState(false);
 
-    const [isPickerOpen, setIsPickerOpen] = useState(false);
-    const [selectedTransporter, setSelectedTransporter] = useState(null);
+    // Compute today's date formatted as YYYY-MM-DD for date-picker min attribute
+    const today = new Date().toISOString().split('T')[0];
 
     const [form, setForm] = useState({
         customer: { name: '', phone: '', email: '' },
-        delivery: { formatted: '', lat: null, lng: null, placeId: '', landmark: '', notes: '', transporter_id: null },
-        delivery_method: 'transporter',
+        delivery: {
+            pickup_location: locations[0]?.id || 'athi_river',
+            pickup_date: today,
+            pickup_notes: '',
+        },
+        delivery_method: 'pickup',
     });
 
     const [errors, setErrors] = useState({});
 
     const subtotal = items.reduce((n, i) => n + i.lineTotal, 0);
     const totalWeight = items.reduce((acc, item) => acc + (item.qty * parseFloat(item.weight || 0)), 0);
-
-    const fitsLoad = (t) => {
-        const max = Number(t?.max_weight_kg || 0);
-        return max <= 0 || totalWeight <= max;
-    };
-
-    const freeRadius = Number(free_radius_km || 0);
-    const billableKm = distanceKm > freeRadius ? Math.ceil(distanceKm - freeRadius) : 0;
-    const hasDestination = Boolean(form.delivery.formatted);
-
-    const computeFee = (t) => {
-        if (!t) return 0;
-        const base = Number(t.base_fare || 0);
-        const wFee = totalWeight * Number(t.rate_per_kg || 0);
-        const dFee = billableKm * Number(t.rate_per_km || 0);
-        return Math.round(base + wFee + dFee);
-    };
-
-    const transportFee = form.delivery_method === 'transporter' && selectedTransporter && hasDestination
-        ? computeFee(selectedTransporter)
-        : 0;
+    const total = subtotal; // Store Pickup is 100% Free
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -81,44 +55,6 @@ export default function CheckoutIndex({ transporters = [], free_radius_km = 3 })
             window.history.replaceState({}, '', window.location.pathname);
         }
     }, []);
-
-    useEffect(() => {
-        const eligible = transporters.filter(fitsLoad);
-
-        setSelectedTransporter((current) => {
-            if (eligible.length === 0) {
-                setForm((f) => ({
-                    ...f,
-                    delivery: { ...f.delivery, transporter_id: null },
-                }));
-                return null;
-            }
-
-            const match = current ? eligible.find((t) => t.id === current.id) : null;
-            const next = match || eligible[0];
-
-            setForm((f) =>
-                f.delivery.transporter_id === next.id
-                    ? f
-                    : { ...f, delivery: { ...f.delivery, transporter_id: next.id } }
-            );
-            return next;
-        });
-    }, [transporters, totalWeight]);
-
-    useEffect(() => {
-        const refresh = () => {
-            if (!isProcessing && !isPickerOpen) {
-                router.reload({ only: ['transporters'], preserveScroll: true });
-            }
-        };
-        window.addEventListener('focus', refresh);
-        const timer = setInterval(refresh, 10000);
-        return () => {
-            window.removeEventListener('focus', refresh);
-            clearInterval(timer);
-        };
-    }, [isProcessing, isPickerOpen]);
 
     const showError = (message) => {
         setPaymentError(message);
@@ -145,29 +81,6 @@ export default function CheckoutIndex({ transporters = [], free_radius_km = 3 })
         clearFieldError(`delivery.${key}`);
     };
 
-    const total = subtotal; // Materials paid online; driver paid on delivery
-
-    const handleAddressSelect = async (address) => {
-        setForm((f) => ({ ...f, delivery: { ...f.delivery, ...address } }));
-        clearFieldError('delivery.formatted');
-
-        if (address.lat && address.lng) {
-            setIsCalculatingDistance(true);
-            try {
-                const res = await axios.post('/checkout/distance', {
-                    lat: address.lat,
-                    lng: address.lng,
-                });
-                setDistanceKm(Number(res.data.distance_km || 0));
-            } catch (error) {
-                console.error('Failed to get distance', error);
-                setDistanceKm(0);
-            } finally {
-                setIsCalculatingDistance(false);
-            }
-        }
-    };
-
     const validateForm = () => {
         const errs = {};
 
@@ -186,15 +99,14 @@ export default function CheckoutIndex({ transporters = [], free_radius_km = 3 })
             errs['customer.email'] = 'Please enter a valid email address.';
         }
 
-        if (form.delivery_method === 'transporter') {
-            if (!form.delivery.formatted) {
-                errs['delivery.formatted'] = 'Please search and select your site destination address.';
-            }
-            if (!form.delivery.transporter_id) {
-                errs['delivery.transporter_id'] = 'Please select an available driver who can carry your cargo weight.';
-            } else if (selectedTransporter && !fitsLoad(selectedTransporter)) {
-                errs['delivery.transporter_id'] = `${selectedTransporter.name} max load is ${selectedTransporter.max_weight_kg} kg. Pick a larger vehicle.`;
-            }
+        if (!form.delivery.pickup_location) {
+            errs['delivery.pickup_location'] = 'Please select a collection depot.';
+        }
+
+        if (!form.delivery.pickup_date) {
+            errs['delivery.pickup_date'] = 'Please select a scheduled pickup date.';
+        } else if (form.delivery.pickup_date < today) {
+            errs['delivery.pickup_date'] = 'Collection date cannot be in the past.';
         }
 
         return errs;
@@ -208,15 +120,10 @@ export default function CheckoutIndex({ transporters = [], free_radius_km = 3 })
             return;
         }
 
-        if (isCalculatingDistance && form.delivery_method === 'transporter') {
-            showError('Please wait while we finish calculating your delivery distance.');
-            return;
-        }
-
         const validationErrors = validateForm();
         if (Object.keys(validationErrors).length > 0) {
             setErrors(validationErrors);
-            showError('Please fill in the highlighted details below to continue.');
+            showError('Please check the highlighted details below to continue.');
             return;
         }
 
@@ -228,12 +135,9 @@ export default function CheckoutIndex({ transporters = [], free_radius_km = 3 })
             const response = await axios.post('/checkout/process', {
                 items: items,
                 subtotal: subtotal,
-                delivery_method: form.delivery_method,
+                delivery_method: 'pickup',
                 customer: form.customer,
-                delivery: {
-                    ...form.delivery,
-                    estimated_transport_fee: transportFee,
-                },
+                delivery: form.delivery,
             });
 
             if (response.data.status === 'redirect' && response.data.url) {
@@ -258,29 +162,26 @@ export default function CheckoutIndex({ transporters = [], free_radius_km = 3 })
                     error.response?.data?.error ||
                     'Something went wrong while setting up payment. Please try again.'
                 );
-                if (error.response?.status === 422) {
-                    setSelectedTransporter(null);
-                    setForm((f) => ({ ...f, delivery: { ...f.delivery, transporter_id: null } }));
-                    router.reload({ only: ['transporters'] });
-                }
             }
 
             setIsProcessing(false);
         }
     };
 
+    const selectedDepot = locations.find((l) => l.id === form.delivery.pickup_location);
+
     return (
         <MainLayout minimal homeHref="/shop">
             <div className="hidden md:flex mb-8 items-center gap-2 text-sm text-gray-500">
                 <Link href="/shop" className="hover:text-brand-primary">Shop</Link>
                 <span>›</span>
-                <span className="text-brand-dark font-medium">Fulfillment</span>
+                <span className="text-brand-dark font-medium">Pickup Details</span>
                 <span>›</span>
                 <span>Payment</span>
             </div>
 
             {paymentError && (
-                <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 flex items-start justify-between gap-3 shadow-xs">
+                <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 flex items-start justify-between gap-3 shadow-xs">
                     <div className="flex items-start gap-3">
                         <span className="mt-0.5 text-red-600 font-bold text-sm">✕</span>
                         <div>
@@ -300,6 +201,7 @@ export default function CheckoutIndex({ transporters = [], free_radius_km = 3 })
 
             <form onSubmit={submit} className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 items-start">
                 <div className="lg:col-span-2 space-y-4 md:space-y-6">
+                    {/* Contact Details */}
                     <Section title="Contact details">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <Field
@@ -311,7 +213,7 @@ export default function CheckoutIndex({ transporters = [], free_radius_km = 3 })
                                 error={errors['customer.name']}
                             />
                             <Field
-                                label="Phone number"
+                                label="Phone number (for SMS receipt & collection)"
                                 required
                                 value={form.customer.phone}
                                 onChange={(e) => updateCustomer('phone', e.target.value)}
@@ -320,7 +222,7 @@ export default function CheckoutIndex({ transporters = [], free_radius_km = 3 })
                             />
                             <div className="sm:col-span-2">
                                 <Field
-                                    label="Email (optional)"
+                                    label="Email address (optional, for email receipt)"
                                     type="email"
                                     value={form.customer.email}
                                     onChange={(e) => updateCustomer('email', e.target.value)}
@@ -331,174 +233,113 @@ export default function CheckoutIndex({ transporters = [], free_radius_km = 3 })
                         </div>
                     </Section>
 
-                    {form.delivery_method === 'transporter' && (
-                        <Section title="Delivery destination address">
-                            <div>
-                                <label className="block text-sm font-medium text-brand-dark mb-1.5">
-                                    Search site address <span className="text-red-500">*</span>
-                                </label>
+                    {/* Collection Depot Selector */}
+                    <Section title="Select Collection Depot">
+                        <p className="text-xs text-gray-500 mb-3 -mt-2">
+                            Choose the factory or warehouse location where you will collect your materials.
+                        </p>
 
-                                <GoogleAddressInput onAddressSelect={handleAddressSelect} />
-
-                                {errors['delivery.formatted'] && (
-                                    <p className="mt-1.5 text-xs text-red-600 font-medium">
-                                        {errors['delivery.formatted']}
-                                    </p>
-                                )}
-
-                                {isCalculatingDistance && (
-                                    <p className="text-xs text-brand-primary mt-2 animate-pulse font-medium">
-                                        Calculating delivery distance from warehouse...
-                                    </p>
-                                )}
-
-                                {form.delivery.formatted && !isCalculatingDistance && (
-                                    <div className="mt-3 p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-start gap-2">
-                                        <svg className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                                        </svg>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {locations.map((loc) => {
+                                const isSelected = form.delivery.pickup_location === loc.id;
+                                return (
+                                    <button
+                                        key={loc.id}
+                                        type="button"
+                                        onClick={() => updateDelivery('pickup_location', loc.id)}
+                                        className={`text-left rounded-2xl border p-4 transition-all cursor-pointer relative flex flex-col justify-between ${
+                                            isSelected
+                                                ? 'border-brand-primary bg-brand-primary/5 ring-2 ring-brand-primary/25 shadow-xs'
+                                                : 'border-brand-border bg-white hover:border-brand-primary/60'
+                                        }`}
+                                    >
                                         <div>
-                                            <p className="text-xs font-semibold text-emerald-800">Site Destination Confirmed:</p>
-                                            <p className="text-sm text-emerald-700">{form.delivery.formatted}</p>
-                                            <p className="text-[11px] text-emerald-600 mt-0.5">
-                                                Distance: <strong>{distanceKm} km</strong> · Cargo Weight: <strong>{totalWeight.toLocaleString()} kg</strong>
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-xs font-bold uppercase tracking-wider text-brand-primary">
+                                                    Factory Depot
+                                                </span>
+                                                <span className={`w-4 h-4 rounded-full border flex items-center justify-center text-[9px] font-bold ${
+                                                    isSelected ? 'bg-brand-primary text-white border-brand-primary' : 'border-gray-300 bg-white'
+                                                }`}>
+                                                    {isSelected ? '✓' : ''}
+                                                </span>
+                                            </div>
+                                            <p className="font-extrabold text-sm text-brand-dark mt-2 leading-tight">
+                                                {{ 'athi_river': 'Athi River Plant', 'mombasa_road': 'Mombasa Road Depot' }[loc.id] || loc.name}
+                                            </p>
+                                            <p className="text-xs font-medium text-gray-600 mt-1">
+                                                {loc.name}
+                                            </p>
+                                            <p className="text-[11px] text-gray-400 mt-1">
+                                                {loc.subtitle}
                                             </p>
                                         </div>
-                                    </div>
+
+                                        <div className="mt-3 pt-2.5 border-t border-brand-border/60 flex items-center justify-between text-[11px]">
+                                            <span className="text-emerald-700 font-bold">Store Pickup</span>
+                                            <span className="font-extrabold text-emerald-700">FREE</span>
+                                        </div>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        {errors['delivery.pickup_location'] && (
+                            <p className="text-xs text-red-600 font-medium mt-2">{errors['delivery.pickup_location']}</p>
+                        )}
+                    </Section>
+
+                    {/* Collection Date & Vehicle Notes */}
+                    <Section title="Scheduled Collection Date & Details">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium text-brand-dark mb-1.5">
+                                    Pickup Date <span className="text-red-500">*</span>
+                                </label>
+                                <input
+                                    type="date"
+                                    min={today}
+                                    value={form.delivery.pickup_date}
+                                    onChange={(e) => updateDelivery('pickup_date', e.target.value)}
+                                    className={`w-full rounded-xl px-4 py-3 text-sm bg-brand-input border transition ${
+                                        errors['delivery.pickup_date']
+                                            ? 'border-red-500 bg-red-50/50'
+                                            : 'border-transparent focus:border-brand-primary'
+                                    }`}
+                                    required
+                                />
+                                {errors['delivery.pickup_date'] ? (
+                                    <p className="text-xs text-red-600 font-medium mt-1">{errors['delivery.pickup_date']}</p>
+                                ) : (
+                                    <p className="text-[11px] text-gray-400 mt-1">Operating Hours: Mon–Fri 8am–5:30pm · Sat 8am–1:30pm</p>
                                 )}
                             </div>
 
-                            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <Field
-                                    label="Landmark (optional)"
-                                    value={form.delivery.landmark}
-                                    onChange={(e) => updateDelivery('landmark', e.target.value)}
-                                    placeholder="e.g. Next to Naivas Supermarket"
-                                />
-                                <Field
-                                    label="Delivery notes"
-                                    value={form.delivery.notes}
-                                    onChange={(e) => updateDelivery('notes', e.target.value)}
-                                    placeholder="e.g. Gate 3, call driver on arrival"
-                                />
-                            </div>
-                        </Section>
-                    )}
-
-                    <Section title="Fulfillment method">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-                            <button
-                                type="button"
-                                onClick={() => setForm((f) => ({ ...f, delivery_method: 'transporter' }))}
-                                className={`text-left rounded-xl border p-4 transition cursor-pointer ${
-                                    form.delivery_method === 'transporter'
-                                        ? 'border-brand-primary bg-brand-primary/5 ring-2 ring-brand-primary/25'
-                                        : 'border-brand-border bg-white hover:border-brand-primary'
-                                }`}
-                            >
-                                <div className="flex justify-between items-start mb-1">
-                                    <p className="font-bold text-sm text-brand-dark">Hire Transporter</p>
-                                    <p className="font-bold text-brand-primary text-sm">Pay on Site</p>
-                                </div>
-                                <p className="text-[11px] text-gray-500">Book an independent driver; pay upon delivery</p>
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => setForm((f) => ({ ...f, delivery_method: 'pickup' }))}
-                                className={`text-left rounded-xl border p-4 transition cursor-pointer ${
-                                    form.delivery_method === 'pickup'
-                                        ? 'border-brand-primary bg-brand-primary/5 ring-2 ring-brand-primary/25'
-                                        : 'border-brand-border bg-white hover:border-brand-primary'
-                                }`}
-                            >
-                                <div className="flex justify-between items-start mb-1">
-                                    <p className="font-bold text-sm text-brand-dark">Store Pickup</p>
-                                    <p className="font-bold text-brand-primary text-sm">FREE</p>
-                                </div>
-                                <p className="text-[11px] text-gray-500">Collect directly from our warehouse</p>
-                            </button>
+                            <Field
+                                label="Vehicle / Driver Plate Notes (optional)"
+                                value={form.delivery.pickup_notes}
+                                onChange={(e) => updateDelivery('pickup_notes', e.target.value)}
+                                placeholder="e.g. Lorry KBZ 123A, Driver: Peter"
+                            />
                         </div>
 
-                        {form.delivery_method === 'transporter' && (
-                            <div className="p-4 rounded-2xl bg-brand-light border border-brand-border space-y-3">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <div>
-                                        <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
-                                            Assigned Transporter · {totalWeight.toLocaleString()} kg load
-                                        </p>
-                                        <p className="text-xs text-gray-400 mt-0.5">
-                                            Driver phone details will be unlocked on your receipt after payment.
-                                        </p>
-                                    </div>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => setIsPickerOpen(true)}
-                                        className="bg-brand-dark text-white px-3.5 py-2 rounded-xl text-xs font-bold hover:bg-black transition cursor-pointer flex items-center gap-1.5"
-                                    >
-                                        <span>Browse Transporters ({transporters.length} online)</span>
-                                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                                        </svg>
-                                    </button>
+                        {selectedDepot && (
+                            <div className="mt-4 p-3.5 rounded-xl bg-brand-light border border-brand-border flex items-start gap-2.5 text-xs text-gray-600">
+                                <span className="text-brand-primary text-base">📍</span>
+                                <div>
+                                    <p className="font-bold text-brand-dark">{selectedDepot.name}</p>
+                                    <p className="text-gray-500 mt-0.5">{selectedDepot.address}</p>
+                                    <p className="text-[11px] text-emerald-700 font-semibold mt-1">
+                                        An SMS pickup pass will be sent to your phone after payment.
+                                    </p>
                                 </div>
-
-                                {selectedTransporter ? (
-                                    <div className="p-3 rounded-2xl bg-white border border-brand-border flex items-center justify-between gap-3">
-                                        <div className="flex items-center gap-3 min-w-0">
-                                            <VehicleThumbnail
-                                                type={selectedTransporter.vehicle_type}
-                                                className="w-14 h-10"
-                                            />
-                                            <div className="min-w-0">
-                                                <p className="font-bold text-sm text-brand-dark truncate">
-                                                    {selectedTransporter.name}
-                                                </p>
-                                                <p className="text-xs text-gray-500 truncate">
-                                                    {selectedTransporter.vehicle_type}
-                                                    {selectedTransporter.plate_number ? ` · ${selectedTransporter.plate_number}` : ''}
-                                                </p>
-                                                <p className="text-[11px] text-gray-400 truncate">
-                                                    {selectedTransporter.area ? `Base: ${selectedTransporter.area}` : ''}
-                                                    {Number(selectedTransporter.max_weight_kg) > 0
-                                                        ? ` · Max ${Number(selectedTransporter.max_weight_kg).toLocaleString()} kg`
-                                                        : ''}
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        <div className="text-right flex-shrink-0">
-                                            <p className="text-[11px] font-semibold text-gray-400">Delivery Fee</p>
-                                            {hasDestination ? (
-                                                <p className="text-sm font-extrabold text-brand-primary">
-                                                    {formatKES(transportFee)}
-                                                </p>
-                                            ) : (
-                                                <p className="text-xs font-semibold text-gray-500">
-                                                    Enter address
-                                                </p>
-                                            )}
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <div className="p-4 rounded-xl bg-white border border-dashed border-gray-300 text-center text-xs text-gray-500">
-                                        {transporters.length === 0
-                                            ? 'No transporters are currently online.'
-                                            : `No available driver can carry ${totalWeight.toLocaleString()} kg. Click Browse Transporters or reduce load.`}
-                                    </div>
-                                )}
-
-                                {errors['delivery.transporter_id'] && (
-                                    <p className="text-xs text-red-600 font-medium">{errors['delivery.transporter_id']}</p>
-                                )}
                             </div>
                         )}
                     </Section>
                 </div>
 
+                {/* Cart Summary */}
                 <aside className="lg:col-span-1 lg:sticky lg:top-28 mt-6 lg:mt-0">
-                    <div className="bg-white rounded-2xl border border-brand-border p-5 md:p-6 shadow-sm">
+                    <div className="bg-white rounded-3xl border border-brand-border p-5 md:p-6 shadow-xs">
                         <h2 className="text-lg font-bold text-brand-dark mb-4">Your Cart</h2>
 
                         {items.length === 0 ? (
@@ -512,7 +353,7 @@ export default function CheckoutIndex({ transporters = [], free_radius_km = 3 })
                             <div className="space-y-4 mb-6 max-h-[300px] md:max-h-[400px] overflow-y-auto pr-1">
                                 {items.map((item) => (
                                     <div key={item.key} className="flex gap-3">
-                                        <div className="w-14 h-14 rounded-lg bg-gray-100 flex items-center justify-center overflow-hidden flex-shrink-0 border border-brand-border">
+                                        <div className="w-14 h-14 rounded-xl bg-gray-100 flex items-center justify-center overflow-hidden flex-shrink-0 border border-brand-border">
                                             {item.image_url ? (
                                                 <img src={item.image_url} alt={item.productName} className="w-full h-full object-cover" />
                                             ) : (
@@ -526,7 +367,7 @@ export default function CheckoutIndex({ transporters = [], free_radius_km = 3 })
                                                 <button
                                                     type="button"
                                                     onClick={() => setQty(item.key, Math.max(1, item.qty - 1))}
-                                                    className="w-6 h-6 rounded border border-brand-border text-xs hover:border-brand-primary flex items-center justify-center bg-white cursor-pointer"
+                                                    className="w-6 h-6 rounded-lg border border-brand-border text-xs hover:border-brand-primary flex items-center justify-center bg-white cursor-pointer"
                                                 >
                                                     −
                                                 </button>
@@ -534,7 +375,7 @@ export default function CheckoutIndex({ transporters = [], free_radius_km = 3 })
                                                 <button
                                                     type="button"
                                                     onClick={() => setQty(item.key, item.qty + 1)}
-                                                    className="w-6 h-6 rounded border border-brand-border text-xs hover:border-brand-primary flex items-center justify-center bg-white cursor-pointer"
+                                                    className="w-6 h-6 rounded-lg border border-brand-border text-xs hover:border-brand-primary flex items-center justify-center bg-white cursor-pointer"
                                                 >
                                                     +
                                                 </button>
@@ -565,27 +406,17 @@ export default function CheckoutIndex({ transporters = [], free_radius_km = 3 })
                             </div>
 
                             <div className="flex justify-between items-start">
-                                <span className="text-gray-500">Transport Fee</span>
+                                <span className="text-gray-500">Fulfillment</span>
                                 <div className="text-right">
-                                    {form.delivery_method === 'pickup' ? (
-                                        <span className="font-medium text-brand-primary">Free (Pickup)</span>
-                                    ) : !hasDestination ? (
-                                        <span className="text-xs text-gray-400">Select address</span>
-                                    ) : (
-                                        <>
-                                            <span className="font-medium text-brand-primary">
-                                                {selectedTransporter ? formatKES(transportFee) : 'Pick Driver'}
-                                            </span>
-                                            <div className="text-[10px] text-gray-400 mt-0.5">
-                                                Pay driver upon arrival
-                                            </div>
-                                        </>
-                                    )}
+                                    <span className="font-extrabold text-emerald-700">Store Pickup (FREE)</span>
+                                    <p className="text-[11px] text-gray-400 mt-0.5">
+                                        {{ 'athi_river': 'Athi River Plant', 'mombasa_road': 'Mombasa Road Depot' }[form.delivery.pickup_location] || 'Depot'}
+                                    </p>
                                 </div>
                             </div>
 
                             <div className="flex justify-between pt-3 border-t border-brand-border mt-3 text-base">
-                                <span className="font-bold text-brand-dark">Pay Online Now</span>
+                                <span className="font-bold text-brand-dark">Total Payable</span>
                                 <span className="font-extrabold text-brand-primary text-xl">
                                     {formatKES(total)}
                                 </span>
@@ -594,14 +425,10 @@ export default function CheckoutIndex({ transporters = [], free_radius_km = 3 })
 
                         <button
                             type="submit"
-                            disabled={items.length === 0 || isProcessing || (form.delivery_method === 'transporter' && isCalculatingDistance)}
-                            className="mt-6 w-full bg-brand-dark text-white py-4 rounded-xl font-bold text-sm hover:bg-black disabled:opacity-40 transition cursor-pointer"
+                            disabled={items.length === 0 || isProcessing}
+                            className="mt-6 w-full bg-brand-dark text-white py-4 rounded-2xl font-bold text-sm hover:bg-black disabled:opacity-40 transition cursor-pointer shadow-sm hover:shadow-md"
                         >
-                            {isProcessing
-                                ? 'Proceeding to Payment...'
-                                : isCalculatingDistance
-                                    ? 'Calculating Distance...'
-                                    : `Pay Materials · ${formatKES(total)}`}
+                            {isProcessing ? 'Proceeding to Payment...' : `Pay · ${formatKES(total)}`}
                         </button>
 
                         <Link href="/shop" className="mt-4 block text-center text-sm text-gray-500 hover:text-brand-primary font-medium">
@@ -610,125 +437,13 @@ export default function CheckoutIndex({ transporters = [], free_radius_km = 3 })
                     </div>
                 </aside>
             </form>
-
-            {/* Modal: Browse Transporters */}
-            {isPickerOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-                    <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full max-h-[85vh] overflow-y-auto shadow-2xl relative">
-                        <div className="flex justify-between items-center pb-4 border-b border-brand-border mb-4">
-                            <div>
-                                <h3 className="text-lg font-bold text-brand-dark">Select Transporter</h3>
-                                <p className="text-xs text-gray-500">
-                                    Cargo: {totalWeight.toLocaleString()} kg{hasDestination ? ` · Distance: ${distanceKm} km` : ''}
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setIsPickerOpen(false)}
-                                className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-gray-200 cursor-pointer"
-                            >
-                                ✕
-                            </button>
-                        </div>
-
-                        {transporters.length === 0 ? (
-                            <div className="py-8 text-center text-xs text-gray-500">
-                                No transporters are currently online. Please choose Store Pickup or check back shortly.
-                            </div>
-                        ) : (
-                            <div className="space-y-2.5">
-                                {transporters.map((t) => {
-                                    const eligible = fitsLoad(t);
-                                    const isSelected = selectedTransporter?.id === t.id;
-                                    const fee = computeFee(t);
-                                    const maxCap = Number(t.max_weight_kg || 0);
-
-                                    return (
-                                        <div
-                                            key={t.id}
-                                            onClick={() => {
-                                                if (!eligible) return;
-                                                setSelectedTransporter(t);
-                                                setForm((f) => ({
-                                                    ...f,
-                                                    delivery: { ...f.delivery, transporter_id: t.id },
-                                                }));
-                                                clearFieldError('delivery.transporter_id');
-                                                setIsPickerOpen(false);
-                                            }}
-                                            className={`p-3 rounded-2xl border transition flex items-center justify-between gap-3 ${
-                                                !eligible
-                                                    ? 'border-gray-200 bg-gray-50 opacity-55 cursor-not-allowed'
-                                                    : isSelected
-                                                        ? 'border-brand-primary bg-brand-primary/5 ring-2 ring-brand-primary/20 cursor-pointer'
-                                                        : 'border-brand-border bg-white hover:border-gray-300 cursor-pointer'
-                                            }`}
-                                        >
-                                            <div className="flex items-center gap-3 min-w-0">
-                                                <VehicleThumbnail
-                                                    type={t.vehicle_type}
-                                                    className="w-14 h-10"
-                                                />
-                                                <div className="min-w-0">
-                                                    <p className="font-bold text-sm text-brand-dark truncate">
-                                                        {t.name}
-                                                    </p>
-                                                    <p className="text-xs text-gray-500 truncate">
-                                                        {t.vehicle_type}
-                                                        {t.plate_number ? ` · ${t.plate_number}` : ''}
-                                                    </p>
-                                                    <p className="text-[11px] text-gray-400 truncate">
-                                                        {t.area ? `Base: ${t.area}` : ''}
-                                                        {maxCap > 0 ? ` · Max ${maxCap.toLocaleString()} kg` : ''}
-                                                    </p>
-                                                    {!eligible && (
-                                                        <p className="text-[10px] font-bold text-red-600 mt-0.5">
-                                                            Load exceeds {maxCap.toLocaleString()} kg limit
-                                                        </p>
-                                                    )}
-                                                </div>
-                                            </div>
-
-                                            <div className="text-right flex-shrink-0">
-                                                {!eligible ? (
-                                                    <span className="text-[11px] font-bold text-red-600">Too Heavy</span>
-                                                ) : hasDestination ? (
-                                                    <>
-                                                        <p className="text-[11px] font-bold text-brand-primary">Delivery Fee</p>
-                                                        <p className="text-sm font-extrabold text-brand-dark">{formatKES(fee)}</p>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <p className="text-[11px] font-semibold text-gray-400">Base + Weight</p>
-                                                        <p className="text-xs font-bold text-gray-700">{formatKES(fee)} + km</p>
-                                                    </>
-                                                )}
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        )}
-
-                        <div className="mt-5 pt-4 border-t border-brand-border">
-                            <button
-                                type="button"
-                                onClick={() => setIsPickerOpen(false)}
-                                className="w-full bg-brand-dark text-white py-3 rounded-xl font-bold text-xs cursor-pointer"
-                            >
-                                Close
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
         </MainLayout>
     );
 }
 
 function Section({ title, children }) {
     return (
-        <section className="bg-white rounded-2xl border border-brand-border p-5 md:p-6 shadow-sm">
+        <section className="bg-white rounded-3xl border border-brand-border p-5 md:p-6 shadow-xs">
             <h2 className="text-lg font-bold text-brand-dark mb-4">{title}</h2>
             {children}
         </section>
@@ -747,7 +462,7 @@ function Field({ label, value, onChange, placeholder, error, type = 'text', requ
                 onChange={onChange}
                 placeholder={placeholder}
                 disabled={disabled}
-                className={`w-full rounded-lg px-4 py-3.5 text-sm placeholder-gray-400 transition ${
+                className={`w-full rounded-xl px-4 py-3 text-sm placeholder-gray-400 transition ${
                     error
                         ? 'border-2 border-red-500 bg-red-50/50 text-red-900 focus:border-red-600 focus:ring-2 focus:ring-red-200'
                         : 'bg-brand-input border border-transparent focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/25'

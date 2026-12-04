@@ -7,8 +7,9 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\GatewayController;
 use App\Http\Controllers\HostedCheckoutController;
 use App\Http\Controllers\MerchantPortalController;
-use App\Http\Controllers\TransporterController;
-use App\Http\Controllers\TransporterPortalController;
+// Disabled: transporters & delivery temporarily commented out
+// use App\Http\Controllers\TransporterController;
+// use App\Http\Controllers\TransporterPortalController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -79,17 +80,6 @@ Route::prefix('merchant')->middleware(['auth', 'role:merchant'])->name('merchant
 });
 
 // ============================================================================
-// Transporter Portal (Protected)
-// ============================================================================
-Route::prefix('transporter')->middleware(['auth', 'role:transporter'])->name('transporter.')->group(function () {
-    Route::get('/', [TransporterPortalController::class, 'dashboard'])->name('dashboard');
-    Route::post('/availability', [TransporterPortalController::class, 'toggleAvailability'])->name('availability');
-    Route::post('/rates', [TransporterPortalController::class, 'updateRates'])->name('rates');
-    Route::post('/profile', [TransporterPortalController::class, 'updateProfile'])->name('profile');
-    Route::post('/orders/{order}/delivered', [TransporterPortalController::class, 'markOrderDelivered'])->name('orders.delivered');
-});
-
-// ============================================================================
 // Platform Admin (Protected)
 // ============================================================================
 Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->group(function () {
@@ -109,14 +99,15 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::put('/products/{product}', [AdminController::class, 'updateProduct'])->name('products.update');
     Route::delete('/products/{product}', [AdminController::class, 'destroyProduct'])->name('products.destroy');
 
-    Route::get('/transporters', [AdminController::class, 'transporters'])->name('transporters');
-    Route::post('/transporters', [AdminController::class, 'storeTransporter'])->name('transporters.store');
-    Route::put('/transporters/{transporter}', [AdminController::class, 'updateTransporter'])->name('transporters.update');
-    Route::get('/transporters/{transporter}/id-document', [AdminController::class, 'viewTransporterIdDocument'])->name('transporters.id-document');
-    Route::post('/transporters/{transporter}/login', [AdminController::class, 'createTransporterLogin'])->name('transporters.login');
-    Route::post('/transporters/{transporter}/approve', [AdminController::class, 'approveTransporter'])->name('transporters.approve');
-    Route::post('/transporters/{transporter}/toggle', [AdminController::class, 'toggleTransporterStatus'])->name('transporters.toggle');
-    Route::delete('/transporters/{transporter}', [AdminController::class, 'destroyTransporter'])->name('transporters.destroy');
+    // Disabled: transporters & delivery temporarily commented out
+    // Route::get('/transporters', [AdminController::class, 'transporters'])->name('transporters');
+    // Route::post('/transporters', [AdminController::class, 'storeTransporter'])->name('transporters.store');
+    // Route::put('/transporters/{transporter}', [AdminController::class, 'updateTransporter'])->name('transporters.update');
+    // Route::get('/transporters/{transporter}/id-document', [AdminController::class, 'viewTransporterIdDocument'])->name('transporters.id-document');
+    // Route::post('/transporters/{transporter}/login', [AdminController::class, 'createTransporterLogin'])->name('transporters.login');
+    // Route::post('/transporters/{transporter}/approve', [AdminController::class, 'approveTransporter'])->name('transporters.approve');
+    // Route::post('/transporters/{transporter}/toggle', [AdminController::class, 'toggleTransporterStatus'])->name('transporters.toggle');
+    // Route::delete('/transporters/{transporter}', [AdminController::class, 'destroyTransporter'])->name('transporters.destroy');
 });
 
 // ============================================================================
@@ -126,15 +117,17 @@ Route::get('/shop', [CatalogController::class, 'index'])->name('catalog.index');
 Route::get('/products/{slug}', [CatalogController::class, 'show'])->name('product.show');
 Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
 Route::post('/checkout/process', [CheckoutController::class, 'process'])->middleware('throttle:public-api')->name('checkout.process');
-Route::post('/checkout/distance', [CheckoutController::class, 'getDistance'])->middleware('throttle:public-api')->name('checkout.distance');
+// Disabled: delivery distance & transporter registration temporarily commented out
+// Route::post('/checkout/distance', [CheckoutController::class, 'getDistance'])->middleware('throttle:public-api')->name('checkout.distance');
 Route::get('/checkout/return', [CheckoutController::class, 'gatewayReturn'])->name('checkout.return');
 Route::get('/checkout/cancel', [CheckoutController::class, 'gatewayCancel'])->name('checkout.cancel');
 Route::get('/checkout/success', [CheckoutController::class, 'success'])->name('checkout.success');
 Route::post('/api/shop/webhook', [CheckoutController::class, 'shopWebhook'])->name('shop.evopay.webhook');
-Route::get('/shop/transporters/register', [TransporterController::class, 'create'])->name('transporters.register');
-Route::post('/shop/transporters/register', [TransporterController::class, 'store'])->middleware('throttle:public-api')->name('transporters.register.store');
 
-// Serve PWA assets directly bypassing the Laravel framework logic
+// Public Official Receipt Page (linked from SMS & Email notifications)
+Route::get('/receipts/{order:order_number}', [CheckoutController::class, 'showReceipt'])->name('shop.receipt.show');
+
+// Serve PWA assets directly bypassing framework logic
 Route::get('/manifest.json', function () {
     return response(file_get_contents(public_path('manifest.json')), 200, [
         'Content-Type' => 'application/manifest+json',

@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Transporter;
+// Disabled: transporters temporarily commented out
+// use App\Models\Transporter;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,9 +17,10 @@ class AuthController extends Controller
             return redirect()->intended(route('admin.index'));
         }
 
-        if ($user->isTransporter()) {
-            return redirect()->intended(route('transporter.dashboard'));
-        }
+        // Disabled: transporter portal temporarily commented out
+        // if ($user->isTransporter()) {
+        //     return redirect()->intended(route('transporter.dashboard'));
+        // }
 
         return redirect()->intended(route('merchant.dashboard'));
     }
@@ -26,7 +28,13 @@ class AuthController extends Controller
     public function showLogin()
     {
         if (Auth::check()) {
-            return $this->redirectForUser(Auth::user());
+            if (Auth::user()->isTransporter()) {
+                Auth::logout();
+                request()->session()->invalidate();
+                request()->session()->regenerateToken();
+            } else {
+                return $this->redirectForUser(Auth::user());
+            }
         }
 
         return Inertia::render('Auth/Login');
@@ -48,25 +56,27 @@ class AuthController extends Controller
         // 1. Try finding user directly by email
         if (filter_var($input, FILTER_VALIDATE_EMAIL)) {
             $resolvedEmail = $input;
-        } else {
-            // 2. Try matching phone number on transporters
-            $cleanedPhone = preg_replace('/[\s\-]+/', '', $input);
-            $digitsOnly = preg_replace('/\D/', '', $cleanedPhone);
-
-            $transporter = Transporter::with('user')
-                ->where('phone', $cleanedPhone)
-                ->orWhere('phone', $digitsOnly)
-                ->orWhere('phone', 'like', '%' . substr($digitsOnly, -9))
-                ->first();
-
-            if ($transporter && $transporter->user) {
-                $resolvedEmail = $transporter->user->email;
-            } elseif ($transporter && !$transporter->user) {
-                return back()->withErrors([
-                    'email' => 'Your driver registration is still pending review. Please contact admin for approval.',
-                ])->onlyInput('email');
-            }
         }
+        // Disabled: transporter phone-number login temporarily commented out
+        // else {
+        //     // 2. Try matching phone number on transporters
+        //     $cleanedPhone = preg_replace('/[\s\-]+/', '', $input);
+        //     $digitsOnly = preg_replace('/\D/', '', $cleanedPhone);
+        //
+        //     $transporter = Transporter::with('user')
+        //         ->where('phone', $cleanedPhone)
+        //         ->orWhere('phone', $digitsOnly)
+        //         ->orWhere('phone', 'like', '%' . substr($digitsOnly, -9))
+        //         ->first();
+        //
+        //     if ($transporter && $transporter->user) {
+        //         $resolvedEmail = $transporter->user->email;
+        //     } elseif ($transporter && !$transporter->user) {
+        //         return back()->withErrors([
+        //             'email' => 'Your driver registration is still pending review. Please contact admin for approval.',
+        //         ])->onlyInput('email');
+        //     }
+        // }
 
         if (!$resolvedEmail) {
             return back()->withErrors([
@@ -93,13 +103,14 @@ class AuthController extends Controller
             ])->onlyInput('email');
         }
 
-        if ($user->isTransporter() && (!$user->transporter || $user->transporter->status !== 'approved')) {
+        // Disabled: block transporter portal logins while transporter feature is disabled
+        if ($user->isTransporter()) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
             return back()->withErrors([
-                'email' => 'Your driver account is pending admin approval. Please contact the safety desk.',
+                'email' => 'Transporter portal access is currently disabled.',
             ])->onlyInput('email');
         }
 

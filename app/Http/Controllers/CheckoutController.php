@@ -3,16 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\DispatchMerchantWebhook;
+use App\Mail\OrderConfirmationMail;
 use App\Models\CheckoutSession;
+use App\Models\Merchant;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductUnit;
-use App\Models\Setting;
-use App\Models\Transporter;
 use App\Services\PricingService;
+use App\Services\TiaraSmsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 
@@ -20,30 +23,29 @@ class CheckoutController extends Controller
 {
     public function index()
     {
+        $pickupLocations = config('services.evopay_shop.pickup_locations', [
+            'athi_river' => [
+                'id' => 'athi_river',
+                'name' => 'Mombasa Cement Limited - Athi River Plant',
+                'subtitle' => 'Cement manufacturer · Athi River Plant',
+                'address' => 'Mombasa Cement Limited - Athi River Plant, Athi River',
+            ],
+            'mombasa_road' => [
+                'id' => 'mombasa_road',
+                'name' => 'Tuff and Steel - Mombasa Road',
+                'subtitle' => 'Hardware & Steel · Mombasa Road, next to Imaara Mall',
+                'address' => 'Tuffsteel Distribution Center, Mombasa Road, Nairobi',
+            ],
+        ]);
+
         return Inertia::render('Checkout/Index', [
-            'price_per_kg' => (float) Setting::get('price_per_kg', 20),
-            'price_per_km' => (float) Setting::get('price_per_km', 50),
-            'free_radius_km' => (float) Setting::get('free_radius_km', 3),
-            'transporters' => Transporter::available()
-                ->latest()
-                ->get([
-                    'id',
-                    'name',
-                    'phone',
-                    'vehicle_type',
-                    'area',
-                    'plate_number',
-                    'base_fare',
-                    'rate_per_kg',
-                    'rate_per_km',
-                    'max_weight_kg',
-                ]),
+            'pickup_locations' => array_values($pickupLocations),
         ]);
     }
 
     /**
-     * Shop Checkout: Verifies item pricing/weights from DB, checks transporter availability & capacity,
-     * creates local pending Order (without locking the rider until paid), and requests an Evopay session.
+     * Shop Checkout: Verifies item pricing/weights from DB, saves the order with selected
+     * pickup location & scheduled collection date, and initiates the Evopay session.
      */
     public function process(Request $request, PricingService $pricing)
     {
@@ -52,24 +54,23 @@ class CheckoutController extends Controller
             'items.*.productId' => 'required|integer|exists:products,id',
             'items.*.unitId' => 'required',
             'items.*.qty' => 'required|integer|min:1',
-            'subtotal' => 'nullable|numeric',
-            'delivery_method' => 'required|in:pickup,transporter',
             'customer' => 'required|array',
             'customer.name' => 'required|string|max:255',
             'customer.phone' => 'required|string|max:20',
             'customer.email' => 'nullable|email|max:255',
-            'delivery' => 'nullable|array',
-            'delivery.lat' => 'nullable|numeric',
-            'delivery.lng' => 'nullable|numeric',
-            'delivery.formatted' => 'nullable|string|max:500',
-            'delivery.transporter_id' => 'nullable|integer',
+            'delivery' => 'required|array',
+            'delivery.pickup_location' => 'required|string|in:athi_river,mombasa_road',
+            'delivery.pickup_date' => 'required|date|after_or_equal:today',
+            'delivery.pickup_notes' => 'nullable|string|max:500',
         ], [
             'items.required' => 'Your cart is empty. Please add items before checking out.',
             'items.min' => 'Your cart is empty. Please add items before checking out.',
             'customer.name.required' => 'Please enter your full name.',
             'customer.phone.required' => 'Please enter your phone number.',
             'customer.email.email' => 'Please enter a valid email address.',
-            'delivery_method.required' => 'Please select a delivery method.',
+            'delivery.pickup_location.required' => 'Please choose a collection depot.',
+            'delivery.pickup_date.required' => 'Please choose your scheduled collection date.',
+            'delivery.pickup_date.after_or_equal' => 'Collection date must be today or a future date.',
         ]);
 
         $secretKey = config('services.evopay_shop.secret_key');
@@ -77,20 +78,6 @@ class CheckoutController extends Controller
             return response()->json([
                 'error' => 'Shop payment gateway is not configured (missing EVOPAY_SHOP_SECRET_KEY in .env).',
             ], 500);
-        }
-
-        if ($data['delivery_method'] === 'transporter') {
-            if (empty($data['delivery']['formatted'])) {
-                return response()->json([
-                    'error' => 'Please search and select a valid delivery address.',
-                ], 422);
-            }
-
-            if (empty($data['delivery']['transporter_id'])) {
-                return response()->json([
-                    'error' => 'Please select an available transporter for your delivery.',
-                ], 422);
-            }
         }
 
         // Recalculate subtotal and total weight strictly from DB
@@ -159,50 +146,21 @@ class CheckoutController extends Controller
             ];
         }
 
-        $distanceKm = 0.0;
-        $transportFee = 0.0;
-        $chosenTransporter = null;
+        // Resolve selected pickup location info from config
+        $locations = config('services.evopay_shop.pickup_locations', []);
+        $locKey = $data['delivery']['pickup_location'];
+        $locInfo = $locations[$locKey] ?? [];
 
-        // If customer chooses transporter, verify availability & weight capacity (locked only after payment succeeds)
-        if ($data['delivery_method'] === 'transporter') {
-            if (!empty($data['delivery']['lat']) && !empty($data['delivery']['lng'])) {
-                $hqLat = (float) Setting::get('hq_lat', -1.2674);
-                $hqLng = (float) Setting::get('hq_lng', 36.7704);
+        $pickupName = $locInfo['name'] ?? ($locKey === 'athi_river'
+            ? 'Mombasa Cement Limited - Athi River Plant'
+            : 'Tuff and Steel - Mombasa Road');
+        $pickupAddress = $locInfo['address'] ?? ($locKey === 'athi_river'
+            ? 'Mombasa Cement Limited - Athi River Plant, Athi River'
+            : 'Tuffsteel Distribution Center, Mombasa Road, Nairobi');
 
-                $distanceKm = $this->calculateDistance(
-                    $hqLat,
-                    $hqLng,
-                    (float) $data['delivery']['lat'],
-                    (float) $data['delivery']['lng']
-                );
-            }
-
-            $transporterId = (int) $data['delivery']['transporter_id'];
-            $chosenTransporter = Transporter::where('id', $transporterId)
-                ->where('status', 'approved')
-                ->where('is_available', true)
-                ->first();
-
-            if (!$chosenTransporter) {
-                return response()->json([
-                    'error' => 'The selected transporter is currently unavailable. Please pick another driver.',
-                ], 422);
-            }
-
-            $maxCapacity = (float) ($chosenTransporter->max_weight_kg ?? 0);
-            if ($maxCapacity > 0 && $totalWeight > $maxCapacity) {
-                return response()->json([
-                    'error' => "{$chosenTransporter->name} ({$chosenTransporter->vehicle_type}) carries up to " . number_format($maxCapacity) . " kg, but your order weighs " . number_format($totalWeight) . " kg. Please select a larger vehicle.",
-                ], 422);
-            }
-
-            $transportFee = $this->computeTransportFee($chosenTransporter, $totalWeight, $distanceKm);
-        }
-
-        // Customer pays for materials online; transport fee is paid to the driver on site
         $total = round($verifiedSubtotal, 2);
 
-        // 1. Create Shop Order locally
+        // 1. Create Shop Order locally (Pickup only)
         $order = Order::create([
             'order_number' => 'ORD-' . strtoupper(Str::random(8)),
             'total_amount' => $total,
@@ -210,18 +168,16 @@ class CheckoutController extends Controller
             'payment_method' => 'evopay_gateway',
             'items' => $verifiedItems,
             'customer' => $data['customer'],
-            'delivery' => array_merge($data['delivery'] ?? [], [
-                'method' => $data['delivery_method'],
-                'fee' => 0.00, // Transport fee paid on arrival
-                'distance_km' => round($distanceKm, 2),
+            'delivery' => [
+                'method' => 'pickup',
+                'fee' => 0.00,
+                'pickup_location' => $locKey,
+                'pickup_location_name' => $pickupName,
+                'pickup_location_address' => $pickupAddress,
+                'pickup_date' => $data['delivery']['pickup_date'],
+                'pickup_notes' => $data['delivery']['pickup_notes'] ?? null,
                 'total_weight_kg' => round($totalWeight, 2),
-                'estimated_transport_fee' => $transportFee,
-                'transporter_id' => $chosenTransporter?->id,
-                'transporter_name' => $chosenTransporter?->name,
-                'transporter_phone' => $chosenTransporter?->phone,
-                'transporter_vehicle' => $chosenTransporter?->vehicle_type,
-                'transporter_plate' => $chosenTransporter?->plate_number,
-            ]),
+            ],
         ]);
 
         // 2. Call Evopay Payment Provider API (/api/v1/checkout/sessions)
@@ -245,8 +201,9 @@ class CheckoutController extends Controller
                     'webhook_url' => route('shop.evopay.webhook'),
                     'metadata' => [
                         'source' => 'nyumba_cement_shop',
-                        'delivery_method' => $data['delivery_method'],
-                        'transporter_id' => $chosenTransporter?->id,
+                        'fulfillment' => 'pickup',
+                        'pickup_location' => $pickupName,
+                        'pickup_date' => $data['delivery']['pickup_date'],
                     ],
                 ]);
 
@@ -254,7 +211,7 @@ class CheckoutController extends Controller
                 $errMsg = $response->json('message') ?? 'Could not connect to Evopay Payment Gateway.';
                 $order->update([
                     'status' => 'failed',
-                    'failure_reason' => $errMsg,
+                    'failure_reason' => substr((string) $errMsg, 0, 250),
                 ]);
 
                 return response()->json(['error' => $errMsg], 502);
@@ -271,10 +228,10 @@ class CheckoutController extends Controller
                 'order_number' => $order->order_number,
             ]);
         } catch (\Throwable $e) {
-            \Log::error("Shop -> Evopay API Error: " . $e->getMessage());
+            Log::error("Shop -> Evopay API Error: " . $e->getMessage());
             $order->update([
                 'status' => 'failed',
-                'failure_reason' => 'Gateway connection error. Please try again.',
+                'failure_reason' => substr($e->getMessage(), 0, 250),
             ]);
 
             return response()->json([
@@ -322,9 +279,9 @@ class CheckoutController extends Controller
             }
 
             $reason = $data['failure_reason'] ?? 'Payment has not been confirmed yet.';
-            return redirect()->route('checkout.index', ['error' => $reason]);
+            return redirect()->route('checkout.index', ['error' => substr((string) $reason, 0, 250)]);
         } catch (\Throwable $e) {
-            \Log::error("Shop return verification error: " . $e->getMessage());
+            Log::error("Shop return verification error: " . $e->getMessage());
             return redirect()->route('checkout.index', ['error' => 'Could not verify payment status.']);
         }
     }
@@ -358,7 +315,7 @@ class CheckoutController extends Controller
         $expected = $webhookSecret ? 'sha256=' . hash_hmac('sha256', $request->getContent(), $webhookSecret) : '';
 
         if (empty($webhookSecret) || !hash_equals($expected, $signature)) {
-            \Log::warning('Shop Webhook: Missing secret or invalid signature received.');
+            Log::warning('Shop Webhook: Missing secret or invalid signature received.');
             return response()->json(['message' => 'Invalid signature'], 401);
         }
 
@@ -374,11 +331,11 @@ class CheckoutController extends Controller
         if ($order && $order->status !== 'paid') {
             if ($event === 'payment.succeeded' && ($data['status'] ?? null) === 'paid') {
                 $this->finalizePaidOrder($order, $data);
-                \Log::info("Shop Order {$order->order_number} marked PAID via Evopay webhook.");
+                Log::info("Shop Order {$order->order_number} marked PAID via Evopay webhook.");
             } elseif ($event === 'payment.failed') {
                 $order->update([
                     'status' => 'failed',
-                    'failure_reason' => $data['failure_reason'] ?? 'Payment failed.',
+                    'failure_reason' => substr((string) ($data['failure_reason'] ?? 'Payment failed.'), 0, 250),
                 ]);
             }
         }
@@ -387,71 +344,16 @@ class CheckoutController extends Controller
     }
 
     /**
-     * Atomically mark an order paid, claim the selected rider (first-to-pay wins),
-     * or auto-reassign to another available relevant rider capable of carrying totalWeight.
+     * Atomically mark an order as paid and trigger SMS + Email notifications once.
      */
     private function finalizePaidOrder(Order $order, array $data): void
     {
-        DB::transaction(function () use ($order, $data) {
+        $shouldNotify = false;
+
+        DB::transaction(function () use ($order, $data, &$shouldNotify) {
             $lockedOrder = Order::where('id', $order->id)->lockForUpdate()->first();
             if (!$lockedOrder || $lockedOrder->status === 'paid') {
                 return;
-            }
-
-            $delivery = $lockedOrder->delivery ?? [];
-
-            if (($delivery['method'] ?? null) === 'transporter') {
-                $requestedId = (int) ($delivery['transporter_id'] ?? 0);
-                $totalWeight = (float) ($delivery['total_weight_kg'] ?? 0);
-                $assigned = null;
-
-                if ($requestedId > 0) {
-                    $preferred = Transporter::where('id', $requestedId)->lockForUpdate()->first();
-                    $fitsCapacity = !$preferred?->max_weight_kg || (float) $preferred->max_weight_kg <= 0 || $totalWeight <= (float) $preferred->max_weight_kg;
-                    if ($preferred && $preferred->status === 'approved' && $preferred->is_available && $fitsCapacity) {
-                        $assigned = $preferred;
-                    }
-                }
-
-                // If chosen rider was already claimed by an earlier payer, find a relevant available rider who fits cargo weight
-                if (!$assigned) {
-                    $preferredVehicle = (string) ($delivery['transporter_vehicle'] ?? '');
-
-                    $assigned = Transporter::where('status', 'approved')
-                        ->where('is_available', true)
-                        ->where(function ($q) use ($totalWeight) {
-                            $q->whereNull('max_weight_kg')
-                                ->orWhere('max_weight_kg', '<=', 0)
-                                ->orWhere('max_weight_kg', '>=', $totalWeight);
-                        })
-                        ->when($preferredVehicle !== '', function ($q) use ($preferredVehicle) {
-                            $q->orderByRaw('CASE WHEN vehicle_type = ? THEN 0 ELSE 1 END', [$preferredVehicle]);
-                        })
-                        ->orderBy('id')
-                        ->lockForUpdate()
-                        ->first();
-                }
-
-                if ($assigned) {
-                    $assigned->update(['is_available' => false]);
-
-                    if ((int) $assigned->id !== $requestedId) {
-                        $distanceKm = (float) ($delivery['distance_km'] ?? 0);
-
-                        $delivery['transporter_id'] = $assigned->id;
-                        $delivery['transporter_name'] = $assigned->name;
-                        $delivery['transporter_phone'] = $assigned->phone;
-                        $delivery['transporter_vehicle'] = $assigned->vehicle_type;
-                        $delivery['transporter_plate'] = $assigned->plate_number;
-                        $delivery['estimated_transport_fee'] = $this->computeTransportFee($assigned, $totalWeight, $distanceKm);
-                    }
-                } else {
-                    $delivery['transporter_id'] = null;
-                    $delivery['transporter_name'] = null;
-                    $delivery['transporter_phone'] = null;
-                    $delivery['transporter_vehicle'] = null;
-                    $delivery['transporter_plate'] = null;
-                }
             }
 
             $lockedOrder->update([
@@ -459,24 +361,45 @@ class CheckoutController extends Controller
                 'payment_method' => $data['payment_method'] ?? 'evopay',
                 'mpesa_receipt' => $data['mpesa_receipt'] ?? null,
                 'failure_reason' => null,
-                'delivery' => $delivery,
             ]);
+
+            $shouldNotify = true;
         });
+
+        if ($shouldNotify) {
+            $fresh = $order->fresh();
+
+            // 1. Send Customer Receipt SMS via Tiara Connect
+            try {
+                app(TiaraSmsService::class)->sendOrderReceipt($fresh);
+            } catch (\Throwable $e) {
+                Log::warning("Order SMS notification failed for {$fresh->order_number}: " . $e->getMessage());
+            }
+
+            // 2. Send Customer Order Confirmation Email
+            if (!empty($fresh->customer['email'])) {
+                try {
+                    Mail::to($fresh->customer['email'])->send(new OrderConfirmationMail($fresh));
+                } catch (\Throwable $e) {
+                    Log::warning("Order Email notification failed for {$fresh->order_number}: " . $e->getMessage());
+                }
+            }
+        }
     }
 
-    private function computeTransportFee(Transporter $transporter, float $totalWeight, float $distanceKm): float
+    // Official Public Printable Receipt
+    public function showReceipt(Order $order)
     {
-        $freeRadiusKm = (float) Setting::get('free_radius_km', 3);
-        $billableKm = $distanceKm > $freeRadiusKm ? ceil($distanceKm - $freeRadiusKm) : 0;
+        $merchant = Merchant::where('slug', 'nyumba-cement')->first()
+            ?? Merchant::first();
 
-        $base = (float) $transporter->base_fare;
-        $wFee = $totalWeight * (float) $transporter->rate_per_kg;
-        $dFee = $billableKm * (float) $transporter->rate_per_km;
-
-        return round($base + $wFee + $dFee, 2);
+        return view('receipts.show', [
+            'order' => $order,
+            'merchant' => $merchant,
+        ]);
     }
 
-    // Order Receipt Success Page
+    // Order Receipt Success Page (Inertia)
     public function success(Request $request)
     {
         $orderNumber = $request->query('order');
@@ -497,33 +420,10 @@ class CheckoutController extends Controller
         ]);
     }
 
-    // Live distance calculation endpoint for the frontend
-    public function getDistance(Request $request)
-    {
-        $request->validate([
-            'lat' => 'required|numeric',
-            'lng' => 'required|numeric',
-        ]);
-
-        $hqLat = (float) Setting::get('hq_lat', -1.2674);
-        $hqLng = (float) Setting::get('hq_lng', 36.7704);
-
-        $distanceKm = $this->calculateDistance(
-            $hqLat,
-            $hqLng,
-            (float) $request->lat,
-            (float) $request->lng
-        );
-
-        return response()->json([
-            'distance_km' => round($distanceKm, 1),
-        ]);
-    }
-
     // Safaricom Callback endpoint for Gateway CheckoutSessions
     public function mpesaCallback(Request $request)
     {
-        \Log::info('M-Pesa Callback Received:', $request->all());
+        Log::info('M-Pesa Callback Received:', $request->all());
 
         $callbackData = $request->input('Body.stkCallback');
 
@@ -551,13 +451,13 @@ class CheckoutController extends Controller
                 if ($resultCode === 0) {
                     if ($locked->status !== 'paid') {
                         $locked->markAsPaid('mpesa', $receipt);
-                        \Log::info("CheckoutSession {$locked->token} paid successfully. Receipt: {$receipt}");
+                        Log::info("CheckoutSession {$locked->token} paid successfully. Receipt: {$receipt}");
                         return 'payment.succeeded';
                     }
 
                     if (empty($locked->mpesa_receipt) && !empty($receipt)) {
                         $locked->update(['mpesa_receipt' => $receipt]);
-                        \Log::info("CheckoutSession {$locked->token} backfilled M-Pesa receipt after STK Query: {$receipt}");
+                        Log::info("CheckoutSession {$locked->token} backfilled M-Pesa receipt after STK Query: {$receipt}");
                     }
 
                     return null;
@@ -565,7 +465,7 @@ class CheckoutController extends Controller
 
                 if ($locked->status === 'pending') {
                     $locked->markAsFailed($this->mapMpesaError($resultCode, $resultDesc));
-                    \Log::warning("CheckoutSession {$locked->token} failed ({$resultCode}): {$resultDesc}");
+                    Log::warning("CheckoutSession {$locked->token} failed ({$resultCode}): {$resultDesc}");
                     return 'payment.failed';
                 }
 
@@ -594,42 +494,5 @@ class CheckoutController extends Controller
             1019, 1025 => 'M-Pesa request timed out. Please try again.',
             default => $fallback,
         };
-    }
-
-    private function calculateDistance($lat1, $lon1, $lat2, $lon2)
-    {
-        $apiKey = config('services.google_maps.api_key');
-        $url = "https://routes.googleapis.com/directions/v2:computeRoutes";
-
-        $payload = [
-            "origin" => [
-                "location" => [
-                    "latLng" => ["latitude" => (float) $lat1, "longitude" => (float) $lon1],
-                ],
-            ],
-            "destination" => [
-                "location" => [
-                    "latLng" => ["latitude" => (float) $lat2, "longitude" => (float) $lon2],
-                ],
-            ],
-            "travelMode" => "DRIVE",
-            "routingPreference" => "TRAFFIC_AWARE",
-        ];
-
-        $response = Http::withHeaders([
-            'Content-Type' => 'application/json',
-            'X-Goog-Api-Key' => $apiKey,
-            'X-Goog-FieldMask' => 'routes.distanceMeters',
-        ])->post($url, $payload);
-
-        if ($response->successful()) {
-            $data = $response->json();
-            if (isset($data['routes'][0]['distanceMeters'])) {
-                return $data['routes'][0]['distanceMeters'] / 1000;
-            }
-        }
-
-        \Log::error('Google Routes API Error: ' . $response->body());
-        return 0;
     }
 }

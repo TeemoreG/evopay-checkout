@@ -13,11 +13,11 @@ export default function CheckoutSuccess({ order = null }) {
         clear();
     }, []);
 
-    const isTransporterDelivery = order?.delivery?.method === 'transporter';
-    const isPickup = order?.delivery?.method === 'pickup';
-    const hasAssignedDriver = Boolean(
-        isTransporterDelivery && (order?.delivery?.transporter_name || order?.delivery?.transporter_phone)
-    );
+    const pickupName = order?.delivery?.pickup_location_name || 'Mombasa Cement Limited - Athi River Plant';
+    const pickupAddress = order?.delivery?.pickup_location_address || 'Factory Depot, Athi River';
+    const pickupDate = !empty(order?.delivery?.pickup_date)
+        ? new Date(order.delivery.pickup_date).toLocaleDateString('en-KE', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })
+        : 'Scheduled Date';
 
     return (
         <MainLayout minimal homeHref="/shop">
@@ -33,7 +33,7 @@ export default function CheckoutSuccess({ order = null }) {
                             Payment Confirmed
                         </h1>
                         <p className="mt-2 text-sm text-gray-500">
-                            Thank you{order?.customer?.name ? `, ${order.customer.name}` : ''}. Your order has been received and confirmed.
+                            Thank you{order?.customer?.name ? `, ${order.customer.name}` : ''}. Your order has been received, paid, and scheduled for collection.
                         </p>
                     </div>
 
@@ -42,7 +42,7 @@ export default function CheckoutSuccess({ order = null }) {
                             {/* Payment Metadata */}
                             <div className="grid grid-cols-2 gap-3 bg-brand-light rounded-2xl p-4 border border-brand-border">
                                 <div>
-                                    <p className="text-xs text-gray-400">Order Number</p>
+                                    <p className="text-xs text-gray-400">Order Reference</p>
                                     <p className="font-bold font-mono text-brand-dark">{order.order_number}</p>
                                 </div>
                                 <div className="text-right">
@@ -57,81 +57,31 @@ export default function CheckoutSuccess({ order = null }) {
                                 )}
                                 <div className={order.mpesa_receipt ? 'text-right' : 'col-span-2'}>
                                     <p className="text-xs text-gray-400">Fulfillment</p>
-                                    <p className="font-semibold text-brand-dark">
-                                        {isPickup
-                                            ? 'Store Pickup (Free)'
-                                            : isTransporterDelivery
-                                                ? 'Independent Transporter (Pay on Site)'
-                                                : (order.delivery?.formatted || 'Standard Delivery')}
-                                    </p>
+                                    <p className="font-semibold text-brand-dark">Store Pickup (Free)</p>
                                 </div>
                             </div>
 
-                            {/* Assigned Transporter Contact Card (Unlocked after payment) */}
-                            {hasAssignedDriver && (
-                                <div className="rounded-2xl border-2 border-emerald-500/40 bg-emerald-50/50 p-4 sm:p-5 space-y-3">
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div>
-                                            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">
-                                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-                                                <span>Assigned Driver Unlocked</span>
-                                            </span>
-                                            <h2 className="text-base font-extrabold text-brand-dark mt-1.5">
-                                                {order.delivery.transporter_name}
-                                            </h2>
-                                            <p className="text-xs text-gray-600 mt-0.5">
-                                                {order.delivery.transporter_vehicle || 'Verified Fleet'}
-                                                {order.delivery.transporter_plate ? ` · ${order.delivery.transporter_plate}` : ''}
-                                            </p>
-                                        </div>
-
-                                        <div className="text-right flex-shrink-0">
-                                            <p className="text-[10px] font-bold uppercase text-gray-400">Est. Haul Fee</p>
-                                            <p className="text-base font-extrabold text-brand-primary">
-                                                {formatKES(order.delivery?.estimated_transport_fee || 0)}
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    {order.delivery?.transporter_phone && (
-                                        <a
-                                            href={`tel:${order.delivery.transporter_phone}`}
-                                            className="w-full bg-emerald-600 text-white py-3 px-4 rounded-xl font-bold text-xs sm:text-sm hover:bg-emerald-700 transition flex items-center justify-center gap-2 shadow-xs"
-                                        >
-                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H3.75A2.25 2.25 0 001.5 4.5v2.25z" />
-                                            </svg>
-                                            <span>Call Driver · {order.delivery.transporter_phone}</span>
-                                        </a>
-                                    )}
-
-                                    <p className="text-[11px] text-gray-600 leading-relaxed">
-                                        Call your driver to coordinate loading and site arrival. Transport payment is settled directly with the driver once your materials arrive safely.
-                                    </p>
+                            {/* Scheduled Pickup Card */}
+                            <div className="rounded-2xl border-2 border-brand-primary/40 bg-brand-primary/5 p-4 sm:p-5 space-y-2">
+                                <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-brand-primary bg-white border border-brand-primary/30 px-2.5 py-0.5 rounded-full shadow-2xs">
+                                    <span>📍 Collection Pass Confirmed</span>
+                                </span>
+                                <h2 className="text-base font-extrabold text-brand-dark mt-1">
+                                    {pickupName}
+                                </h2>
+                                <p className="text-xs text-gray-600">
+                                    {pickupAddress}
+                                </p>
+                                <div className="pt-2 mt-2 border-t border-brand-primary/20 text-xs font-semibold text-brand-dark flex justify-between">
+                                    <span>Scheduled Date:</span>
+                                    <span className="text-brand-primary font-bold">{pickupDate}</span>
                                 </div>
-                            )}
-
-                            {/* Destination Site Address */}
-                            {order.delivery?.formatted && (
-                                <div className="rounded-2xl bg-brand-light border border-brand-border p-4 text-xs text-gray-600 space-y-1">
-                                    <p className="font-bold text-brand-dark uppercase tracking-wider text-[10px]">
-                                        Destination Site Address
+                                {order.delivery?.pickup_notes && (
+                                    <p className="text-[11px] text-gray-500 italic mt-1">
+                                        Notes: {order.delivery.pickup_notes}
                                     </p>
-                                    <p className="text-sm font-medium text-brand-dark">{order.delivery.formatted}</p>
-                                    {order.delivery?.distance_km > 0 && (
-                                        <p className="text-gray-500">
-                                            Distance: <strong>{order.delivery.distance_km} km</strong>
-                                            {order.delivery?.total_weight_kg > 0 ? ` · Weight: ${order.delivery.total_weight_kg} kg` : ''}
-                                        </p>
-                                    )}
-                                    {order.delivery?.landmark && (
-                                        <p className="text-gray-500">Landmark: {order.delivery.landmark}</p>
-                                    )}
-                                    {order.delivery?.notes && (
-                                        <p className="text-gray-500">Notes: {order.delivery.notes}</p>
-                                    )}
-                                </div>
-                            )}
+                                )}
+                            </div>
 
                             {/* Items */}
                             <div>
@@ -148,18 +98,16 @@ export default function CheckoutSuccess({ order = null }) {
                                             </span>
                                         </div>
                                     ))}
-                                    {Number(order.delivery?.fee || 0) > 0 && (
-                                        <div className="flex justify-between text-gray-500 pt-1">
-                                            <span>Delivery Fee ({order.delivery?.distance_km || 0} km)</span>
-                                            <span>{formatKES(order.delivery.fee)}</span>
-                                        </div>
-                                    )}
+                                    <div className="flex justify-between text-gray-500 pt-1">
+                                        <span>Collection Method</span>
+                                        <span className="font-semibold text-emerald-700">Free Depot Pickup</span>
+                                    </div>
                                 </div>
                             </div>
 
                             {/* Total */}
                             <div className="border-t border-brand-border pt-4 flex justify-between items-center text-base">
-                                <span className="font-bold text-brand-dark">Total Paid (Materials)</span>
+                                <span className="font-bold text-brand-dark">Total Paid</span>
                                 <span className="text-xl font-extrabold text-brand-primary">
                                     {formatKES(order.total_amount)}
                                 </span>

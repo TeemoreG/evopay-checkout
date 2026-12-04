@@ -22,8 +22,8 @@
         <link rel="manifest" href="/manifest.json">
     @endif
 
-    <!-- GOOGLE MAPS PLACES API -->
-    <script src="https://maps.googleapis.com/maps/api/js?key={{ config('services.google_maps.api_key') }}&libraries=places&loading=async" async defer></script>
+    {{-- Disabled: Google Maps Places API temporarily commented out for pickup-only mode --}}
+    {{-- <script src="https://maps.googleapis.com/maps/api/js?key={{ config('services.google_maps.api_key') }}&libraries=places&loading=async" async defer></script> --}}
 
     @viteReactRefresh
     @vite(['resources/css/app.css', 'resources/js/app.jsx'])

@@ -1,13 +1,14 @@
 <?php
 
 use App\Http\Controllers\Api\CheckoutSessionController;
-use App\Http\Controllers\CheckoutController;
+// Disabled: delivery distance endpoint commented out
+// use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\HostedCheckoutController;
 use Illuminate\Support\Facades\Route;
 
-// Public utility endpoints
-Route::post('/distance', [CheckoutController::class, 'getDistance'])
-    ->middleware('throttle:public-api');
+// Public utility endpoints - Disabled for pickup-only mode
+// Route::post('/distance', [CheckoutController::class, 'getDistance'])
+//     ->middleware('throttle:public-api');
 
 // Provider Inbound Webhooks (CSRF-free under /api/*)
 Route::post('/webhooks/mpgs', [HostedCheckoutController::class, 'mpgsWebhook']);

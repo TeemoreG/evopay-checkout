@@ -65,10 +65,33 @@ return [
         'gateway_url' => env('EVOPAY_GATEWAY_URL'),
         'secret_key' => env('EVOPAY_SHOP_SECRET_KEY'),
         'webhook_secret' => env('EVOPAY_SHOP_WEBHOOK_SECRET'),
+        'pickup_locations' => [
+            'athi_river' => [
+                'id' => 'athi_river',
+                'name' => 'Mombasa Cement Limited - Athi River Plant',
+                'subtitle' => 'Cement manufacturer · Athi River',
+                'address' => 'Mombasa Cement Limited - Athi River Plant',
+            ],
+            'mombasa_road' => [
+                'id' => 'mombasa_road',
+                'name' => 'Tuff and Steel - Mombasa Road',
+                'subtitle' => 'Hardware & Steel · Mombasa Road',
+                'address' => 'Tuff and Steel, Mombasa Road',
+            ],
+        ],
     ],
 
-    'google_maps' => [
-        'api_key' => env('GOOGLE_MAPS_API_KEY'),
+    'sms' => [
+        'enabled' => env('SMS_ENABLED', false),
+        'endpoint' => env('SMS_API_URL'),
+        'api_key' => env('SMS_API_KEY'),
+        'sender_id' => env('SMS_SENDER_ID', 'EVOPAY'),
+        'receipt_endpoint' => env('RECEIPT_SYNC_URL'),
     ],
+
+    // Disabled: delivery distance calculation temporarily commented out
+    // 'google_maps' => [
+    //     'api_key' => env('GOOGLE_MAPS_API_KEY'),
+    // ],
 
 ];
