@@ -7,7 +7,7 @@
     <style>
         @page {
             size: 100mm auto;
-            margin: 6mm;
+            margin: 8mm;
         }
         * {
             box-sizing: border-box;
@@ -18,195 +18,183 @@
             padding: 0;
             background: #FFFFFF;
             color: #000000;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            -webkit-font-smoothing: antialiased;
+            font-family: 'Times New Roman', Times, 'DejaVu Serif', serif;
+            font-size: 9pt;
+            line-height: 1.35;
         }
         body {
-            padding: 16px 14px;
+            padding: 18px 12px;
             display: flex;
             justify-content: center;
         }
-        .receipt-wrapper {
+        .container {
             width: 100%;
-            max-width: 440px;
+            max-width: 340px;
             margin: 0 auto;
         }
         .text-center { text-align: center; }
         .text-right { text-align: right; }
         .text-left { text-align: left; }
-        .bold { font-weight: 800; }
-
+        
         .logo-box {
             text-align: center;
-            margin-bottom: 8px;
+            margin-bottom: 6px;
         }
         .logo-img {
-            height: 38px;
+            max-height: 38px;
             width: auto;
-            max-width: 160px;
+            max-width: 170px;
             display: inline-block;
         }
         .title {
-            font-size: 21px;
-            font-weight: 900;
+            font-size: 15pt;
+            font-weight: bold;
             color: #000000;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
             margin: 4px 0 2px;
+            letter-spacing: 0.5px;
+            font-family: 'Times New Roman', Times, 'DejaVu Serif', serif;
         }
         .subtitle {
-            font-size: 13px;
-            font-weight: 600;
-            color: #333333;
+            font-size: 9pt;
+            color: #6e6e6e;
             margin: 0 0 10px;
+            font-family: 'Times New Roman', Times, 'DejaVu Serif', serif;
         }
 
         .divider-solid {
-            border-top: 1.5px solid #000000;
+            border-top: 0.7pt solid #000000;
             margin: 10px 0;
         }
         .divider-light {
-            border-top: 1px solid #E5E7EB;
-            margin: 12px 0;
+            border-top: 0.4pt solid #CCCCCC;
+            margin: 8px 0;
         }
 
         .meta-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 13px;
-            margin: 6px 0;
+            font-size: 9pt;
+            color: #555555;
+            margin: 4px 0;
+            font-family: 'Times New Roman', Times, 'DejaVu Serif', serif;
         }
         .meta-table td {
-            padding: 3.5px 0;
+            padding: 2.5px 0;
             vertical-align: top;
         }
         .meta-label {
-            width: 36%;
-            color: #4B5563;
-            font-weight: 600;
+            width: 38%;
+            color: #555555;
+            text-align: left;
         }
         .meta-value {
             text-align: right;
-            color: #000000;
-            font-weight: 700;
-            word-break: break-word;
+            color: #555555;
         }
 
         .items-table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 8px;
+            margin-top: 6px;
+            font-family: 'Times New Roman', Times, 'DejaVu Serif', serif;
         }
         .items-table th {
-            font-size: 11px;
-            font-weight: 900;
+            font-size: 8pt;
+            font-weight: bold;
             color: #000000;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            padding: 6px 0;
-            border-bottom: 1.5px solid #000000;
+            padding: 4px 0;
+            border-bottom: 0.5pt solid #CCCCCC;
         }
         .items-table td {
-            font-size: 13px;
+            font-size: 9pt;
             color: #000000;
-            padding: 7px 0;
+            padding: 4px 0;
             vertical-align: top;
-            border-bottom: 1px solid #F3F4F6;
-        }
-        .item-name {
-            font-weight: 800;
-            color: #000000;
-        }
-        .item-unit {
-            font-size: 11px;
-            font-weight: 600;
-            color: #4B5563;
-            margin-top: 1px;
         }
 
         .totals-table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 8px;
-            font-size: 13px;
+            margin-top: 6px;
+            font-size: 9pt;
+            font-family: 'Times New Roman', Times, 'DejaVu Serif', serif;
         }
         .totals-table td {
-            padding: 3.5px 0;
+            padding: 2.5px 0;
         }
         .tot-label {
-            color: #4B5563;
-            font-weight: 600;
+            color: #6e6e6e;
         }
         .tot-val {
             text-align: right;
             color: #000000;
-            font-weight: 700;
         }
         .grand-total td {
-            font-size: 18px;
-            font-weight: 900;
+            font-size: 13pt;
+            font-weight: bold;
             color: #000000;
-            padding-top: 8px;
-            border-top: 1.5px solid #000000;
+            padding-top: 6px;
+            border-top: 0.6pt solid #000000;
         }
 
         .qr-section {
             text-align: center;
-            margin-top: 16px;
-            padding-top: 4px;
+            margin-top: 14px;
         }
         .qr-img {
-            width: 130px;
-            height: 130px;
-            margin: 0 auto 6px;
+            width: 110px;
+            height: 110px;
+            margin: 0 auto;
             display: block;
         }
         .qr-caption {
-            font-size: 11px;
-            font-weight: 600;
-            color: #4B5563;
-            margin: 0 0 12px;
+            font-size: 8pt;
+            color: #6e6e6e;
+            margin: 6px 0 10px;
         }
 
         .footer-thanks {
-            font-size: 15px;
-            font-weight: 900;
+            font-size: 10.5pt;
+            font-weight: bold;
             color: #000000;
-            margin: 10px 0 3px;
+            margin: 8px 0 2px;
             text-align: center;
+            font-family: 'Times New Roman', Times, 'DejaVu Serif', serif;
         }
-        .footer-brand {
-            font-size: 11px;
-            font-weight: 600;
-            color: #6B7280;
+        .footer-compliance {
+            font-size: 7.5pt;
+            color: #6e6e6e;
             margin: 0;
             text-align: center;
+            font-family: 'Times New Roman', Times, 'DejaVu Serif', serif;
         }
 
         .action-bar {
-            margin-top: 18px;
-            padding-top: 12px;
-            border-top: 1px solid #E5E7EB;
+            margin-top: 16px;
+            padding-top: 10px;
+            border-top: 0.4pt solid #CCCCCC;
             display: flex;
-            gap: 10px;
+            gap: 8px;
         }
         .action-btn {
             flex: 1;
-            padding: 11px;
-            border-radius: 10px;
-            font-size: 12px;
-            font-weight: 800;
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 9pt;
+            font-weight: bold;
+            font-family: 'Times New Roman', Times, 'DejaVu Serif', serif;
             text-align: center;
             text-decoration: none;
             cursor: pointer;
-            border: none;
+            border: 1px solid #000000;
         }
         .btn-print {
             background: #000000;
             color: #FFFFFF;
         }
         .btn-store {
-            background: #F3F4F6;
+            background: #FFFFFF;
             color: #000000;
         }
 
@@ -218,11 +206,12 @@
 </head>
 @php
     $merchantName = $merchant->name ?? 'NYUMBA CEMENT';
+    $merchantLogo = $merchant->logo_url ?? null;
 
     $subtotal = (float) $order->total_amount;
     $tax = round($subtotal - ($subtotal / 1.16), 2);
 
-    $customerDisplay = $order->customer['name'] ?? ($order->customer['phone'] ?? 'Customer');
+    $customerDisplay = $order->customer['name'] ?? ($order->customer['phone'] ?? 'Walk-in');
 
     $methodRaw = strtolower((string) ($order->payment_method ?? ''));
     $paymentDisplay = str_contains($methodRaw, 'mpesa')
@@ -243,17 +232,17 @@
     $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($receiptUrl);
 @endphp
 <body>
-    <div class="receipt-wrapper">
-        <!-- Logo -->
+    <div class="container">
+        <!-- Nyumba Cement Logo -->
         <div class="logo-box">
             @if(!empty($logoBase64))
-                <img src="{{ $logoBase64 }}" class="logo-img" alt="Evopay">
-            @else
-                <img src="/images/logo.png" class="logo-img" alt="Evopay" onerror="this.style.display='none'">
+                <img src="{{ $logoBase64 }}" class="logo-img" alt="{{ $merchantName }}" />
+            @elseif(!empty($merchantLogo))
+                <img src="{{ $merchantLogo }}" class="logo-img" alt="{{ $merchantName }}" />
             @endif
         </div>
 
-        <!-- Header -->
+        <!-- Business Header -->
         <div class="text-center">
             <div class="title">{{ $merchantName }}</div>
             <p class="subtitle">Official Payment Receipt &amp; Collection Pass</p>
@@ -261,7 +250,7 @@
 
         <div class="divider-solid"></div>
 
-        <!-- Metadata -->
+        <!-- Metadata Rows (exact Times-Roman regular weight, #555555) -->
         <table class="meta-table">
             <tr>
                 <td class="meta-label">Invoice</td>
@@ -296,58 +285,60 @@
             <thead>
                 <tr>
                     <th class="text-left">ITEM</th>
-                    <th class="text-right" style="width: 50px;">QTY</th>
-                    <th class="text-right" style="width: 80px;">TOTAL</th>
+                    <th class="text-right" style="width: 45px;">QTY</th>
+                    <th class="text-right" style="width: 70px;">TOTAL</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach(($order->items ?? []) as $it)
                     <tr>
                         <td class="text-left">
-                            <div class="item-name">{{ $it['productName'] ?? 'Item' }}</div>
+                            {{ $it['productName'] ?? 'Item' }}
                             @if(!empty($it['unitLabel']))
-                                <div class="item-unit">{{ $it['unitLabel'] }}</div>
+                                <br><span style="font-size: 7.5pt; color: #6e6e6e;">{{ $it['unitLabel'] }}</span>
                             @endif
                         </td>
-                        <td class="text-right bold">{{ $it['qty'] ?? 1 }}</td>
-                        <td class="text-right bold">{{ number_format((float)($it['lineTotal'] ?? 0), 2) }}</td>
+                        <td class="text-right">{{ $it['qty'] ?? 1 }}</td>
+                        <td class="text-right">{{ number_format((float)($it['lineTotal'] ?? 0), 2) }}</td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
 
-        <!-- Totals -->
+        <div class="divider-solid" style="border-width: 0.5pt; margin-top: 6px;"></div>
+
+        <!-- Totals (Subtotal, VAT 16%, TOTAL) -->
         <table class="totals-table">
             <tr>
                 <td class="tot-label">Subtotal</td>
                 <td class="tot-val">KES {{ number_format($subtotal, 2) }}</td>
             </tr>
             <tr>
-                <td class="tot-label">Store Pickup</td>
-                <td class="tot-val">FREE</td>
+                <td class="tot-label">VAT (16%)</td>
+                <td class="tot-val">KES {{ number_format($tax, 2) }}</td>
             </tr>
             <tr class="grand-total">
-                <td class="bold">TOTAL</td>
-                <td class="tot-val bold">KES {{ number_format($subtotal, 2) }}</td>
+                <td>TOTAL</td>
+                <td class="tot-val">KES {{ number_format($subtotal, 2) }}</td>
             </tr>
         </table>
 
-        <!-- QR Code (Links directly to the real receipt URL) -->
+        <!-- QR Code Section -->
         <div class="qr-section">
-            <img src="{{ $qrUrl }}" class="qr-img" alt="QR Code">
+            <img src="{{ $qrUrl }}" class="qr-img" alt="QR Code" />
             <p class="qr-caption">Scan to view receipt online</p>
         </div>
 
-        <div class="divider-light"></div>
+        <div class="divider-light" style="margin-top: 10px;"></div>
 
         <!-- Footer -->
         <p class="footer-thanks">Thank you for your business!</p>
-        <p class="footer-brand">Evopay Checkout · {{ $merchantName }}</p>
+        <p class="footer-compliance">Nyumba Cement | Powered by Evopay Checkout</p>
 
         <!-- On-Screen Actions -->
         <div class="action-bar">
             <button type="button" onclick="window.print()" class="action-btn btn-print">
-                Print / Save Receipt
+                Print / Save PDF
             </button>
             <a href="/shop" class="action-btn btn-store">
                 Back to Shop

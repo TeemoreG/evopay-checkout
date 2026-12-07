@@ -453,8 +453,9 @@ class CheckoutController extends Controller
     {
         $order->loadMissing('pickupLocation');
 
+        // Nyumba Cement specific shop branding
         $shopBrand = (object) [
-            'name' => Setting::get('shop_name', 'Nyumba Cement'),
+            'name' => Setting::get('shop_name', 'NYUMBA CEMENT'),
             'logo_url' => Setting::get('shop_logo_url'),
             'support_phone' => Setting::get('shop_support_phone', '+254 790 200 200'),
             'support_email' => Setting::get('shop_support_email', 'sales@tuffsteel.co.ke'),
@@ -462,10 +463,26 @@ class CheckoutController extends Controller
 
         $receiptUrl = route('shop.receipt.show', ['order' => $order->order_number]);
 
-        $logoPath = public_path('images/logo.png');
-        $logoBase64 = file_exists($logoPath)
-            ? 'data:image/png;base64,' . base64_encode(file_get_contents($logoPath))
-            : null;
+        // Prioritize Nyumba Cement logo files over generic Evopay logo
+        $nyumbaLogoPath = null;
+        $possibleLogos = [
+            public_path('images/nyumba-logo.png'),
+            public_path('images/nyumba.png'),
+            public_path('images/mombasa-cement.png'),
+            public_path('images/shop-logo.png'),
+        ];
+
+        foreach ($possibleLogos as $candidate) {
+            if (file_exists($candidate)) {
+                $nyumbaLogoPath = $candidate;
+                break;
+            }
+        }
+
+        $logoBase64 = null;
+        if ($nyumbaLogoPath) {
+            $logoBase64 = 'data:image/png;base64,' . base64_encode(file_get_contents($nyumbaLogoPath));
+        }
 
         $viewData = [
             'order' => $order,
