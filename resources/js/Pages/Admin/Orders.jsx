@@ -72,32 +72,29 @@ const formatStatusText = (status) => {
             return 'Collected';
         case 'cancelled':
             return 'Cancelled';
-        case 'failed':
-            return 'Failed';
         default:
-            return 'Pending';
+            return status;
     }
 };
 
 export default function AdminOrders({ orders = [] }) {
-    const [filter, setFilter] = useState('all');
+    // Default to 'active' paid orders awaiting pickup
+    const [filter, setFilter] = useState('active');
     const [search, setSearch] = useState('');
     const [actionOrder, setActionOrder] = useState(null);
     const [newStatus, setNewStatus] = useState('');
     const [saving, setSaving] = useState(false);
 
     const counts = {
-        all: orders.length,
-        paid: orders.filter((o) => o.status === 'paid' || o.status === 'picked_up').length,
+        active: orders.filter((o) => o.status === 'paid' || o.status === 'picked_up').length,
         delivered: orders.filter((o) => o.status === 'delivered').length,
-        pending: orders.filter((o) => o.status === 'pending').length,
+        all: orders.length,
     };
 
     const filtered = useMemo(() => {
         return orders.filter((order) => {
-            if (filter === 'paid' && order.status !== 'paid' && order.status !== 'picked_up') return false;
+            if (filter === 'active' && order.status !== 'paid' && order.status !== 'picked_up') return false;
             if (filter === 'delivered' && order.status !== 'delivered') return false;
-            if (filter === 'pending' && order.status !== 'pending') return false;
 
             const q = search.trim().toLowerCase();
             if (!q) return true;
@@ -162,7 +159,7 @@ export default function AdminOrders({ orders = [] }) {
                         Orders Directory
                     </h1>
                     <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
-                        Real-time customer transactions, payment receipts, and collection fulfillment.
+                        Confirmed customer payments verified automatically by Evopay Gateway.
                     </p>
                 </div>
 
@@ -180,15 +177,14 @@ export default function AdminOrders({ orders = [] }) {
                 </Link>
             </div>
 
-            {/* Filter Pills & Search Bar (matching Merchant Dashboard) */}
+            {/* Filter Pills & Search */}
             <div className="space-y-3 mb-5">
                 <div className="flex flex-wrap items-center justify-between gap-3 px-1">
                     <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
                         {[
-                            { key: 'all', label: 'All Orders' },
-                            { key: 'paid', label: 'Active Paid' },
+                            { key: 'active', label: 'Active Paid' },
                             { key: 'delivered', label: 'Collected' },
-                            { key: 'pending', label: 'Pending' },
+                            { key: 'all', label: 'All Settled' },
                         ].map((t) => (
                             <button
                                 key={t.key}
@@ -221,10 +217,10 @@ export default function AdminOrders({ orders = [] }) {
                 </div>
             </div>
 
-            {/* Transactions-Style Orders Feed */}
+            {/* Orders Feed */}
             {groupedOrders.length === 0 ? (
                 <div className="bg-white rounded-3xl border border-gray-200 p-12 text-center text-xs text-gray-500 shadow-xs">
-                    No matching orders found.
+                    No matching paid orders found.
                 </div>
             ) : (
                 <div className="space-y-5">
@@ -270,7 +266,7 @@ export default function AdminOrders({ orders = [] }) {
                                                         <p className="font-extrabold text-sm text-gray-900 truncate">
                                                             {order.customer?.name || 'Customer'}
                                                         </p>
-                                                        {/* Clean text color status (no pill highlight, no dots) */}
+                                                        {/* Plain font color status (no pill, no dot) */}
                                                         <span className={`text-xs font-bold ${statusColor}`}>
                                                             · {statusLabel}
                                                         </span>
@@ -325,7 +321,7 @@ export default function AdminOrders({ orders = [] }) {
                 </div>
             )}
 
-            {/* ACTION MODAL (Mobile Bottom-Sheet on mobile, modal on desktop) */}
+            {/* ACTION MODAL (Fulfillment Transitions Only — No Manual Mark-As-Paid) */}
             {actionOrder && (
                 <div
                     onClick={() => setActionOrder(null)}
@@ -351,9 +347,14 @@ export default function AdminOrders({ orders = [] }) {
                             </button>
                         </div>
 
-                        {/* Amount Callout */}
-                        <div className="bg-gray-50 rounded-2xl p-3.5 flex items-center justify-between">
-                            <span className="text-xs text-gray-500">Order Amount</span>
+                        {/* Verified Payment Badge */}
+                        <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-3.5 flex items-center justify-between text-xs">
+                            <div>
+                                <span className="font-bold text-emerald-900 block">Verified Payment</span>
+                                <span className="text-emerald-700 font-medium">
+                                    {actionOrder.mpesa_receipt ? `M-Pesa: ${actionOrder.mpesa_receipt}` : 'Automated Gateway Confirmation'}
+                                </span>
+                            </div>
                             <span className="text-base font-extrabold text-emerald-600">
                                 + {formatMoney(actionOrder.total_amount)} KES
                             </span>
@@ -361,17 +362,16 @@ export default function AdminOrders({ orders = [] }) {
 
                         <form onSubmit={handleSaveStatus} className="space-y-3.5 text-xs">
                             <div>
-                                <label className="block font-bold text-gray-700 mb-1">Update Status</label>
+                                <label className="block font-bold text-gray-700 mb-1">Update Fulfillment Milestone</label>
                                 <select
                                     value={newStatus}
                                     onChange={(e) => setNewStatus(e.target.value)}
                                     className="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-gray-900 focus:outline-hidden focus:border-[#E05A26]"
                                 >
-                                    <option value="pending">Pending</option>
-                                    <option value="paid">Paid</option>
-                                    <option value="picked_up">Ready for Pickup</option>
-                                    <option value="delivered">Collected</option>
-                                    <option value="cancelled">Cancelled</option>
+                                    <option value="paid">Paid (Awaiting Plant Prep)</option>
+                                    <option value="picked_up">Ready for Pickup (At Bay)</option>
+                                    <option value="delivered">Collected / Delivered</option>
+                                    <option value="cancelled">Cancel Order</option>
                                 </select>
                             </div>
 

@@ -261,9 +261,17 @@ class AdminController extends Controller
         ]);
     }
 
+    /**
+     * Orders Directory: Loads confirmed, settled orders for depot operations.
+     */
     public function orders()
     {
-        $orders = Order::with('pickupLocation')->latest()->limit(100)->get();
+        $orders = Order::with('pickupLocation')
+            ->whereIn('status', ['paid', 'picked_up', 'delivered', 'cancelled'])
+            ->latest()
+            ->limit(150)
+            ->get();
+
         $pickupLocations = PickupLocation::orderBy('id')->get();
 
         return Inertia::render('Admin/Orders', [
@@ -277,7 +285,11 @@ class AdminController extends Controller
      */
     public function schedule()
     {
-        $orders = Order::with('pickupLocation')->latest()->limit(100)->get();
+        $orders = Order::with('pickupLocation')
+            ->whereIn('status', ['paid', 'picked_up'])
+            ->latest()
+            ->limit(100)
+            ->get();
 
         return Inertia::render('Admin/Schedule', [
             'orders' => $orders,
@@ -285,13 +297,21 @@ class AdminController extends Controller
     }
 
     /**
-     * Update order fulfillment status & notify customer on key milestones.
+     * Update order fulfillment status.
+     * Enforces strict fintech rule: Admins can ONLY transition fulfillment (ready, delivered, cancelled).
+     * No manual flipping of unpaid orders to 'paid'!
      */
     public function updateOrderStatus(Request $request, Order $order)
     {
         $data = $request->validate([
-            'status' => 'required|in:pending,paid,picked_up,delivered,cancelled,failed',
+            'status' => 'required|in:picked_up,delivered,cancelled',
         ]);
+
+        if ($order->status === 'pending' || $order->status === 'failed') {
+            return back()->withErrors([
+                'status' => 'Pending/unpaid orders cannot be updated manually. Payment must be confirmed automatically by Evopay Gateway.',
+            ]);
+        }
 
         $previousStatus = $order->status;
         $order->update(['status' => $data['status']]);
@@ -299,11 +319,11 @@ class AdminController extends Controller
         if ($previousStatus !== $data['status'] && in_array($data['status'], ['picked_up', 'delivered', 'cancelled'], true)) {
             $phone = $order->customer['phone'] ?? null;
             if ($phone) {
-                $depotName = $order->delivery['pickup_location_name'] ?? 'our collection depot';
+                $depotName = $order->delivery['pickup_location_name'] ?? 'our pickup depot';
                 $receiptUrl = route('shop.receipt.show', ['order' => $order->order_number]);
                 $msg = match ($data['status']) {
-                    'picked_up' => "Nyumba Cement: Order {$order->order_number} is ready for collection at {$depotName}. Receipt PDF: {$receiptUrl}",
-                    'delivered' => "Nyumba Cement: Order {$order->order_number} has been marked collected. Thank you for choosing us! Receipt PDF: {$receiptUrl}",
+                    'picked_up' => "Nyumba Cement: Order {$order->order_number} is ready for collection at {$depotName}. Receipt: {$receiptUrl}",
+                    'delivered' => "Nyumba Cement: Order {$order->order_number} has been marked collected. Thank you for choosing us! Receipt: {$receiptUrl}",
                     'cancelled' => "Nyumba Cement: Order {$order->order_number} has been cancelled. Contact support if you need assistance.",
                 };
 
@@ -332,6 +352,12 @@ class AdminController extends Controller
             'schedule_notes' => 'nullable|string|max:500',
         ]);
 
+        if (!in_array($order->status, ['paid', 'picked_up'], true)) {
+            return back()->withErrors([
+                'schedule_status' => 'Only verified paid orders can be scheduled for collection.',
+            ]);
+        }
+
         $delivery = $order->delivery ?? [];
         $delivery['confirmed_pickup_date'] = $data['confirmed_pickup_date'];
         $delivery['schedule_status'] = $data['schedule_status'];
@@ -347,13 +373,13 @@ class AdminController extends Controller
 
         $fresh = $order->fresh();
         $formattedDate = date('D, d M Y', strtotime($data['confirmed_pickup_date']));
-        $depotName = $fresh->delivery['pickup_location_name'] ?? 'Collection Depot';
+        $depotName = $fresh->delivery['pickup_location_name'] ?? 'Pickup Depot';
         $receiptUrl = route('shop.receipt.show', ['order' => $fresh->order_number]);
 
         if (!empty($fresh->customer['phone'])) {
             $verb = $data['schedule_status'] === 'rescheduled' ? 'rescheduled to' : 'confirmed for';
             $noteSuffix = !empty($data['schedule_notes']) ? " Note: {$data['schedule_notes']}." : '';
-            $smsText = "Nyumba Cement: Collection for {$fresh->order_number} at {$depotName} is {$verb} {$formattedDate}.{$noteSuffix} Receipt PDF: {$receiptUrl}";
+            $smsText = "Nyumba Cement: Collection for {$fresh->order_number} at {$depotName} is {$verb} {$formattedDate}.{$noteSuffix} Receipt: {$receiptUrl}";
 
             try {
                 app(TiaraSmsService::class)->sendSms($fresh->customer['phone'], $smsText, "sched-{$fresh->order_number}", [
