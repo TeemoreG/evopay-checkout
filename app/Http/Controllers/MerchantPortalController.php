@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Jobs\DispatchMerchantWebhook;
 use App\Models\ApiKey;
+use App\Models\AppNotification;
 use App\Models\CheckoutSession;
 use App\Models\Merchant;
 use App\Models\WebhookDelivery;
@@ -312,17 +313,38 @@ class MerchantPortalController extends Controller
             ? ['phone' => preg_replace('/[\s\-]+/', '', $data['phone'])]
             : ['bank_name' => $data['bank_name'], 'account_number' => $data['account_number']];
 
+        $reference = 'SET-' . strtoupper(Str::random(8));
+        $amount = round((float) $data['amount'], 2);
+
         DB::table('settlements')->insert([
             'merchant_id' => $merchant->id,
-            'amount' => round((float) $data['amount'], 2),
+            'amount' => $amount,
             'currency' => 'KES',
             'channel' => $data['channel'],
             'destination' => json_encode($destination),
             'status' => 'pending',
-            'reference' => 'SET-' . strtoupper(Str::random(8)),
+            'reference' => $reference,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+
+        AppNotification::notifyMerchant(
+            $merchant->id,
+            'payout',
+            'Withdrawal Requested',
+            "Your payout request {$reference} for KES " . number_format($amount, 2) . ' via ' . strtoupper($data['channel']) . ' has been queued.',
+            '/merchant/payouts',
+            ['reference' => $reference, 'amount' => $amount]
+        );
+
+        AppNotification::notifyAdmin(
+            'payout',
+            'New Merchant Withdrawal',
+            "{$merchant->name} requested a payout of KES " . number_format($amount, 2) . " ({$reference}).",
+            '/admin/transactions',
+            ['merchant_id' => $merchant->id, 'reference' => $reference],
+            'admin'
+        );
 
         return redirect()->back()->with('success', 'Withdrawal request submitted for settlement.');
     }
@@ -363,6 +385,15 @@ class MerchantPortalController extends Controller
 
             DispatchMerchantWebhook::dispatch($session, 'payment.refunded');
         });
+
+        AppNotification::notifyMerchant(
+            $merchant->id,
+            'payment',
+            'Refund Issued',
+            "Refund of {$session->currency} " . number_format((float) $session->amount, 2) . " completed for {$session->merchant_reference}.",
+            '/merchant',
+            ['token' => $session->token, 'reference' => $session->merchant_reference]
+        );
 
         return redirect()->back()->with('success', "Session {$session->merchant_reference} has been refunded.");
     }
@@ -488,6 +519,31 @@ class MerchantPortalController extends Controller
         }
 
         DispatchMerchantWebhook::dispatch($delivery->checkoutSession, $delivery->event);
+
+        return redirect()->back();
+    }
+
+    public function markNotificationRead(Request $request, AppNotification $notification)
+    {
+        $merchant = $request->user()->merchant;
+
+        if ($notification->scope !== 'merchant' || $notification->merchant_id !== $merchant->id) {
+            abort(403);
+        }
+
+        $notification->markAsRead();
+
+        return redirect()->back();
+    }
+
+    public function markAllNotificationsRead(Request $request)
+    {
+        $merchant = $request->user()->merchant;
+
+        AppNotification::where('scope', 'merchant')
+            ->where('merchant_id', $merchant->id)
+            ->unread()
+            ->update(['read_at' => now()]);
 
         return redirect()->back();
     }

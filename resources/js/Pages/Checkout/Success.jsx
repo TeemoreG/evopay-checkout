@@ -14,6 +14,16 @@ const formatMethod = (method) => {
     return method || 'Evopay Checkout';
 };
 
+const formatPickupDate = (dateStr) => {
+    if (!dateStr) return 'To be scheduled';
+    return new Date(dateStr).toLocaleDateString('en-KE', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    });
+};
+
 export default function CheckoutSuccess({ order = null }) {
     const clear = useCart((s) => s.clear);
     const [receiptUrl, setReceiptUrl] = useState('');
@@ -27,14 +37,11 @@ export default function CheckoutSuccess({ order = null }) {
 
     const pickupName = order?.delivery?.pickup_location_name || 'Mombasa Cement Limited - Athi River Plant';
     const pickupAddress = order?.delivery?.pickup_location_address || 'Factory Depot, Athi River';
-    const pickupDate = order?.delivery?.pickup_date
-        ? new Date(order.delivery.pickup_date).toLocaleDateString('en-KE', {
-              weekday: 'short',
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric',
-          })
-        : 'Scheduled Date';
+    const mapsUrl = order?.google_maps_url || order?.delivery?.google_maps_url || null;
+
+    const scheduleStatus = order?.schedule_status || 'requested';
+    const requestedDate = order?.requested_pickup_date || order?.delivery?.pickup_date;
+    const confirmedDate = order?.confirmed_pickup_date;
 
     const paidDate = order?.created_at
         ? new Date(order.created_at).toLocaleString('en-KE', {
@@ -47,7 +54,11 @@ export default function CheckoutSuccess({ order = null }) {
         : null;
 
     const currentStage =
-        order?.status === 'delivered' ? 3 : order?.status === 'picked_up' ? 2 : 1;
+        order?.status === 'delivered'
+            ? 3
+            : order?.status === 'picked_up' || ['confirmed', 'rescheduled'].includes(scheduleStatus)
+                ? 2
+                : 1;
 
     const qrSrc = receiptUrl
         ? `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(receiptUrl)}`
@@ -140,34 +151,94 @@ export default function CheckoutSuccess({ order = null }) {
                                     )}
                                 </div>
 
-                                {/* Pickup Pass & Order Progress */}
+                                {/* Collection Depot & Two-Way Schedule Status */}
                                 <div className="py-5 space-y-4">
-                                    <div className="rounded-xl bg-brand-light border border-brand-border p-4 space-y-2">
-                                        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-primary">
-                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
-                                            </svg>
-                                            <span>Collection Depot &amp; Pass</span>
+                                    <div className="rounded-xl bg-brand-light border border-brand-border p-4 space-y-2.5">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-primary">
+                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+                                                </svg>
+                                                <span>Collection Depot</span>
+                                            </div>
+
+                                            <span
+                                                className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border ${
+                                                    scheduleStatus === 'confirmed'
+                                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                                        : scheduleStatus === 'rescheduled'
+                                                            ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                                            : 'bg-amber-50 text-amber-800 border-amber-200'
+                                                }`}
+                                            >
+                                                {scheduleStatus === 'confirmed'
+                                                    ? 'Schedule Confirmed'
+                                                    : scheduleStatus === 'rescheduled'
+                                                        ? 'Rescheduled by Depot'
+                                                        : 'Pending Depot Confirmation'}
+                                            </span>
                                         </div>
+
                                         <p className="text-sm font-bold text-brand-dark">{pickupName}</p>
                                         <p className="text-xs text-gray-500">{pickupAddress}</p>
-                                        <div className="pt-2 border-t border-brand-border flex items-center justify-between text-xs">
-                                            <span className="text-gray-500">Scheduled Pickup Date</span>
-                                            <span className="font-bold text-brand-dark">{pickupDate}</span>
-                                        </div>
-                                        {order.delivery?.pickup_notes && (
-                                            <p className="text-xs text-gray-500 pt-1">
-                                                Notes: {order.delivery.pickup_notes}
-                                            </p>
+
+                                        {mapsUrl && (
+                                            <div className="print:hidden">
+                                                <a
+                                                    href={mapsUrl}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="inline-flex items-center gap-1 text-xs font-bold text-brand-primary hover:underline"
+                                                >
+                                                    <span>See location on Google Maps</span>
+                                                    <span>→</span>
+                                                </a>
+                                            </div>
                                         )}
+
+                                        <div className="pt-2.5 border-t border-brand-border space-y-1.5 text-xs">
+                                            {confirmedDate ? (
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-gray-500">Confirmed Pickup Date</span>
+                                                    <span className="font-bold text-emerald-700">
+                                                        {formatPickupDate(confirmedDate)}
+                                                    </span>
+                                                </div>
+                                            ) : (
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-gray-500">Requested Pickup Date</span>
+                                                    <span className="font-bold text-brand-dark">
+                                                        {formatPickupDate(requestedDate)}
+                                                    </span>
+                                                </div>
+                                            )}
+
+                                            {scheduleStatus === 'requested' && (
+                                                <p className="text-[11px] text-gray-500 pt-0.5">
+                                                    The depot team will confirm or adjust your collection date via SMS and Email.
+                                                </p>
+                                            )}
+
+                                            {order.schedule_notes && (
+                                                <p className="text-xs text-brand-dark pt-1">
+                                                    Depot Note: {order.schedule_notes}
+                                                </p>
+                                            )}
+
+                                            {order.delivery?.pickup_notes && (
+                                                <p className="text-xs text-gray-500 pt-0.5">
+                                                    Your Note: {order.delivery.pickup_notes}
+                                                </p>
+                                            )}
+                                        </div>
                                     </div>
 
                                     {/* Compact Fulfillment Stepper */}
                                     <div className="grid grid-cols-3 gap-2 text-[11px] font-semibold">
                                         {[
-                                            { step: 1, label: 'Confirmed' },
-                                            { step: 2, label: 'Ready at Depot' },
+                                            { step: 1, label: 'Payment Paid' },
+                                            { step: 2, label: 'Schedule Confirmed' },
                                             { step: 3, label: 'Collected' },
                                         ].map((s) => {
                                             const active = currentStage >= s.step;
@@ -242,7 +313,7 @@ export default function CheckoutSuccess({ order = null }) {
                                             />
                                         </div>
                                         <p className="text-xs text-gray-500">
-                                            Scan to view or verify your collection pass online
+                                            Scan to view or verify your official receipt online
                                         </p>
                                     </div>
                                 )}

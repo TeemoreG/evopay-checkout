@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useForm, Head, router, Link } from '@inertiajs/react';
-import MainLayout from '../../Layouts/MainLayout';
+import { useForm, router } from '@inertiajs/react';
+import AdminLayout from '../../Layouts/AdminLayout';
 
 const formatKES = (v) =>
     'KSh ' + Number(v).toLocaleString('en-KE', { minimumFractionDigits: 0 });
@@ -32,7 +32,13 @@ export default function AdminIndex({
 
     const resetForm = () => {
         productForm.setData({
-            id: null, name: '', category: 'Hardware', weight: '', short_description: '', image_url: '', units: []
+            id: null,
+            name: '',
+            category: 'Hardware',
+            weight: '',
+            short_description: '',
+            image_url: '',
+            units: [],
         });
         productForm.clearErrors();
     };
@@ -60,7 +66,7 @@ export default function AdminIndex({
     };
 
     const editProduct = (product) => {
-        const mappedUnits = product.units.map(u => ({
+        const mappedUnits = product.units.map((u) => ({
             id: u.id,
             unit_type: u.unit_type,
             label: u.label,
@@ -84,7 +90,7 @@ export default function AdminIndex({
         if (confirm('Are you sure you want to delete this product? All variants will be lost.')) {
             router.delete(`/admin/products/${id}`, {
                 preserveScroll: true,
-                onSuccess: () => triggerSuccess('Product deleted successfully!')
+                onSuccess: () => triggerSuccess('Product deleted successfully!'),
             });
         }
     };
@@ -93,7 +99,12 @@ export default function AdminIndex({
         const defaultType = unit_measurements[0] || 'piece';
         productForm.setData('units', [
             ...productForm.data.units,
-            { id: null, unit_type: defaultType, label: `1 ${defaultType.charAt(0).toUpperCase() + defaultType.slice(1)}`, price: '' }
+            {
+                id: null,
+                unit_type: defaultType,
+                label: `1 ${defaultType.charAt(0).toUpperCase() + defaultType.slice(1)}`,
+                price: '',
+            },
         ]);
     };
 
@@ -110,23 +121,22 @@ export default function AdminIndex({
     };
 
     return (
-        <MainLayout minimal homeHref="/admin/demo-shop">
-            <Head title="Admin Dashboard" />
-
+        <AdminLayout title="Inventory & Products — Nyumba Admin" workspace="shop">
             {/* SUCCESS MODAL */}
             {showSuccessModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40 backdrop-blur-sm transition-opacity">
-                    <div className="bg-white rounded-2xl p-8 flex flex-col items-center shadow-2xl transform transition-transform scale-100 max-w-sm w-full mx-4 text-center">
-                        <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mb-4">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs">
+                    <div className="bg-white rounded-2xl p-8 flex flex-col items-center shadow-2xl max-w-sm w-full mx-4 text-center">
+                        <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-4">
                             <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path>
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
                             </svg>
                         </div>
-                        <h3 className="text-xl font-bold text-brand-dark mb-2">Success!</h3>
+                        <h3 className="text-xl font-bold text-brand-dark mb-2">Success</h3>
                         <p className="text-gray-500 text-sm">{successMessage}</p>
                         <button
+                            type="button"
                             onClick={() => setShowSuccessModal(false)}
-                            className="mt-6 px-6 py-2 bg-brand-dark text-white rounded-lg font-bold text-sm hover:bg-black transition w-full"
+                            className="mt-6 px-6 py-2 bg-brand-dark text-white rounded-lg font-bold text-sm hover:bg-black transition w-full cursor-pointer"
                         >
                             Continue
                         </button>
@@ -134,42 +144,28 @@ export default function AdminIndex({
                 </div>
             )}
 
-            <div className="mb-8 flex flex-wrap justify-between items-end gap-4">
-                <div>
-                    <h1 className="text-3xl font-extrabold text-brand-dark">Admin Dashboard</h1>
-                    <p className="text-gray-500 mt-1">Manage your store inventory, merchants, and pricing.</p>
-                </div>
-                <div className="flex flex-wrap gap-3">
-                    <Link href="/admin/merchants" className="bg-white border border-brand-border text-brand-dark px-5 py-2.5 rounded-lg font-bold text-sm hover:bg-gray-50 transition">
-                        Merchants
-                    </Link>
-                    <Link href="/admin/orders" className="bg-white border border-brand-border text-brand-dark px-5 py-2.5 rounded-lg font-bold text-sm hover:bg-gray-50 transition">
-                        Orders
-                    </Link>
-                    <Link href="/admin/settings" className="bg-white border border-brand-border text-brand-dark px-5 py-2.5 rounded-lg font-bold text-sm hover:bg-gray-50 transition">
-                        Settings
-                    </Link>
-                    <Link href="/shop" className="bg-brand-primary text-white px-5 py-2.5 rounded-lg font-bold text-sm hover:bg-brand-secondary transition">
-                        View Store &rarr;
-                    </Link>
-                    <button
-                        type="button"
-                        onClick={() => router.post('/logout')}
-                        className="bg-white border border-brand-border text-gray-600 px-4 py-2.5 rounded-lg font-bold text-sm hover:bg-gray-50 transition cursor-pointer"
-                    >
-                        Logout
-                    </button>
-                </div>
+            <div className="mb-8">
+                <span className="text-[11px] font-bold uppercase tracking-widest text-brand-primary">
+                    Nyumba Shop Admin
+                </span>
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-brand-dark mt-1">
+                    Inventory &amp; Products
+                </h1>
+                <p className="text-gray-500 mt-1 text-sm">
+                    Manage catalog products, weights, unit variants, and pricing.
+                </p>
             </div>
 
             <div className="grid lg:grid-cols-2 gap-8">
                 {/* LEFT: FORM */}
                 <div>
-                    <form onSubmit={submit} className="bg-white rounded-2xl border border-brand-border p-6 shadow-sm sticky top-24">
+                    <form onSubmit={submit} className="bg-white rounded-2xl border border-brand-border p-6 shadow-xs sticky top-8">
                         <div className="flex justify-between items-center mb-4">
                             <h2 className="text-lg font-bold">{isEditing ? 'Update Product' : 'Create Product'}</h2>
                             {isEditing && (
-                                <button type="button" onClick={resetForm} className="text-xs text-red-500 hover:underline">Cancel Edit</button>
+                                <button type="button" onClick={resetForm} className="text-xs text-red-500 hover:underline cursor-pointer">
+                                    Cancel Edit
+                                </button>
                             )}
                         </div>
 
@@ -235,26 +231,26 @@ export default function AdminIndex({
                                     onChange={(e) => productForm.setData('short_description', e.target.value)}
                                     className="w-full bg-brand-input rounded-lg px-4 py-2.5 text-sm"
                                     rows="3"
-                                ></textarea>
+                                />
                             </div>
 
                             <div className="border-t border-brand-border pt-4 mt-4">
                                 <div className="flex justify-between items-center mb-3">
                                     <div>
-                                        <h3 className="text-sm font-bold text-brand-dark">Variants & Measurements</h3>
-                                        <p className="text-[11px] text-gray-400">Manage measurement types in Settings</p>
+                                        <h3 className="text-sm font-bold text-brand-dark">Variants &amp; Measurements</h3>
+                                        <p className="text-[11px] text-gray-400">Manage measurement types in Depots &amp; Settings</p>
                                     </div>
                                     <button
                                         type="button"
                                         onClick={addVariantField}
-                                        className="text-xs bg-brand-primary/10 text-brand-primary font-bold px-3 py-1 rounded hover:bg-brand-primary/20 transition"
+                                        className="text-xs bg-brand-primary/10 text-brand-primary font-bold px-3 py-1 rounded hover:bg-brand-primary/20 transition cursor-pointer"
                                     >
                                         + Add Variant
                                     </button>
                                 </div>
 
                                 {productForm.data.units.length === 0 && (
-                                    <p className="text-xs text-gray-500 italic">No variants added yet. Click "+ Add Variant".</p>
+                                    <p className="text-xs text-gray-500">No variants added yet. Click "+ Add Variant".</p>
                                 )}
 
                                 <div className="space-y-3">
@@ -293,17 +289,19 @@ export default function AdminIndex({
                                                         type="number"
                                                         value={unit.price}
                                                         onChange={(e) => updateVariantField(index, 'price', e.target.value)}
-                                                        className="w-full bg-white rounded border border-brand-border px-2 py-1.5 text-sm font-mono"
+                                                        className="w-full bg-white rounded border border-brand-border px-2 py-1.5 text-sm font-semibold"
                                                         placeholder="1500"
                                                     />
                                                 </div>
                                                 <button
                                                     type="button"
                                                     onClick={() => removeVariantField(index)}
-                                                    className="text-red-500 hover:text-red-700 p-2"
+                                                    className="text-red-500 hover:text-red-700 p-2 cursor-pointer"
                                                     title="Remove Variant"
                                                 >
-                                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                    </svg>
                                                 </button>
                                             </div>
                                         );
@@ -314,7 +312,7 @@ export default function AdminIndex({
                             <button
                                 type="submit"
                                 disabled={productForm.processing}
-                                className="w-full mt-6 bg-brand-dark text-white py-3 rounded-lg font-bold hover:bg-black transition disabled:opacity-50"
+                                className="w-full mt-6 bg-brand-dark text-white py-3 rounded-lg font-bold hover:bg-black transition disabled:opacity-50 cursor-pointer"
                             >
                                 {isEditing ? 'Save Changes' : 'Create Product'}
                             </button>
@@ -323,35 +321,40 @@ export default function AdminIndex({
                 </div>
 
                 {/* RIGHT: LIVE INVENTORY LIST */}
-                <div className="bg-white rounded-2xl border border-brand-border p-6 shadow-sm max-h-[800px] overflow-y-auto">
+                <div className="bg-white rounded-2xl border border-brand-border p-6 shadow-xs max-h-[800px] overflow-y-auto">
                     <h2 className="text-lg font-bold mb-4">Inventory</h2>
                     <div className="space-y-4">
                         {products.map((p) => (
                             <div key={p.id} className="flex gap-4 p-4 border border-brand-border rounded-xl relative group">
-
                                 <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                    <button onClick={() => editProduct(p)} className="p-1.5 bg-blue-50 text-blue-600 rounded hover:bg-blue-100" title="Edit Product">
-                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                                    <button type="button" onClick={() => editProduct(p)} className="p-1.5 bg-blue-50 text-blue-600 rounded hover:bg-blue-100 cursor-pointer" title="Edit Product">
+                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                                        </svg>
                                     </button>
-                                    <button onClick={() => deleteProduct(p.id)} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100" title="Delete Product">
-                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                    <button type="button" onClick={() => deleteProduct(p.id)} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 cursor-pointer" title="Delete Product">
+                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                        </svg>
                                     </button>
                                 </div>
 
                                 <img src={p.image_url || 'https://via.placeholder.com/100'} alt={p.name} className="w-16 h-16 rounded-lg object-cover bg-gray-50 flex-shrink-0" />
                                 <div className="flex-1 pr-16">
                                     <h3 className="font-bold text-sm text-brand-dark">{p.name}</h3>
-                                    <p className="text-xs text-gray-500">{p.category} &middot; {p.sku} &middot; {p.weight || 0} KG</p>
+                                    <p className="text-xs text-gray-500">{p.category} · {p.sku} · {p.weight || 0} KG</p>
 
                                     <div className="mt-3 space-y-1.5">
                                         {p.units.length === 0 ? (
                                             <p className="text-xs text-red-500 font-medium bg-red-50 p-2 rounded">No variants added yet.</p>
                                         ) : (
-                                            p.units.map(u => {
+                                            p.units.map((u) => {
                                                 const price = u.price_breaks?.[0]?.unit_price;
                                                 return (
                                                     <div key={u.id} className="flex justify-between items-center text-xs bg-brand-light px-3 py-2 rounded-md border border-brand-border">
-                                                        <span className="font-medium text-brand-dark">{u.label} <span className="text-gray-400 font-normal">({u.unit_type})</span></span>
+                                                        <span className="font-medium text-brand-dark">
+                                                            {u.label} <span className="text-gray-400 font-normal">({u.unit_type})</span>
+                                                        </span>
                                                         <span className="font-bold text-brand-primary">{formatKES(price)}</span>
                                                     </div>
                                                 );
@@ -364,6 +367,6 @@ export default function AdminIndex({
                     </div>
                 </div>
             </div>
-        </MainLayout>
+        </AdminLayout>
     );
 }

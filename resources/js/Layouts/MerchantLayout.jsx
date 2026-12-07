@@ -1,14 +1,43 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { useState } from 'react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+
+const formatTimeAgo = (iso) => {
+    if (!iso) return '';
+    const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+    if (diffSec < 60) return 'Just now';
+    if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+    return new Date(iso).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' });
+};
 
 export default function MerchantLayout({ children, title = 'Evopay Wallet', merchant = {} }) {
-    const { url } = usePage();
+    const { url, props } = usePage();
     const path = url.split('?')[0];
+    const [notifOpen, setNotifOpen] = useState(false);
+
+    const notifications = props.notifications || { unread_count: 0, items: [] };
+    const unreadCount = Number(notifications.unread_count || 0);
+    const notifItems = notifications.items || [];
 
     const isActive = (matchPaths) => {
         return matchPaths.some((p) => {
             if (p === '/merchant') return path === '/merchant';
             return path.startsWith(p);
         });
+    };
+
+    const handleNotificationClick = (n) => {
+        if (!n.read_at) {
+            router.post(`/merchant/notifications/${n.id}/read`, {}, { preserveScroll: true });
+        }
+        setNotifOpen(false);
+        if (n.action_url) {
+            router.visit(n.action_url);
+        }
+    };
+
+    const markAllRead = () => {
+        router.post('/merchant/notifications/read-all', {}, { preserveScroll: true });
     };
 
     const navItems = [
@@ -102,13 +131,29 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
             {/* Desktop Sidebar (Hidden on mobile) */}
             <aside className="hidden lg:flex w-72 fixed inset-y-0 left-0 bg-white border-r border-gray-200 flex-col justify-between z-30">
                 <div>
-                    <div className="h-20 px-6 border-b border-gray-200 flex items-center justify-center">
+                    <div className="h-20 px-6 border-b border-gray-200 flex items-center justify-between gap-3">
                         <img
                             src="/images/logo.png"
                             onError={(e) => { e.currentTarget.src = '/assets/logo.png'; }}
                             alt="Evopay"
                             className="h-9 w-auto object-contain"
                         />
+
+                        <button
+                            type="button"
+                            onClick={() => setNotifOpen((v) => !v)}
+                            className="relative w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center transition cursor-pointer flex-shrink-0"
+                            title="Notifications"
+                        >
+                            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
+                            </svg>
+                            {unreadCount > 0 && (
+                                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E05A26] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                                    {unreadCount > 9 ? '9+' : unreadCount}
+                                </span>
+                            )}
+                        </button>
                     </div>
 
                     <nav className="p-4 space-y-1">
@@ -121,11 +166,11 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                                     style={{ WebkitTapHighlightColor: 'transparent' }}
                                     className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition select-none ${
                                         active
-                                            ? 'bg-[#E45C25]/10 text-[#E45C25] font-bold border border-[#E45C25]/20'
+                                            ? 'bg-[#E05A26]/10 text-[#E05A26] font-bold border border-[#E05A26]/20'
                                             : 'text-gray-600 font-semibold hover:text-gray-900 hover:bg-gray-100 border border-transparent'
                                     }`}
                                 >
-                                    <span className={active ? 'text-[#E45C25]' : 'text-gray-400'}>
+                                    <span className={active ? 'text-[#E05A26]' : 'text-gray-400'}>
                                         {item.renderIcon(active)}
                                     </span>
                                     <span>{item.name}</span>
@@ -152,12 +197,12 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                 )}
             </aside>
 
-            {/* Mobile FinTech Top Header (Hidden on desktop lg:) */}
+            {/* Mobile FinTech Top Header */}
             <header className="lg:hidden sticky top-0 z-30 w-full bg-white/95 backdrop-blur-md border-b border-gray-100 h-16 px-4 flex items-center justify-between flex-shrink-0">
                 <Link
                     href="/merchant/profile"
                     style={{ WebkitTapHighlightColor: 'transparent' }}
-                    className="flex items-center justify-center w-10 h-10 rounded-full bg-[#E45C25]/10 text-[#E45C25] font-black text-xs border border-[#E45C25]/25 overflow-hidden flex-shrink-0 active:scale-95 transition-transform"
+                    className="flex items-center justify-center w-10 h-10 rounded-full bg-[#E05A26]/10 text-[#E05A26] font-black text-xs border border-[#E05A26]/25 overflow-hidden flex-shrink-0 active:scale-95 transition-transform"
                 >
                     {merchant.logo_url ? (
                         <img src={merchant.logo_url} alt={merchant.name} className="w-full h-full object-cover" />
@@ -175,27 +220,105 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                     />
                 </div>
 
-                <Link
-                    href="/merchant/developers"
+                <button
+                    type="button"
+                    onClick={() => setNotifOpen((v) => !v)}
                     style={{ WebkitTapHighlightColor: 'transparent' }}
-                    className="relative w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center transition active:scale-95 flex-shrink-0"
+                    className="relative w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center transition active:scale-95 flex-shrink-0 cursor-pointer"
                     title="Notifications"
                 >
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
                     </svg>
-                    <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-red-500 ring-2 ring-white" />
-                </Link>
+                    {unreadCount > 0 && (
+                        <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E05A26] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                            {unreadCount > 9 ? '9+' : unreadCount}
+                        </span>
+                    )}
+                </button>
             </header>
 
-            {/* Main Content Workspace (Properly padded on desktop with lg:pl-72) */}
+            {/* Main Content Workspace */}
             <div className="flex-1 flex flex-col min-w-0 lg:pl-72 pb-24 lg:pb-12">
                 <main className="flex-1 w-full max-w-lg md:max-w-2xl lg:max-w-4xl mx-auto px-4 sm:px-6 pt-5 sm:pt-6 space-y-5 sm:space-y-6">
                     {children}
                 </main>
             </div>
 
-            {/* Mobile Bottom Navigation Bar (Hidden on desktop) */}
+            {/* Notification Drawer / Bottom Sheet */}
+            {notifOpen && (
+                <div
+                    onClick={() => setNotifOpen(false)}
+                    className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-end sm:items-start sm:justify-end p-0 sm:p-4"
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="bg-white border border-gray-200 rounded-t-3xl sm:rounded-2xl w-full sm:max-w-sm shadow-2xl overflow-hidden"
+                    >
+                        <div className="w-10 h-1 rounded-full bg-gray-300 mx-auto mt-3 sm:hidden" />
+                        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                            <div>
+                                <h3 className="text-sm font-extrabold text-gray-900">Activity &amp; Alerts</h3>
+                                <p className="text-[11px] text-gray-500">{unreadCount} unread notifications</p>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                {unreadCount > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={markAllRead}
+                                        className="text-xs font-bold text-[#E05A26] hover:underline cursor-pointer"
+                                    >
+                                        Mark all read
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => setNotifOpen(false)}
+                                    className="w-7 h-7 rounded-full bg-gray-100 text-gray-500 text-xs font-bold cursor-pointer"
+                                >
+                                    ×
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="max-h-[60vh] overflow-y-auto divide-y divide-gray-100">
+                            {notifItems.length === 0 ? (
+                                <div className="p-8 text-center text-xs text-gray-500">
+                                    No notifications yet. Payments, payouts, and webhook alerts will appear here.
+                                </div>
+                            ) : (
+                                notifItems.map((n) => (
+                                    <button
+                                        key={n.id}
+                                        type="button"
+                                        onClick={() => handleNotificationClick(n)}
+                                        className={`w-full text-left px-5 py-4 hover:bg-gray-50 transition flex items-start gap-3 cursor-pointer ${
+                                            !n.read_at ? 'bg-[#FFFBF9]' : 'bg-white'
+                                        }`}
+                                    >
+                                        <span
+                                            className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${
+                                                !n.read_at ? 'bg-[#E05A26]' : 'bg-transparent'
+                                            }`}
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-baseline justify-between gap-2">
+                                                <p className="text-xs font-bold text-gray-900 truncate">{n.title}</p>
+                                                <span className="text-[10px] text-gray-400 flex-shrink-0">
+                                                    {formatTimeAgo(n.created_at)}
+                                                </span>
+                                            </div>
+                                            <p className="text-xs text-gray-600 mt-0.5 leading-relaxed">{n.body}</p>
+                                        </div>
+                                    </button>
+                                ))
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Mobile Bottom Navigation Bar */}
             <nav
                 className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-gray-100 grid grid-cols-4 items-center h-[68px] px-2 shadow-[0_-6px_24px_rgba(0,0,0,0.06)] select-none"
                 style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
@@ -212,7 +335,7 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                             <div
                                 className={`w-14 h-8 rounded-full flex items-center justify-center transition-all duration-200 ${
                                     active
-                                        ? 'bg-[#E45C25]/15 text-[#E45C25]'
+                                        ? 'bg-[#E05A26]/15 text-[#E05A26]'
                                         : 'bg-transparent text-gray-400'
                                 }`}
                             >
@@ -222,7 +345,7 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                             <span
                                 className={`text-[11px] leading-none tracking-tight transition-colors duration-150 ${
                                     active
-                                        ? 'font-bold text-[#E45C25]'
+                                        ? 'font-bold text-[#E05A26]'
                                         : 'font-medium text-gray-500'
                                 }`}
                             >

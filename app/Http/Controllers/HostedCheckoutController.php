@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\DispatchMerchantWebhook;
+use App\Models\AppNotification;
 use App\Models\CheckoutSession;
 use App\Services\AirtelMoneyService;
 use App\Services\MpgsService;
 use App\Services\MpesaService;
+use App\Services\TiaraSmsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -149,6 +151,70 @@ class HostedCheckoutController extends Controller
         }
     }
 
+    public function mpesaCallback(Request $request): JsonResponse
+    {
+        Log::info('M-Pesa Callback Received:', $request->all());
+
+        $callbackData = $request->input('Body.stkCallback');
+
+        if (!$callbackData || empty($callbackData['CheckoutRequestID'])) {
+            return response()->json(['ResultCode' => 1, 'ResultDesc' => 'Invalid payload']);
+        }
+
+        $checkoutRequestId = $callbackData['CheckoutRequestID'];
+        $resultCode = (int) ($callbackData['ResultCode'] ?? 1);
+        $resultDesc = $callbackData['ResultDesc'] ?? 'Payment failed.';
+
+        $session = CheckoutSession::where('mpesa_request_id', $checkoutRequestId)->first();
+
+        if ($session) {
+            $items = $callbackData['CallbackMetadata']['Item'] ?? [];
+            $receipt = collect($items)->firstWhere('Name', 'MpesaReceiptNumber')['Value'] ?? null;
+
+            $dispatchedEvent = DB::transaction(function () use ($session, $resultCode, $resultDesc, $receipt) {
+                $locked = CheckoutSession::where('id', $session->id)->lockForUpdate()->first();
+
+                if (!$locked) {
+                    return null;
+                }
+
+                if ($resultCode === 0) {
+                    if ($locked->status !== 'paid') {
+                        $locked->markAsPaid('mpesa', $receipt);
+                        Log::info("CheckoutSession {$locked->token} paid successfully. Receipt: {$receipt}");
+                        return 'payment.succeeded';
+                    }
+
+                    if (empty($locked->mpesa_receipt) && !empty($receipt)) {
+                        $locked->update(['mpesa_receipt' => $receipt]);
+                        Log::info("CheckoutSession {$locked->token} backfilled M-Pesa receipt after STK Query: {$receipt}");
+                    }
+
+                    return null;
+                }
+
+                if ($locked->status === 'pending') {
+                    $locked->markAsFailed($this->mapMpesaError($resultCode, $resultDesc));
+                    Log::warning("CheckoutSession {$locked->token} failed ({$resultCode}): {$resultDesc}");
+                    return 'payment.failed';
+                }
+
+                return null;
+            });
+
+            if ($dispatchedEvent) {
+                $session->refresh();
+                DispatchMerchantWebhook::dispatch($session, $dispatchedEvent);
+                $this->notifyGatewayOutcome($session, $dispatchedEvent);
+            }
+        }
+
+        return response()->json([
+            'ResultCode' => 0,
+            'ResultDesc' => 'Callback received successfully',
+        ]);
+    }
+
     public function airtelShow(string $token): Response|\Illuminate\Http\RedirectResponse
     {
         $session = CheckoutSession::with('merchant')->where('token', $token)->firstOrFail();
@@ -280,6 +346,7 @@ class HostedCheckoutController extends Controller
         if ($dispatchedEvent) {
             $session->refresh();
             DispatchMerchantWebhook::dispatch($session, $dispatchedEvent);
+            $this->notifyGatewayOutcome($session, $dispatchedEvent);
         }
 
         return response()->json(['status' => 'ok'], 200);
@@ -336,6 +403,7 @@ class HostedCheckoutController extends Controller
 
                     if ($dispatchedEvent) {
                         DispatchMerchantWebhook::dispatch($session, $dispatchedEvent);
+                        $this->notifyGatewayOutcome($session, $dispatchedEvent);
                     }
                 } catch (\Throwable $e) {
                     Log::warning("STK Query fallback error for {$session->token}: " . $e->getMessage());
@@ -381,6 +449,7 @@ class HostedCheckoutController extends Controller
 
                     if ($dispatchedEvent) {
                         DispatchMerchantWebhook::dispatch($session, $dispatchedEvent);
+                        $this->notifyGatewayOutcome($session, $dispatchedEvent);
                     }
                 } catch (\Throwable $e) {
                     Log::warning("Airtel Enquiry fallback error for {$session->token}: " . $e->getMessage());
@@ -516,6 +585,7 @@ class HostedCheckoutController extends Controller
 
                 if ($shouldDispatch) {
                     DispatchMerchantWebhook::dispatch($session, 'payment.succeeded');
+                    $this->notifyGatewayOutcome($session, 'payment.succeeded');
                 }
 
                 return $this->redirectToMerchantSuccess($session);
@@ -534,6 +604,7 @@ class HostedCheckoutController extends Controller
             if ($shouldDispatch) {
                 $session->refresh();
                 DispatchMerchantWebhook::dispatch($session, 'payment.failed');
+                $this->notifyGatewayOutcome($session, 'payment.failed');
             }
 
             return redirect()->route('gateway.show', [
@@ -554,6 +625,7 @@ class HostedCheckoutController extends Controller
             if ($shouldDispatch) {
                 $session->refresh();
                 DispatchMerchantWebhook::dispatch($session, 'payment.failed');
+                $this->notifyGatewayOutcome($session, 'payment.failed');
             }
 
             return redirect()->route('gateway.show', [
@@ -607,6 +679,7 @@ class HostedCheckoutController extends Controller
                 $session->refresh();
                 Log::info("CheckoutSession {$session->token} marked PAID via MPGS Webhook.");
                 DispatchMerchantWebhook::dispatch($session, 'payment.succeeded');
+                $this->notifyGatewayOutcome($session, 'payment.succeeded');
             }
         } elseif (
             in_array($result, ['FAILURE', 'ERROR'], true)
@@ -629,6 +702,7 @@ class HostedCheckoutController extends Controller
                 $session->refresh();
                 Log::warning("CheckoutSession {$session->token} marked FAILED via MPGS Webhook: {$reason}");
                 DispatchMerchantWebhook::dispatch($session, 'payment.failed');
+                $this->notifyGatewayOutcome($session, 'payment.failed');
             }
         }
 
@@ -674,6 +748,50 @@ class HostedCheckoutController extends Controller
                 'logo_url' => $session->merchant->logo_url,
             ],
         ]);
+    }
+
+    private function notifyGatewayOutcome(CheckoutSession $session, string $event): void
+    {
+        try {
+            $session->loadMissing('merchant');
+            $amountFormatted = number_format((float) $session->amount, 2);
+
+            if ($event === 'payment.succeeded') {
+                $method = strtoupper((string) ($session->payment_method ?: 'evopay'));
+                AppNotification::notifyMerchant(
+                    $session->merchant_id,
+                    'payment',
+                    'Payment Received',
+                    "{$session->currency} {$amountFormatted} paid via {$method} (Ref: {$session->merchant_reference}).",
+                    '/merchant',
+                    ['token' => $session->token, 'reference' => $session->merchant_reference]
+                );
+
+                // Send SMS receipt for Payment Link payers (Nyumba Shop sends its own order receipt)
+                if (($session->metadata['source'] ?? null) === 'payment_link' && !empty($session->customer['phone'])) {
+                    $merchantName = $session->merchant?->name ?? 'Evopay Merchant';
+                    $receiptUrl = route('gateway.success', $session->token);
+                    $sms = "{$merchantName}: Payment of {$session->currency} {$amountFormatted} confirmed (Ref: {$session->merchant_reference}). Receipt: {$receiptUrl}";
+                    app(TiaraSmsService::class)->sendSms(
+                        $session->customer['phone'],
+                        $sms,
+                        "pl-{$session->merchant_reference}",
+                        ['event' => 'session.paid', 'checkout_session_id' => $session->id]
+                    );
+                }
+            } elseif ($event === 'payment.failed') {
+                AppNotification::notifyMerchant(
+                    $session->merchant_id,
+                    'payment',
+                    'Payment Failed',
+                    "Payment attempt failed for {$session->merchant_reference}: " . ($session->failure_reason ?: 'Cancelled or declined.'),
+                    '/merchant',
+                    ['token' => $session->token, 'reference' => $session->merchant_reference]
+                );
+            }
+        } catch (\Throwable $e) {
+            Log::warning("Gateway notification error for {$session->token}: " . $e->getMessage());
+        }
     }
 
     private function mapMpesaError(int $code, string $fallback): string

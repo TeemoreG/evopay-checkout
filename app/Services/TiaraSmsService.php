@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\NotificationLog;
 use App\Models\Order;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -23,7 +24,6 @@ class TiaraSmsService
 
     /**
      * Normalize Kenyan phone numbers strictly to 2547XXXXXXXX or 2541XXXXXXXX.
-     * Matches your Tiara production formatting rules.
      */
     public function normalizePhone(?string $phone): ?string
     {
@@ -60,19 +60,41 @@ class TiaraSmsService
     }
 
     /**
-     * Send a single SMS via Tiara Connect.
-     * Safe fire-and-forget: never throws exceptions so payments are never interrupted.
+     * Send a single SMS via Tiara Connect and record the result in notification_logs.
      */
-    public function sendSms(string $to, string $message, ?string $refId = null): array
+    public function sendSms(string $to, string $message, ?string $refId = null, array $context = []): array
     {
+        $phone = $this->normalizePhone($to);
+
         if (!$this->enabled || !$this->apiKey) {
             Log::info("[Tiara SMS] Skipped (SMS disabled or missing API key) for {$to}");
+            $this->recordLog([
+                'recipient' => $phone ?: $to,
+                'subject' => $refId,
+                'message' => $message,
+                'event' => $context['event'] ?? null,
+                'status' => 'skipped',
+                'error' => 'SMS disabled or missing API key',
+                'order_id' => $context['order_id'] ?? null,
+                'checkout_session_id' => $context['checkout_session_id'] ?? null,
+            ]);
+
             return ['success' => false, 'error' => 'SMS disabled or missing API key'];
         }
 
-        $phone = $this->normalizePhone($to);
         if (!$phone) {
             Log::warning("[Tiara SMS] Invalid phone format: {$to}");
+            $this->recordLog([
+                'recipient' => $to,
+                'subject' => $refId,
+                'message' => $message,
+                'event' => $context['event'] ?? null,
+                'status' => 'failed',
+                'error' => "Invalid phone format: {$to}",
+                'order_id' => $context['order_id'] ?? null,
+                'checkout_session_id' => $context['checkout_session_id'] ?? null,
+            ]);
+
             return ['success' => false, 'error' => "Invalid phone: {$to}"];
         }
 
@@ -97,20 +119,55 @@ class TiaraSmsService
 
             if ($status === 'SUCCESS' || $statusCode === '0') {
                 Log::info("[Tiara SMS] Sent to {$phone} (Ref: {$refId})");
+                $this->recordLog([
+                    'recipient' => $phone,
+                    'subject' => $refId,
+                    'message' => $message,
+                    'event' => $context['event'] ?? null,
+                    'status' => 'sent',
+                    'provider_response' => $data,
+                    'order_id' => $context['order_id'] ?? null,
+                    'checkout_session_id' => $context['checkout_session_id'] ?? null,
+                    'sent_at' => now(),
+                ]);
+
                 return ['success' => true, 'data' => $data];
             }
 
             $desc = $data['desc'] ?? $data['message'] ?? 'Tiara rejected request';
             Log::warning("[Tiara SMS] Rejected for {$phone}: {$desc}");
+            $this->recordLog([
+                'recipient' => $phone,
+                'subject' => $refId,
+                'message' => $message,
+                'event' => $context['event'] ?? null,
+                'status' => 'failed',
+                'provider_response' => $data,
+                'error' => $desc,
+                'order_id' => $context['order_id'] ?? null,
+                'checkout_session_id' => $context['checkout_session_id'] ?? null,
+            ]);
+
             return ['success' => false, 'error' => $desc];
         } catch (\Throwable $e) {
             Log::error("[Tiara SMS] Exception sending to {$phone}: " . $e->getMessage());
+            $this->recordLog([
+                'recipient' => $phone,
+                'subject' => $refId,
+                'message' => $message,
+                'event' => $context['event'] ?? null,
+                'status' => 'failed',
+                'error' => $e->getMessage(),
+                'order_id' => $context['order_id'] ?? null,
+                'checkout_session_id' => $context['checkout_session_id'] ?? null,
+            ]);
+
             return ['success' => false, 'error' => $e->getMessage()];
         }
     }
 
     /**
-     * Build and send customer order confirmation SMS with pickup location, date, and receipt link.
+     * Build and send customer order confirmation SMS with depot, requested/confirmed date, and PDF receipt link.
      */
     public function sendOrderReceipt(Order $order): array
     {
@@ -126,14 +183,34 @@ class TiaraSmsService
 
         $amount = number_format((float) $order->total_amount, 0);
         $pickupLoc = $order->delivery['pickup_location_name'] ?? 'Store';
-        $pickupDate = !empty($order->delivery['pickup_date'])
-            ? date('d M Y', strtotime($order->delivery['pickup_date']))
-            : 'Scheduled Date';
+
+        $dateRaw = $order->confirmed_pickup_date?->format('Y-m-d')
+            ?? $order->requested_pickup_date?->format('Y-m-d')
+            ?? ($order->delivery['pickup_date'] ?? null);
+
+        $pickupDate = $dateRaw ? date('d M Y', strtotime($dateRaw)) : 'Scheduled Date';
+        $schedLabel = in_array($order->schedule_status, ['confirmed', 'rescheduled'], true)
+            ? "Pickup confirmed: {$pickupLoc} on {$pickupDate}."
+            : "Depot: {$pickupLoc}. Requested: {$pickupDate} (awaiting depot confirmation).";
 
         $receiptUrl = route('shop.receipt.show', ['order' => $order->order_number]);
+        $message = "{$greeting}payment of KSh {$amount} for {$order->order_number} confirmed! {$schedLabel} Receipt PDF: {$receiptUrl}";
 
-        $message = "{$greeting}payment of KSh {$amount} for {$order->order_number} confirmed! Pickup: {$pickupLoc} on {$pickupDate}. Receipt: {$receiptUrl}";
+        return $this->sendSms($rawPhone, $message, "auto-{$order->order_number}", [
+            'event' => 'order.paid',
+            'order_id' => $order->id,
+        ]);
+    }
 
-        return $this->sendSms($rawPhone, $message, "auto-{$order->order_number}");
+    private function recordLog(array $attributes): void
+    {
+        try {
+            NotificationLog::create(array_merge([
+                'channel' => 'sms',
+                'provider' => 'tiara_sms',
+            ], $attributes));
+        } catch (\Throwable $e) {
+            Log::warning('NotificationLog SMS write failed: ' . $e->getMessage());
+        }
     }
 }

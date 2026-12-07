@@ -2,306 +2,310 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Receipt — {{ $order->order_number }}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        * { box-sizing: border-box; }
+        @page {
+            size: A4 portrait;
+            margin: 18mm;
+        }
+        * {
+            box-sizing: border-box;
+        }
         body {
             margin: 0;
-            padding: 24px 12px;
-            background: #F9FAFB;
-            font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            padding: 0;
+            font-family: 'DejaVu Sans', Helvetica, Arial, sans-serif;
             color: #1A1A1A;
-            -webkit-font-smoothing: antialiased;
+            background: #FFFFFF;
+            font-size: 12px;
+            line-height: 1.45;
         }
-        .receipt-card {
-            max-width: 480px;
+        .sheet {
+            width: 100%;
+            max-width: 460px;
             margin: 0 auto;
-            background: #ffffff;
-            border-radius: 24px;
-            border: 1px solid #E5E7EB;
-            padding: 30px 24px;
-            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
         }
         .header {
             text-align: center;
-            border-bottom: 2px solid #E05A26;
-            padding-bottom: 18px;
-            margin-bottom: 18px;
+            padding-bottom: 14px;
+            border-bottom: 1.5px solid #1A1A1A;
         }
-        .merchant-logo {
-            height: 42px;
-            max-width: 160px;
-            object-fit: contain;
+        .evopay-logo {
+            height: 34px;
             margin-bottom: 8px;
         }
-        .header h1 {
+        .business-name {
             margin: 0;
-            font-size: 19px;
-            font-weight: 800;
-            letter-spacing: -0.01em;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
             color: #1A1A1A;
         }
-        .header p {
+        .subtitle {
             margin: 4px 0 0;
             font-size: 11px;
-            color: #E05A26;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
+            color: #555555;
         }
-        .badge {
-            display: inline-block;
-            padding: 3px 10px;
-            background: #ecfdf5;
-            color: #047857;
-            border: 1px solid #a7f3d0;
-            border-radius: 999px;
-            font-size: 10px;
-            font-weight: 700;
-            text-transform: uppercase;
-        }
-        .total-box {
-            text-align: center;
-            padding: 16px 0;
-            border-bottom: 1px solid #F3F4F6;
-        }
-        .total-box .amount {
-            font-size: 34px;
-            font-weight: 900;
-            color: #E05A26;
-            margin: 4px 0 0;
-            letter-spacing: -0.02em;
-        }
-        .meta-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-            padding: 16px 0;
-            border-bottom: 1px solid #F3F4F6;
-            font-size: 12px;
-        }
-        .meta-grid .label {
-            color: #6B7280;
-            font-size: 10px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            margin-bottom: 2px;
-        }
-        .meta-grid .val {
-            font-weight: 700;
-            color: #1A1A1A;
-            word-break: break-all;
-        }
-        .pickup-box {
-            background: #FFFBF9;
-            border: 1.5px solid #FDE6DB;
-            border-radius: 14px;
-            padding: 15px;
-            margin: 16px 0;
-            font-size: 12px;
-        }
-        .pickup-box .title {
-            color: #E05A26;
-            font-weight: 800;
-            text-transform: uppercase;
-            font-size: 10px;
-            letter-spacing: 0.06em;
-            margin: 0 0 4px;
-        }
-        .pickup-box .name {
-            font-size: 14px;
-            font-weight: 800;
-            color: #1A1A1A;
-            margin: 0;
-        }
-        .pickup-box .date {
-            margin-top: 8px;
-            padding-top: 8px;
-            border-top: 1px dashed #FDE6DB;
-            font-size: 12px;
-            color: #1A1A1A;
-        }
-        table {
+        .meta-table {
             width: 100%;
             border-collapse: collapse;
+            margin: 14px 0;
             font-size: 12px;
-            margin-top: 12px;
         }
-        th {
-            text-align: left;
-            padding: 8px 0;
-            color: #6B7280;
-            font-size: 10px;
+        .meta-table td {
+            padding: 3px 0;
+            vertical-align: top;
+        }
+        .meta-label {
+            color: #555555;
+            width: 40%;
+        }
+        .meta-value {
+            text-align: right;
+            font-weight: 700;
+            color: #1A1A1A;
+        }
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+            font-size: 12px;
+        }
+        .items-table th {
+            padding: 7px 0;
+            border-bottom: 1.5px solid #1A1A1A;
+            font-size: 11px;
+            font-weight: 700;
             text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: #1A1A1A;
+        }
+        .items-table td {
+            padding: 8px 0;
+            border-bottom: 1px solid #F0F0F0;
+            vertical-align: top;
+        }
+        .item-unit {
+            font-size: 10px;
+            color: #6B7280;
+            margin-top: 2px;
+        }
+        .totals-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            border-top: 1px solid #D1D5DB;
+            font-size: 12px;
+        }
+        .totals-table td {
+            padding: 4px 0;
+        }
+        .totals-label {
+            color: #555555;
+        }
+        .totals-value {
+            text-align: right;
+            font-weight: 700;
+        }
+        .grand-row td {
+            padding-top: 10px;
+            border-top: 1.5px solid #1A1A1A;
+            font-size: 17px;
+            font-weight: 700;
+            color: #1A1A1A;
+        }
+        .qr-block {
+            text-align: center;
+            margin-top: 22px;
+            padding-bottom: 16px;
             border-bottom: 1px solid #E5E7EB;
         }
-        td {
-            padding: 8px 0;
-            border-bottom: 1px solid #F9FAFB;
+        .qr-img {
+            width: 128px;
+            height: 128px;
+            margin-bottom: 8px;
         }
-        .actions {
-            margin-top: 24px;
-            display: flex;
-            gap: 10px;
+        .qr-caption {
+            margin: 0 0 6px;
+            font-size: 11px;
+            color: #555555;
         }
-        .btn {
-            flex: 1;
-            padding: 13px;
-            border-radius: 12px;
+        .status-notice {
+            margin: 0;
             font-size: 13px;
             font-weight: 700;
-            text-align: center;
-            text-decoration: none;
-            cursor: pointer;
-            border: none;
-            transition: opacity 0.2s;
+            color: #E05A26;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
         }
-        .btn-print {
-            background: #1A1A1A;
-            color: #ffffff;
-        }
-        .btn-shop {
-            background: #ffffff;
-            color: #1A1A1A;
-            border: 1px solid #E5E7EB;
+        .status-sub {
+            margin: 4px 0 0;
+            font-size: 10px;
+            color: #6B7280;
         }
         .footer {
-            margin-top: 22px;
             text-align: center;
-            font-size: 11px;
-            color: #9CA3AF;
-            border-top: 1px solid #F3F4F6;
             padding-top: 14px;
-            line-height: 1.5;
+            font-size: 11px;
+            color: #555555;
         }
-
-        @media print {
-            body { background: #ffffff; padding: 0; }
-            .receipt-card { border: none; box-shadow: none; padding: 0; max-width: 100%; }
-            .actions { display: none !important; }
+        .footer-thanks {
+            margin: 0 0 4px;
+            font-size: 14px;
+            font-weight: 700;
+            color: #1A1A1A;
+        }
+        .footer-brand {
+            margin: 0;
+            font-size: 10px;
+            color: #6B7280;
         }
     </style>
 </head>
 @php
     $merchantName = $merchant->name ?? 'Nyumba Cement';
-    $merchantLogo = $merchant->logo_url ?? null;
+    $supportPhone = $merchant->support_phone ?? '+254 790 200 200';
+    $supportEmail = $merchant->support_email ?? 'sales@tuffsteel.co.ke';
+
+    $delivery = $order->delivery ?? [];
+    $depotName = $delivery['pickup_location_name'] ?? 'Mombasa Cement Limited - Athi River Plant';
+    $depotAddress = $delivery['pickup_location_address'] ?? 'Factory Depot, Athi River';
+
+    $schedStatus = $order->schedule_status ?? 'requested';
+    $displayDateRaw = $order->confirmed_pickup_date
+        ? $order->confirmed_pickup_date->format('Y-m-d')
+        : ($order->requested_pickup_date
+            ? $order->requested_pickup_date->format('Y-m-d')
+            : ($delivery['pickup_date'] ?? null));
+    $displayDate = $displayDateRaw ? date('d M Y', strtotime($displayDateRaw)) : 'To be scheduled';
+
+    $methodRaw = strtolower((string) ($order->payment_method ?? ''));
+    $paymentLabel = str_contains($methodRaw, 'mpesa')
+        ? 'M-Pesa'
+        : (str_contains($methodRaw, 'airtel')
+            ? 'Airtel Money'
+            : (str_contains($methodRaw, 'card') || str_contains($methodRaw, 'mpgs') ? 'Card' : 'Evopay'));
+    if ($order->mpesa_receipt) {
+        $paymentLabel .= ' · ' . $order->mpesa_receipt;
+    }
+
+    $statusHeadline = match ($schedStatus) {
+        'confirmed' => 'COLLECTION CONFIRMED · ' . strtoupper($displayDate),
+        'rescheduled' => 'SCHEDULE UPDATED · ' . strtoupper($displayDate),
+        default => 'PENDING DEPOT CONFIRMATION',
+    };
 @endphp
 <body>
-    <div class="receipt-card">
-        <!-- Merchant Branding Header -->
+    <div class="sheet">
+        <!-- Brand Header -->
         <div class="header">
-            @if($merchantLogo)
-                <img src="{{ $merchantLogo }}" alt="{{ $merchantName }}" class="merchant-logo"><br>
+            @if(!empty($logoBase64))
+                <img src="{{ $logoBase64 }}" alt="Evopay" class="evopay-logo"><br>
             @endif
-            <span class="badge">Official Receipt</span>
-            <h1 style="margin-top: 8px;">{{ $merchantName }}</h1>
-            <p>Authorized Collection Pass</p>
+            <h1 class="business-name">{{ $merchantName }}</h1>
+            <p class="subtitle">Official Payment Receipt &amp; Collection Pass</p>
+            <p class="subtitle">{{ $depotName }}</p>
         </div>
 
-        <div class="total-box">
-            <span class="badge" style="background:#ecfdf5; color:#047857; border-color:#a7f3d0;">
-                ✓ {{ strtoupper($order->status) }}
-            </span>
-            <div class="amount">
-                KSh {{ number_format((float)$order->total_amount, 0) }}
-            </div>
-            <div style="font-size: 11px; color: #6B7280; margin-top: 4px;">
-                Paid on {{ $order->created_at ? $order->created_at->format('d M Y, h:i A') : 'Today' }}
-            </div>
-        </div>
+        <!-- Metadata -->
+        <table class="meta-table">
+            <tr>
+                <td class="meta-label">Order</td>
+                <td class="meta-value">{{ $order->order_number }}</td>
+            </tr>
+            <tr>
+                <td class="meta-label">Customer</td>
+                <td class="meta-value">
+                    {{ $order->customer['name'] ?? 'Customer' }}
+                    @if(!empty($order->customer['phone']))
+                        · {{ $order->customer['phone'] }}
+                    @endif
+                </td>
+            </tr>
+            <tr>
+                <td class="meta-label">Date</td>
+                <td class="meta-value">{{ $order->created_at ? $order->created_at->format('d M Y H:i') : now()->format('d M Y H:i') }}</td>
+            </tr>
+            <tr>
+                <td class="meta-label">Payment</td>
+                <td class="meta-value">{{ $paymentLabel }}</td>
+            </tr>
+            <tr>
+                <td class="meta-label">{{ $order->confirmed_pickup_date ? 'Confirmed Pickup' : 'Requested Pickup' }}</td>
+                <td class="meta-value">{{ $displayDate }}</td>
+            </tr>
+            <tr>
+                <td class="meta-label">Depot Address</td>
+                <td class="meta-value">{{ $depotAddress }}</td>
+            </tr>
+        </table>
 
-        <div class="meta-grid">
-            <div>
-                <div class="label">Order Number</div>
-                <div class="val">{{ $order->order_number }}</div>
-            </div>
-            <div style="text-align: right;">
-                <div class="label">M-Pesa Receipt</div>
-                <div class="val" style="color: #047857;">{{ $order->mpesa_receipt ?: 'Verified' }}</div>
-            </div>
-            <div>
-                <div class="label">Customer</div>
-                <div class="val">{{ $order->customer['name'] ?? 'Customer' }}</div>
-            </div>
-            <div style="text-align: right;">
-                <div class="label">Phone</div>
-                <div class="val">{{ $order->customer['phone'] ?? '—' }}</div>
-            </div>
-        </div>
-
-        <!-- Collection Depot Details -->
-        <div class="pickup-box">
-            <div class="title">Collection Depot</div>
-            <p class="name">{{ $order->delivery['pickup_location_name'] ?? 'Mombasa Cement Limited - Athi River Plant' }}</p>
-            <div style="color: #6B7280; font-size: 11px; margin-top: 2px;">
-                {{ $order->delivery['pickup_location_address'] ?? 'Factory Depot, Athi River' }}
-            </div>
-            <div class="date">
-                Scheduled Pickup: <strong style="color: #E05A26;">{{ !empty($order->delivery['pickup_date']) ? date('l, d M Y', strtotime($order->delivery['pickup_date'])) : 'To Be Scheduled' }}</strong>
-            </div>
-            @if(!empty($order->delivery['pickup_notes']))
-                <div style="margin-top: 6px; font-size: 11px; font-style: italic; color: #6B7280;">
-                    Pickup Notes: {{ $order->delivery['pickup_notes'] }}
-                </div>
-            @endif
-        </div>
-
-        <!-- Items Table -->
-        <table>
+        <!-- Items -->
+        <table class="items-table">
             <thead>
                 <tr>
-                    <th>Item</th>
-                    <th style="text-align: center;">Qty</th>
-                    <th style="text-align: right;">Total</th>
+                    <th style="text-align: left;">ITEM</th>
+                    <th style="text-align: center; width: 60px;">QTY</th>
+                    <th style="text-align: right; width: 110px;">TOTAL</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach(($order->items ?? []) as $it)
                     <tr>
                         <td>
-                            <strong>{{ $it['productName'] ?? 'Product' }}</strong>
+                            <div style="font-weight: 700;">{{ $it['productName'] ?? 'Product' }}</div>
                             @if(!empty($it['unitLabel']))
-                                <div style="font-size: 10px; color: #6B7280;">{{ $it['unitLabel'] }}</div>
+                                <div class="item-unit">{{ $it['unitLabel'] }}</div>
                             @endif
                         </td>
-                        <td style="text-align: center; font-weight: 600;">{{ $it['qty'] ?? 1 }}</td>
-                        <td style="text-align: right; font-weight: 700;">
-                            KSh {{ number_format((float)($it['lineTotal'] ?? 0), 0) }}
-                        </td>
+                        <td style="text-align: center; font-weight: 700;">{{ $it['qty'] ?? 1 }}</td>
+                        <td style="text-align: right; font-weight: 700;">{{ number_format((float)($it['lineTotal'] ?? 0), 2) }}</td>
                     </tr>
                 @endforeach
-                <tr>
-                    <td colspan="2" style="font-weight: 700; padding-top: 10px; border-top: 1px solid #E5E7EB;">Store Pickup</td>
-                    <td style="text-align: right; font-weight: 700; color: #047857; padding-top: 10px; border-top: 1px solid #E5E7EB;">FREE</td>
-                </tr>
-                <tr>
-                    <td colspan="2" style="font-size: 13px; font-weight: 800; padding-top: 8px;">Total Paid</td>
-                    <td style="text-align: right; font-size: 16px; font-weight: 800; color: #E05A26; padding-top: 8px;">
-                        KSh {{ number_format((float)$order->total_amount, 0) }}
-                    </td>
-                </tr>
             </tbody>
         </table>
 
-        <!-- Actions -->
-        <div class="actions">
-            <button type="button" class="btn btn-print" onclick="window.print()">
-                🖨️ Print / Save PDF
-            </button>
-            <a href="/shop" class="btn btn-shop">
-                Back to Store
-            </a>
+        <!-- Totals -->
+        <table class="totals-table">
+            <tr>
+                <td class="totals-label" style="padding-top: 8px;">Subtotal</td>
+                <td class="totals-value" style="padding-top: 8px;">KES {{ number_format((float)$order->total_amount, 2) }}</td>
+            </tr>
+            <tr>
+                <td class="totals-label" style="padding-bottom: 8px;">Store Pickup</td>
+                <td class="totals-value" style="padding-bottom: 8px;">FREE</td>
+            </tr>
+            <tr class="grand-row">
+                <td>TOTAL</td>
+                <td style="text-align: right;">KES {{ number_format((float)$order->total_amount, 2) }}</td>
+            </tr>
+        </table>
+
+        <!-- QR Verification & Schedule Status -->
+        <div class="qr-block">
+            @if(!empty($qrBase64))
+                <img src="{{ $qrBase64 }}" alt="QR Receipt" class="qr-img"><br>
+            @endif
+            <p class="qr-caption">Scan to verify receipt online · {{ $receiptUrl }}</p>
+            <p class="status-notice">{{ $statusHeadline }}</p>
+            <p class="status-sub">
+                @if(!empty($order->schedule_notes))
+                    Depot Note: {{ $order->schedule_notes }}
+                @elseif($schedStatus === 'requested')
+                    Requested for {{ $displayDate }} — depot confirmation will be sent via SMS &amp; Email.
+                @else
+                    Present this receipt pass at the loading dispatch bay.
+                @endif
+            </p>
         </div>
 
+        <!-- Footer -->
         <div class="footer">
-            Present this pass at the loading dispatch bay.<br>
-            Customer Care: +254 790 200 200 &middot; sales@tuffsteel.co.ke<br>
-            Powered by <strong style="color: #1A1A1A;">Evopay Checkout</strong>
+            <p class="footer-thanks">Thank you for your business!</p>
+            <p class="footer-brand">
+                {{ $merchantName }} · {{ $supportPhone }} · {{ $supportEmail }} | Powered by Evopay Checkout
+            </p>
         </div>
     </div>
 </body>

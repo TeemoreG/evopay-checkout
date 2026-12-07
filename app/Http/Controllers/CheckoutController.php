@@ -2,16 +2,18 @@
 
 namespace App\Http\Controllers;
 
-use App\Jobs\DispatchMerchantWebhook;
 use App\Mail\OrderConfirmationMail;
-use App\Models\CheckoutSession;
-use App\Models\Merchant;
+use App\Models\AppNotification;
+use App\Models\NotificationLog;
 use App\Models\Order;
+use App\Models\PickupLocation;
 use App\Models\Product;
 use App\Models\ProductUnit;
+use App\Models\Setting;
 use App\Services\PricingService;
 use App\Services\TiaraSmsService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -23,29 +25,32 @@ class CheckoutController extends Controller
 {
     public function index()
     {
-        $pickupLocations = config('services.evopay_shop.pickup_locations', [
-            'athi_river' => [
-                'id' => 'athi_river',
-                'name' => 'Mombasa Cement Limited - Athi River Plant',
-                'subtitle' => 'Cement manufacturer · Athi River Plant',
-                'address' => 'Mombasa Cement Limited - Athi River Plant, Athi River',
-            ],
-            'mombasa_road' => [
-                'id' => 'mombasa_road',
-                'name' => 'Tuff and Steel - Mombasa Road',
-                'subtitle' => 'Hardware & Steel · Mombasa Road, next to Imaara Mall',
-                'address' => 'Tuffsteel Distribution Center, Mombasa Road, Nairobi',
-            ],
-        ]);
+        $pickupLocations = PickupLocation::active()
+            ->orderBy('id')
+            ->get()
+            ->map(fn (PickupLocation $loc) => [
+                'id' => $loc->id,
+                'slug' => $loc->slug,
+                'company_name' => $loc->company_name,
+                'name' => $loc->name,
+                'subtitle' => $loc->subtitle,
+                'address' => $loc->address,
+                'latitude' => $loc->latitude,
+                'longitude' => $loc->longitude,
+                'google_maps_url' => $loc->google_maps_url,
+                'contact_phone' => $loc->contact_phone,
+                'operating_hours' => $loc->operating_hours,
+            ])
+            ->values();
 
         return Inertia::render('Checkout/Index', [
-            'pickup_locations' => array_values($pickupLocations),
+            'pickup_locations' => $pickupLocations,
         ]);
     }
 
     /**
      * Shop Checkout: Verifies item pricing/weights from DB, saves the order with selected
-     * pickup location & scheduled collection date, and initiates the Evopay session.
+     * collection point & requested pickup date, and initiates the Evopay payment session via REST API.
      */
     public function process(Request $request, PricingService $pricing)
     {
@@ -59,7 +64,7 @@ class CheckoutController extends Controller
             'customer.phone' => 'required|string|max:20',
             'customer.email' => 'nullable|email|max:255',
             'delivery' => 'required|array',
-            'delivery.pickup_location' => 'required|string|in:athi_river,mombasa_road',
+            'delivery.pickup_location' => 'required',
             'delivery.pickup_date' => 'required|date|after_or_equal:today',
             'delivery.pickup_notes' => 'nullable|string|max:500',
         ], [
@@ -69,9 +74,26 @@ class CheckoutController extends Controller
             'customer.phone.required' => 'Please enter your phone number.',
             'customer.email.email' => 'Please enter a valid email address.',
             'delivery.pickup_location.required' => 'Please choose a collection depot.',
-            'delivery.pickup_date.required' => 'Please choose your scheduled collection date.',
+            'delivery.pickup_date.required' => 'Please choose your preferred collection date.',
             'delivery.pickup_date.after_or_equal' => 'Collection date must be today or a future date.',
         ]);
+
+        $locInput = $data['delivery']['pickup_location'];
+        $location = PickupLocation::active()
+            ->where(function ($q) use ($locInput) {
+                if (is_numeric($locInput)) {
+                    $q->where('id', (int) $locInput);
+                } else {
+                    $q->where('slug', (string) $locInput);
+                }
+            })
+            ->first();
+
+        if (!$location) {
+            return response()->json([
+                'error' => 'Selected collection point is no longer active. Please pick another depot.',
+            ], 422);
+        }
 
         $secretKey = config('services.evopay_shop.secret_key');
         if (!$secretKey) {
@@ -80,7 +102,6 @@ class CheckoutController extends Controller
             ], 500);
         }
 
-        // Recalculate subtotal and total weight strictly from DB
         $verifiedSubtotal = 0.0;
         $totalWeight = 0.0;
         $verifiedItems = [];
@@ -146,21 +167,8 @@ class CheckoutController extends Controller
             ];
         }
 
-        // Resolve selected pickup location info from config
-        $locations = config('services.evopay_shop.pickup_locations', []);
-        $locKey = $data['delivery']['pickup_location'];
-        $locInfo = $locations[$locKey] ?? [];
-
-        $pickupName = $locInfo['name'] ?? ($locKey === 'athi_river'
-            ? 'Mombasa Cement Limited - Athi River Plant'
-            : 'Tuff and Steel - Mombasa Road');
-        $pickupAddress = $locInfo['address'] ?? ($locKey === 'athi_river'
-            ? 'Mombasa Cement Limited - Athi River Plant, Athi River'
-            : 'Tuffsteel Distribution Center, Mombasa Road, Nairobi');
-
         $total = round($verifiedSubtotal, 2);
 
-        // 1. Create Shop Order locally (Pickup only)
         $order = Order::create([
             'order_number' => 'ORD-' . strtoupper(Str::random(8)),
             'total_amount' => $total,
@@ -168,19 +176,26 @@ class CheckoutController extends Controller
             'payment_method' => 'evopay_gateway',
             'items' => $verifiedItems,
             'customer' => $data['customer'],
+            'pickup_location_id' => $location->id,
+            'requested_pickup_date' => $data['delivery']['pickup_date'],
+            'schedule_status' => 'requested',
             'delivery' => [
                 'method' => 'pickup',
                 'fee' => 0.00,
-                'pickup_location' => $locKey,
-                'pickup_location_name' => $pickupName,
-                'pickup_location_address' => $pickupAddress,
+                'pickup_location_id' => $location->id,
+                'pickup_location' => $location->slug,
+                'pickup_location_company' => $location->company_name,
+                'pickup_location_name' => $location->name,
+                'pickup_location_address' => $location->address,
+                'latitude' => $location->latitude,
+                'longitude' => $location->longitude,
+                'google_maps_url' => $location->google_maps_url,
                 'pickup_date' => $data['delivery']['pickup_date'],
                 'pickup_notes' => $data['delivery']['pickup_notes'] ?? null,
                 'total_weight_kg' => round($totalWeight, 2),
             ],
         ]);
 
-        // 2. Call Evopay Payment Provider API (/api/v1/checkout/sessions)
         $gatewayUrl = rtrim((string) (config('services.evopay_shop.gateway_url') ?: url('/')), '/');
 
         try {
@@ -202,8 +217,8 @@ class CheckoutController extends Controller
                     'metadata' => [
                         'source' => 'nyumba_cement_shop',
                         'fulfillment' => 'pickup',
-                        'pickup_location' => $pickupName,
-                        'pickup_date' => $data['delivery']['pickup_date'],
+                        'pickup_location' => $location->name,
+                        'requested_pickup_date' => $data['delivery']['pickup_date'],
                     ],
                 ]);
 
@@ -217,7 +232,6 @@ class CheckoutController extends Controller
                 return response()->json(['error' => $errMsg], 502);
             }
 
-            // Store gateway session token on order
             $order->update([
                 'mpesa_request_id' => $response->json('data.token'),
             ]);
@@ -344,7 +358,7 @@ class CheckoutController extends Controller
     }
 
     /**
-     * Atomically mark an order as paid and trigger SMS + Email notifications once.
+     * Atomically mark an order as paid and trigger SMS + Email + In-App notifications once.
      */
     private function finalizePaidOrder(Order $order, array $data): void
     {
@@ -369,41 +383,128 @@ class CheckoutController extends Controller
         if ($shouldNotify) {
             $fresh = $order->fresh();
 
-            // 1. Send Customer Receipt SMS via Tiara Connect
+            // 1. Send Customer Receipt SMS via Tiara Connect (logged in notification_logs)
             try {
                 app(TiaraSmsService::class)->sendOrderReceipt($fresh);
             } catch (\Throwable $e) {
                 Log::warning("Order SMS notification failed for {$fresh->order_number}: " . $e->getMessage());
             }
 
-            // 2. Send Customer Order Confirmation Email
+            // 2. Send Customer Order Confirmation Email (with PDF receipt + notification_logs)
             if (!empty($fresh->customer['email'])) {
+                $subject = "Payment Receipt · {$fresh->order_number}";
+                $depotName = $fresh->delivery['pickup_location_name'] ?? 'Collection Depot';
+                $summary = "Receipt & collection pass for KSh " . number_format((float) $fresh->total_amount, 0) . " at {$depotName}.";
+
                 try {
                     Mail::to($fresh->customer['email'])->send(new OrderConfirmationMail($fresh));
+                    NotificationLog::create([
+                        'channel' => 'email',
+                        'recipient' => $fresh->customer['email'],
+                        'subject' => $subject,
+                        'message' => $summary,
+                        'event' => 'order.paid',
+                        'status' => 'sent',
+                        'provider' => 'laravel_mail',
+                        'order_id' => $fresh->id,
+                        'sent_at' => now(),
+                    ]);
                 } catch (\Throwable $e) {
                     Log::warning("Order Email notification failed for {$fresh->order_number}: " . $e->getMessage());
+                    try {
+                        NotificationLog::create([
+                            'channel' => 'email',
+                            'recipient' => $fresh->customer['email'],
+                            'subject' => $subject,
+                            'message' => $summary,
+                            'event' => 'order.paid',
+                            'status' => 'failed',
+                            'provider' => 'laravel_mail',
+                            'error' => $e->getMessage(),
+                            'order_id' => $fresh->id,
+                        ]);
+                    } catch (\Throwable) {
+                    }
                 }
+            }
+
+            // 3. In-app Notification for Nyumba Shop Admin
+            try {
+                $customerName = $fresh->customer['name'] ?? 'Customer';
+                $amountFormatted = number_format((float) $fresh->total_amount, 0);
+                AppNotification::notifyAdmin(
+                    'order',
+                    'New Paid Order — Confirm Pickup',
+                    "{$fresh->order_number} (KSh {$amountFormatted}) paid by {$customerName}. Review and confirm the requested collection date.",
+                    '/admin/orders',
+                    ['order_number' => $fresh->order_number],
+                    'shop_admin'
+                );
+            } catch (\Throwable $e) {
+                Log::warning("Admin order in-app notification failed for {$fresh->order_number}: " . $e->getMessage());
             }
         }
     }
 
-    // Official Public Printable Receipt
+    /**
+     * Official Public PDF Receipt (linked from SMS & Email).
+     * Streams a real PDF via DomPDF when installed, or renders HTML fallback.
+     */
     public function showReceipt(Order $order)
     {
-        $merchant = Merchant::where('slug', 'nyumba-cement')->first()
-            ?? Merchant::first();
+        $order->loadMissing('pickupLocation');
 
-        return view('receipts.show', [
+        $shopBrand = (object) [
+            'name' => Setting::get('shop_name', 'Nyumba Cement'),
+            'logo_url' => Setting::get('shop_logo_url'),
+            'support_phone' => Setting::get('shop_support_phone', '+254 790 200 200'),
+            'support_email' => Setting::get('shop_support_email', 'sales@tuffsteel.co.ke'),
+        ];
+
+        $receiptUrl = route('shop.receipt.show', ['order' => $order->order_number]);
+
+        $logoPath = public_path('images/logo.png');
+        $logoBase64 = file_exists($logoPath)
+            ? 'data:image/png;base64,' . base64_encode(file_get_contents($logoPath))
+            : null;
+
+        $qrBase64 = Cache::remember("receipt_qr_{$order->order_number}", now()->addDay(), function () use ($receiptUrl) {
+            try {
+                $qrRes = Http::timeout(4)->get('https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($receiptUrl));
+                if ($qrRes->successful() && $qrRes->body()) {
+                    return 'data:image/png;base64,' . base64_encode($qrRes->body());
+                }
+            } catch (\Throwable $e) {
+                return null;
+            }
+            return null;
+        });
+
+        $viewData = [
             'order' => $order,
-            'merchant' => $merchant,
-        ]);
+            'merchant' => $shopBrand,
+            'receiptUrl' => $receiptUrl,
+            'logoBase64' => $logoBase64,
+            'qrBase64' => $qrBase64,
+        ];
+
+        if (class_exists(\Barryvdh\DomPDF\Facade\Pdf::class)) {
+            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('receipts.show', $viewData)
+                ->setPaper('a4', 'portrait');
+
+            return $pdf->stream("Evopay-Receipt-{$order->order_number}.pdf");
+        }
+
+        return view('receipts.show', $viewData);
     }
 
     // Order Receipt Success Page (Inertia)
     public function success(Request $request)
     {
         $orderNumber = $request->query('order');
-        $order = $orderNumber ? Order::where('order_number', $orderNumber)->first() : null;
+        $order = $orderNumber
+            ? Order::with('pickupLocation')->where('order_number', $orderNumber)->first()
+            : null;
 
         return Inertia::render('Checkout/Success', [
             'order' => $order ? [
@@ -415,84 +516,15 @@ class CheckoutController extends Controller
                 'customer' => $order->customer,
                 'delivery' => $order->delivery,
                 'items' => $order->items,
+                'requested_pickup_date' => $order->requested_pickup_date?->toDateString()
+                    ?? ($order->delivery['pickup_date'] ?? null),
+                'confirmed_pickup_date' => $order->confirmed_pickup_date?->toDateString(),
+                'schedule_status' => $order->schedule_status ?? 'requested',
+                'schedule_notes' => $order->schedule_notes,
+                'google_maps_url' => $order->pickupLocation?->google_maps_url
+                    ?? ($order->delivery['google_maps_url'] ?? null),
                 'created_at' => $order->created_at?->toIso8601String(),
             ] : null,
         ]);
-    }
-
-    // Safaricom Callback endpoint for Gateway CheckoutSessions
-    public function mpesaCallback(Request $request)
-    {
-        Log::info('M-Pesa Callback Received:', $request->all());
-
-        $callbackData = $request->input('Body.stkCallback');
-
-        if (!$callbackData || empty($callbackData['CheckoutRequestID'])) {
-            return response()->json(['ResultCode' => 1, 'ResultDesc' => 'Invalid payload']);
-        }
-
-        $checkoutRequestId = $callbackData['CheckoutRequestID'];
-        $resultCode = (int) ($callbackData['ResultCode'] ?? 1);
-        $resultDesc = $callbackData['ResultDesc'] ?? 'Payment failed.';
-
-        $session = CheckoutSession::where('mpesa_request_id', $checkoutRequestId)->first();
-
-        if ($session) {
-            $items = $callbackData['CallbackMetadata']['Item'] ?? [];
-            $receipt = collect($items)->firstWhere('Name', 'MpesaReceiptNumber')['Value'] ?? null;
-
-            $dispatchedEvent = DB::transaction(function () use ($session, $resultCode, $resultDesc, $receipt) {
-                $locked = CheckoutSession::where('id', $session->id)->lockForUpdate()->first();
-
-                if (!$locked) {
-                    return null;
-                }
-
-                if ($resultCode === 0) {
-                    if ($locked->status !== 'paid') {
-                        $locked->markAsPaid('mpesa', $receipt);
-                        Log::info("CheckoutSession {$locked->token} paid successfully. Receipt: {$receipt}");
-                        return 'payment.succeeded';
-                    }
-
-                    if (empty($locked->mpesa_receipt) && !empty($receipt)) {
-                        $locked->update(['mpesa_receipt' => $receipt]);
-                        Log::info("CheckoutSession {$locked->token} backfilled M-Pesa receipt after STK Query: {$receipt}");
-                    }
-
-                    return null;
-                }
-
-                if ($locked->status === 'pending') {
-                    $locked->markAsFailed($this->mapMpesaError($resultCode, $resultDesc));
-                    Log::warning("CheckoutSession {$locked->token} failed ({$resultCode}): {$resultDesc}");
-                    return 'payment.failed';
-                }
-
-                return null;
-            });
-
-            if ($dispatchedEvent) {
-                $session->refresh();
-                DispatchMerchantWebhook::dispatch($session, $dispatchedEvent);
-            }
-        }
-
-        return response()->json([
-            'ResultCode' => 0,
-            'ResultDesc' => 'Callback received successfully',
-        ]);
-    }
-
-    private function mapMpesaError(int $code, string $fallback): string
-    {
-        return match ($code) {
-            1 => 'Insufficient M-Pesa balance. Please top up and try again.',
-            1032 => 'Payment cancelled. You dismissed the M-Pesa prompt.',
-            1037 => 'Your phone could not be reached for the M-Pesa prompt (1037). Ensure your phone is unlocked with cellular signal, then try again.',
-            2001 => 'Incorrect M-Pesa PIN entered. Please try again.',
-            1019, 1025 => 'M-Pesa request timed out. Please try again.',
-            default => $fallback,
-        };
     }
 }

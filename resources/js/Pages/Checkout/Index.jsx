@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import MainLayout from '../../Layouts/MainLayout';
 import { useCart } from '../../Stores/cart';
@@ -10,17 +10,32 @@ const formatKES = (v) =>
 const defaultPickupLocations = [
     {
         id: 'athi_river',
+        company_name: 'Mombasa Cement Limited',
         name: 'Mombasa Cement Limited - Athi River Plant',
         subtitle: 'Cement manufacturer · Athi River Plant',
         address: 'Mombasa Cement Limited - Athi River Plant, Athi River',
+        google_maps_url: 'https://www.google.com/maps/search/?api=1&query=-1.4547,36.9784',
+        operating_hours: 'Mon–Fri 8:00 AM–5:30 PM · Sat 8:00 AM–1:30 PM',
     },
     {
         id: 'mombasa_road',
+        company_name: 'Tuff and Steel',
         name: 'Tuff and Steel - Mombasa Road',
         subtitle: 'Hardware & Steel · Mombasa Road, next to Imaara Mall',
         address: 'Tuffsteel Distribution Center, Mombasa Road, Nairobi',
+        google_maps_url: 'https://www.google.com/maps/search/?api=1&query=-1.3264,36.8856',
+        operating_hours: 'Mon–Fri 8:00 AM–5:30 PM · Sat 8:00 AM–1:30 PM',
     },
 ];
+
+const getGoogleMapsUrl = (loc) => {
+    if (!loc) return null;
+    if (loc.google_maps_url) return loc.google_maps_url;
+    if (loc.latitude != null && loc.longitude != null) {
+        return `https://www.google.com/maps/search/?api=1&query=${loc.latitude},${loc.longitude}`;
+    }
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc.address || loc.name)}`;
+};
 
 export default function CheckoutIndex({ pickup_locations = [] }) {
     const locations = pickup_locations.length > 0 ? pickup_locations : defaultPickupLocations;
@@ -28,13 +43,12 @@ export default function CheckoutIndex({ pickup_locations = [] }) {
     const [isProcessing, setIsProcessing] = useState(false);
     const [paymentError, setPaymentError] = useState(null);
 
-    // Compute today's date formatted as YYYY-MM-DD for date-picker min attribute
     const today = new Date().toISOString().split('T')[0];
 
     const [form, setForm] = useState({
         customer: { name: '', phone: '', email: '' },
         delivery: {
-            pickup_location: locations[0]?.id || 'athi_river',
+            pickup_location: locations[0]?.id || '',
             pickup_date: today,
             pickup_notes: '',
         },
@@ -45,7 +59,7 @@ export default function CheckoutIndex({ pickup_locations = [] }) {
 
     const subtotal = items.reduce((n, i) => n + i.lineTotal, 0);
     const totalWeight = items.reduce((acc, item) => acc + (item.qty * parseFloat(item.weight || 0)), 0);
-    const total = subtotal; // Store Pickup is 100% Free
+    const total = subtotal;
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -104,7 +118,7 @@ export default function CheckoutIndex({ pickup_locations = [] }) {
         }
 
         if (!form.delivery.pickup_date) {
-            errs['delivery.pickup_date'] = 'Please select a scheduled pickup date.';
+            errs['delivery.pickup_date'] = 'Please select a preferred pickup date.';
         } else if (form.delivery.pickup_date < today) {
             errs['delivery.pickup_date'] = 'Collection date cannot be in the past.';
         }
@@ -168,10 +182,13 @@ export default function CheckoutIndex({ pickup_locations = [] }) {
         }
     };
 
-    const selectedDepot = locations.find((l) => l.id === form.delivery.pickup_location);
+    const selectedDepot = locations.find((l) => String(l.id) === String(form.delivery.pickup_location));
+    const selectedDepotMapsUrl = getGoogleMapsUrl(selectedDepot);
 
     return (
         <MainLayout minimal homeHref="/shop">
+            <Head title="Checkout — Nyumba Shop" />
+
             <div className="hidden md:flex mb-8 items-center gap-2 text-sm text-gray-500">
                 <Link href="/shop" className="hover:text-brand-primary">Shop</Link>
                 <span>›</span>
@@ -183,7 +200,7 @@ export default function CheckoutIndex({ pickup_locations = [] }) {
             {paymentError && (
                 <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 flex items-start justify-between gap-3 shadow-xs">
                     <div className="flex items-start gap-3">
-                        <span className="mt-0.5 text-red-600 font-bold text-sm">✕</span>
+                        <span className="mt-0.5 text-red-600 font-bold text-sm">!</span>
                         <div>
                             <p className="text-sm font-bold text-red-800">Action required</p>
                             <p className="text-sm text-red-700 mt-0.5">{paymentError}</p>
@@ -236,17 +253,26 @@ export default function CheckoutIndex({ pickup_locations = [] }) {
                     {/* Collection Depot Selector */}
                     <Section title="Select Collection Depot">
                         <p className="text-xs text-gray-500 mb-3 -mt-2">
-                            Choose the factory or warehouse location where you will collect your materials.
+                            Choose the factory or partner depot where you will collect your materials.
                         </p>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             {locations.map((loc) => {
-                                const isSelected = form.delivery.pickup_location === loc.id;
+                                const isSelected = String(form.delivery.pickup_location) === String(loc.id);
+                                const mapsUrl = getGoogleMapsUrl(loc);
+
                                 return (
-                                    <button
+                                    <div
                                         key={loc.id}
-                                        type="button"
+                                        role="button"
+                                        tabIndex={0}
                                         onClick={() => updateDelivery('pickup_location', loc.id)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter' || e.key === ' ') {
+                                                e.preventDefault();
+                                                updateDelivery('pickup_location', loc.id);
+                                            }
+                                        }}
                                         className={`text-left rounded-2xl border p-4 transition-all cursor-pointer relative flex flex-col justify-between ${
                                             isSelected
                                                 ? 'border-brand-primary bg-brand-primary/5 ring-2 ring-brand-primary/25 shadow-xs'
@@ -255,31 +281,58 @@ export default function CheckoutIndex({ pickup_locations = [] }) {
                                     >
                                         <div>
                                             <div className="flex items-center justify-between gap-2">
-                                                <span className="text-xs font-bold uppercase tracking-wider text-brand-primary">
-                                                    Factory Depot
+                                                <span className="text-[11px] font-bold uppercase tracking-wider text-brand-primary truncate">
+                                                    {loc.company_name || 'Collection Depot'}
                                                 </span>
-                                                <span className={`w-4 h-4 rounded-full border flex items-center justify-center text-[9px] font-bold ${
-                                                    isSelected ? 'bg-brand-primary text-white border-brand-primary' : 'border-gray-300 bg-white'
-                                                }`}>
-                                                    {isSelected ? '✓' : ''}
+                                                <span
+                                                    className={`w-4 h-4 rounded-full border flex items-center justify-center flex-shrink-0 ${
+                                                        isSelected
+                                                            ? 'bg-brand-primary border-brand-primary'
+                                                            : 'border-gray-300 bg-white'
+                                                    }`}
+                                                >
+                                                    {isSelected && (
+                                                        <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                                                        </svg>
+                                                    )}
                                                 </span>
                                             </div>
+
                                             <p className="font-extrabold text-sm text-brand-dark mt-2 leading-tight">
-                                                {{ 'athi_river': 'Athi River Plant', 'mombasa_road': 'Mombasa Road Depot' }[loc.id] || loc.name}
-                                            </p>
-                                            <p className="text-xs font-medium text-gray-600 mt-1">
                                                 {loc.name}
                                             </p>
+                                            {loc.subtitle && (
+                                                <p className="text-xs text-gray-500 mt-1">
+                                                    {loc.subtitle}
+                                                </p>
+                                            )}
                                             <p className="text-[11px] text-gray-400 mt-1">
-                                                {loc.subtitle}
+                                                {loc.address}
                                             </p>
                                         </div>
 
-                                        <div className="mt-3 pt-2.5 border-t border-brand-border/60 flex items-center justify-between text-[11px]">
-                                            <span className="text-emerald-700 font-bold">Store Pickup</span>
+                                        <div className="mt-3 pt-2.5 border-t border-brand-border/60 flex items-center justify-between gap-2 text-[11px]">
+                                            {mapsUrl ? (
+                                                <a
+                                                    href={mapsUrl}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    onClick={(e) => e.stopPropagation()}
+                                                    className="inline-flex items-center gap-1 font-bold text-brand-primary hover:underline"
+                                                >
+                                                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+                                                    </svg>
+                                                    <span>See location</span>
+                                                </a>
+                                            ) : (
+                                                <span className="text-emerald-700 font-bold">Store Pickup</span>
+                                            )}
                                             <span className="font-extrabold text-emerald-700">FREE</span>
                                         </div>
-                                    </button>
+                                    </div>
                                 );
                             })}
                         </div>
@@ -288,12 +341,12 @@ export default function CheckoutIndex({ pickup_locations = [] }) {
                         )}
                     </Section>
 
-                    {/* Collection Date & Vehicle Notes */}
-                    <Section title="Scheduled Collection Date & Details">
+                    {/* Preferred Collection Date & Vehicle Notes */}
+                    <Section title="Preferred Collection Date & Details">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label className="block text-sm font-medium text-brand-dark mb-1.5">
-                                    Pickup Date <span className="text-red-500">*</span>
+                                    Preferred Pickup Date <span className="text-red-500">*</span>
                                 </label>
                                 <input
                                     type="date"
@@ -310,7 +363,9 @@ export default function CheckoutIndex({ pickup_locations = [] }) {
                                 {errors['delivery.pickup_date'] ? (
                                     <p className="text-xs text-red-600 font-medium mt-1">{errors['delivery.pickup_date']}</p>
                                 ) : (
-                                    <p className="text-[11px] text-gray-400 mt-1">Operating Hours: Mon–Fri 8am–5:30pm · Sat 8am–1:30pm</p>
+                                    <p className="text-[11px] text-gray-500 mt-1">
+                                        Proposed date is subject to depot confirmation after payment.
+                                    </p>
                                 )}
                             </div>
 
@@ -323,15 +378,32 @@ export default function CheckoutIndex({ pickup_locations = [] }) {
                         </div>
 
                         {selectedDepot && (
-                            <div className="mt-4 p-3.5 rounded-xl bg-brand-light border border-brand-border flex items-start gap-2.5 text-xs text-gray-600">
-                                <span className="text-brand-primary text-base"></span>
-                                <div>
+                            <div className="mt-4 p-4 rounded-xl bg-brand-light border border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-gray-600">
+                                <div className="space-y-0.5">
                                     <p className="font-bold text-brand-dark">{selectedDepot.name}</p>
-                                    <p className="text-gray-500 mt-0.5">{selectedDepot.address}</p>
-                                    <p className="text-[11px] text-emerald-700 font-semibold mt-1">
-                                        An SMS pickup pass will be sent to your phone after payment.
+                                    <p className="text-gray-500">{selectedDepot.address}</p>
+                                    {selectedDepot.operating_hours && (
+                                        <p className="text-[11px] text-gray-500">{selectedDepot.operating_hours}</p>
+                                    )}
+                                    <p className="text-[11px] text-emerald-700 font-semibold pt-0.5">
+                                        You will receive SMS &amp; Email updates once the depot confirms your collection schedule.
                                     </p>
                                 </div>
+
+                                {selectedDepotMapsUrl && (
+                                    <a
+                                        href={selectedDepotMapsUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center justify-center gap-1.5 bg-white border border-brand-border text-brand-dark px-3.5 py-2 rounded-xl font-bold text-xs hover:border-brand-primary hover:text-brand-primary transition flex-shrink-0"
+                                    >
+                                        <svg className="w-4 h-4 text-brand-primary" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+                                        </svg>
+                                        <span>See location</span>
+                                    </a>
+                                )}
                             </div>
                         )}
                     </Section>
@@ -405,12 +477,12 @@ export default function CheckoutIndex({ pickup_locations = [] }) {
                                 <span className="font-medium text-brand-dark">{totalWeight.toLocaleString()} kg</span>
                             </div>
 
-                            <div className="flex justify-between items-start">
+                            <div className="flex justify-between items-start gap-3">
                                 <span className="text-gray-500">Fulfillment</span>
                                 <div className="text-right">
                                     <span className="font-extrabold text-emerald-700">Store Pickup (FREE)</span>
-                                    <p className="text-[11px] text-gray-400 mt-0.5">
-                                        {{ 'athi_river': 'Athi River Plant', 'mombasa_road': 'Mombasa Road Depot' }[form.delivery.pickup_location] || 'Depot'}
+                                    <p className="text-[11px] text-gray-500 mt-0.5">
+                                        {selectedDepot?.name || 'Collection Depot'}
                                     </p>
                                 </div>
                             </div>
