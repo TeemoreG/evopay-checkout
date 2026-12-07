@@ -7,7 +7,7 @@
     <style>
         @page {
             size: 100mm auto;
-            margin: 8mm;
+            margin: 6mm;
         }
         * {
             box-sizing: border-box;
@@ -19,32 +19,40 @@
             background: #FFFFFF;
             color: #000000;
             font-family: 'Times New Roman', Times, 'DejaVu Serif', serif;
-            font-size: 9pt;
+            font-size: 9.5pt;
             line-height: 1.35;
         }
         body {
-            padding: 18px 12px;
+            padding: 16px 14px;
             display: flex;
             justify-content: center;
         }
         .container {
             width: 100%;
-            max-width: 340px;
+            max-width: 350px;
             margin: 0 auto;
         }
         .text-center { text-align: center; }
         .text-right { text-align: right; }
         .text-left { text-align: left; }
         
+        .brand-accent-line {
+            height: 3px;
+            background-color: #E05A26;
+            margin-bottom: 12px;
+            border-radius: 2px;
+        }
+
         .logo-box {
             text-align: center;
             margin-bottom: 6px;
         }
         .logo-img {
-            max-height: 38px;
+            max-height: 48px;
             width: auto;
-            max-width: 170px;
+            max-width: 190px;
             display: inline-block;
+            object-fit: contain;
         }
         .title {
             font-size: 15pt;
@@ -58,13 +66,13 @@
         .subtitle {
             font-size: 9pt;
             color: #6e6e6e;
-            margin: 0 0 10px;
+            margin: 0 0 8px;
             font-family: 'Times New Roman', Times, 'DejaVu Serif', serif;
         }
 
         .divider-solid {
-            border-top: 0.7pt solid #000000;
-            margin: 10px 0;
+            border-top: 0.8pt solid #000000;
+            margin: 8px 0;
         }
         .divider-light {
             border-top: 0.4pt solid #CCCCCC;
@@ -135,7 +143,10 @@
             font-weight: bold;
             color: #000000;
             padding-top: 6px;
-            border-top: 0.6pt solid #000000;
+            border-top: 0.8pt solid #000000;
+        }
+        .grand-total .tot-val {
+            color: #E05A26;
         }
 
         .qr-section {
@@ -143,15 +154,15 @@
             margin-top: 14px;
         }
         .qr-img {
-            width: 110px;
-            height: 110px;
+            width: 115px;
+            height: 115px;
             margin: 0 auto;
             display: block;
         }
         .qr-caption {
             font-size: 8pt;
             color: #6e6e6e;
-            margin: 6px 0 10px;
+            margin: 6px 0 8px;
         }
 
         .footer-thanks {
@@ -168,6 +179,9 @@
             margin: 0;
             text-align: center;
             font-family: 'Times New Roman', Times, 'DejaVu Serif', serif;
+        }
+        .footer-compliance strong {
+            color: #E05A26;
         }
 
         .action-bar {
@@ -187,15 +201,16 @@
             text-align: center;
             text-decoration: none;
             cursor: pointer;
-            border: 1px solid #000000;
         }
         .btn-print {
-            background: #000000;
+            background: #E05A26;
             color: #FFFFFF;
+            border: 1px solid #E05A26;
         }
         .btn-store {
             background: #FFFFFF;
             color: #000000;
+            border: 1px solid #000000;
         }
 
         @media print {
@@ -206,12 +221,12 @@
 </head>
 @php
     $merchantName = $merchant->name ?? 'NYUMBA CEMENT';
-    $merchantLogo = $merchant->logo_url ?? null;
+    $merchantLogo = $logoBase64 ?? ($logoWebUrl ?? ($merchant->logo_url ?? null));
 
     $subtotal = (float) $order->total_amount;
     $tax = round($subtotal - ($subtotal / 1.16), 2);
 
-    $customerDisplay = $order->customer['name'] ?? ($order->customer['phone'] ?? 'Walk-in');
+    $customerDisplay = $order->customer['name'] ?? ($order->customer['phone'] ?? 'Customer');
 
     $methodRaw = strtolower((string) ($order->payment_method ?? ''));
     $paymentDisplay = str_contains($methodRaw, 'mpesa')
@@ -233,12 +248,13 @@
 @endphp
 <body>
     <div class="container">
+        <!-- Subtle Evopay Orange Accent Line -->
+        <div class="brand-accent-line"></div>
+
         <!-- Nyumba Cement Logo -->
         <div class="logo-box">
-            @if(!empty($logoBase64))
-                <img src="{{ $logoBase64 }}" class="logo-img" alt="{{ $merchantName }}" />
-            @elseif(!empty($merchantLogo))
-                <img src="{{ $merchantLogo }}" class="logo-img" alt="{{ $merchantName }}" />
+            @if(!empty($merchantLogo))
+                <img src="{{ $merchantLogo }}" class="logo-img" alt="Nyumba Cement" />
             @endif
         </div>
 
@@ -250,7 +266,7 @@
 
         <div class="divider-solid"></div>
 
-        <!-- Metadata Rows (exact Times-Roman regular weight, #555555) -->
+        <!-- Metadata Rows -->
         <table class="meta-table">
             <tr>
                 <td class="meta-label">Invoice</td>
@@ -331,9 +347,9 @@
 
         <div class="divider-light" style="margin-top: 10px;"></div>
 
-        <!-- Footer -->
+        <!-- Footer with subtle Evopay brand accent -->
         <p class="footer-thanks">Thank you for your business!</p>
-        <p class="footer-compliance">Nyumba Cement | Powered by Evopay Checkout</p>
+        <p class="footer-compliance">Nyumba Cement | Powered by <strong>Evopay Checkout</strong></p>
 
         <!-- On-Screen Actions -->
         <div class="action-bar">

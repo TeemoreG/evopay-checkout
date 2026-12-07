@@ -463,13 +463,13 @@ class CheckoutController extends Controller
 
         $receiptUrl = route('shop.receipt.show', ['order' => $order->order_number]);
 
-        // Prioritize Nyumba Cement logo files over generic Evopay logo
+        // Specific Nyumba logo file lookup
         $nyumbaLogoPath = null;
         $possibleLogos = [
+            public_path('images/nyumbalogo.jpg'),
+            public_path('images/nyumbalogo.png'),
             public_path('images/nyumba-logo.png'),
             public_path('images/nyumba.png'),
-            public_path('images/mombasa-cement.png'),
-            public_path('images/shop-logo.png'),
         ];
 
         foreach ($possibleLogos as $candidate) {
@@ -480,8 +480,13 @@ class CheckoutController extends Controller
         }
 
         $logoBase64 = null;
+        $logoWebUrl = null;
+
         if ($nyumbaLogoPath) {
-            $logoBase64 = 'data:image/png;base64,' . base64_encode(file_get_contents($nyumbaLogoPath));
+            $ext = pathinfo($nyumbaLogoPath, PATHINFO_EXTENSION);
+            $mime = strtolower($ext) === 'png' ? 'image/png' : 'image/jpeg';
+            $logoBase64 = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($nyumbaLogoPath));
+            $logoWebUrl = asset('images/' . basename($nyumbaLogoPath));
         }
 
         $viewData = [
@@ -489,6 +494,7 @@ class CheckoutController extends Controller
             'merchant' => $shopBrand,
             'receiptUrl' => $receiptUrl,
             'logoBase64' => $logoBase64,
+            'logoWebUrl' => $logoWebUrl,
         ];
 
         if ($request->query('format') === 'pdf' && class_exists(\Barryvdh\DomPDF\Facade\Pdf::class)) {
