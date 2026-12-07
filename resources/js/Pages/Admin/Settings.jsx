@@ -7,8 +7,7 @@ const emptyLocationForm = {
     name: '',
     subtitle: '',
     address: '',
-    latitude: '',
-    longitude: '',
+    google_maps_url: '',
     contact_phone: '',
     operating_hours: 'Mon–Fri 8:00 AM–5:30 PM · Sat 8:00 AM–1:30 PM',
     is_active: true,
@@ -78,8 +77,7 @@ export default function AdminSettings({
             name: loc.name || '',
             subtitle: loc.subtitle || '',
             address: loc.address || '',
-            latitude: loc.latitude != null ? String(loc.latitude) : '',
-            longitude: loc.longitude != null ? String(loc.longitude) : '',
+            google_maps_url: loc.google_maps_url || '',
             contact_phone: loc.contact_phone || '',
             operating_hours: loc.operating_hours || '',
             is_active: Boolean(loc.is_active),
@@ -107,129 +105,132 @@ export default function AdminSettings({
     };
 
     const deleteLocation = (loc) => {
-        if (confirm(`Remove collection point "${loc.name}"? Existing orders will retain a snapshot of its address.`)) {
+        if (confirm(`Remove pickup depot "${loc.name}"? Existing orders will retain a snapshot of its address.`)) {
             router.delete(`/admin/pickup-locations/${loc.id}`, { preserveScroll: true });
         }
     };
 
-    const previewCoordsUrl =
-        locForm.data.latitude && locForm.data.longitude
-            ? `https://www.google.com/maps/search/?api=1&query=${locForm.data.latitude},${locForm.data.longitude}`
-            : null;
-
     return (
         <AdminLayout title="Depots & Store Settings — Nyumba Admin" workspace="shop">
             <div className="mb-8">
-                <span className="text-[11px] font-bold uppercase tracking-widest text-brand-primary">
-                    Nyumba Shop Admin
+                <span className="text-[11px] font-bold uppercase tracking-widest text-[#E05A26]">
+                    Nyumba Store
                 </span>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-brand-dark mt-1">
-                    Depots &amp; Store Settings
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mt-1">
+                    Pickup Depots &amp; Store Settings
                 </h1>
                 <p className="text-sm text-gray-500 mt-1">
-                    Manage partner company collection depots, GPS coordinates, shop branding, and quantity units.
+                    Manage company pickup locations with direct Google Maps Place links, branding, and units.
                 </p>
             </div>
 
             {recentlySuccessful && (
-                <div className="max-w-4xl mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">
+                <div className="max-w-4xl mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-bold text-emerald-800">
                     Settings saved successfully.
                 </div>
             )}
 
             <div className="max-w-4xl space-y-8">
-                {/* Collection Points CRUD Section */}
-                <section className="bg-white rounded-2xl border border-brand-border p-6 shadow-xs space-y-5">
+                {/* Pickup Depots CRUD Section */}
+                <section className="bg-white rounded-3xl border border-gray-200 p-6 shadow-xs space-y-5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h2 className="text-base font-bold text-brand-dark">Company Collection Points</h2>
-                            <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
-                                Add factory or partner depot addresses and GPS coordinates. Customers see a Google Maps link at checkout.
+                            <h2 className="text-base font-extrabold text-gray-900">Pickup Depots</h2>
+                            <p className="text-xs text-gray-500 mt-0.5">
+                                Add plant or warehouse depots. Customers will be directed to the Google Maps place you paste here.
                             </p>
                         </div>
 
                         <button
                             type="button"
                             onClick={openCreateLocation}
-                            className="bg-brand-primary text-white px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm hover:bg-brand-secondary transition cursor-pointer"
+                            className="bg-[#E05A26] text-white px-4 py-2.5 rounded-2xl font-bold text-xs hover:bg-[#CF501D] transition cursor-pointer shadow-xs"
                         >
-                            + Add Collection Point
+                            + Add Pickup Depot
                         </button>
                     </div>
 
                     {pickup_locations.length === 0 ? (
-                        <div className="rounded-xl border border-dashed border-brand-border p-8 text-center text-sm text-gray-500">
-                            No collection points configured yet. Add your first depot to show pickup options at checkout.
+                        <div className="rounded-2xl border border-dashed border-gray-200 p-8 text-center text-xs text-gray-400">
+                            No pickup depots configured yet. Add your first depot to display pickup options at checkout.
                         </div>
                     ) : (
                         <div className="grid sm:grid-cols-2 gap-4">
-                            {pickup_locations.map((loc) => (
-                                <div
-                                    key={loc.id}
-                                    className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 ${
-                                        loc.is_active
-                                            ? 'border-brand-border bg-white'
-                                            : 'border-gray-200 bg-gray-50 opacity-75'
-                                    }`}
-                                >
-                                    <div className="space-y-1">
-                                        <div className="flex items-center justify-between gap-2">
-                                            <span className="text-[11px] font-bold uppercase tracking-wider text-brand-primary">
-                                                {loc.company_name}
-                                            </span>
-                                            <span
-                                                className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${
-                                                    loc.is_active
-                                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                                        : 'bg-gray-100 text-gray-600 border-gray-200'
-                                                }`}
-                                            >
-                                                {loc.is_active ? 'Active' : 'Hidden'}
-                                            </span>
+                            {pickup_locations.map((loc) => {
+                                const mapsUrl = loc.google_maps_url ||
+                                    (loc.latitude && loc.longitude
+                                        ? `https://www.google.com/maps/search/?api=1&query=${loc.latitude},${loc.longitude}`
+                                        : null);
+
+                                return (
+                                    <div
+                                        key={loc.id}
+                                        className={`rounded-3xl border p-5 flex flex-col justify-between gap-3 transition ${
+                                            loc.is_active
+                                                ? 'border-gray-200 bg-white hover:border-gray-300 shadow-xs'
+                                                : 'border-gray-200 bg-gray-50/70 opacity-75'
+                                        }`}
+                                    >
+                                        <div className="space-y-1">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-[11px] font-bold uppercase tracking-wider text-[#E05A26]">
+                                                    {loc.company_name}
+                                                </span>
+                                                <span
+                                                    className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                                                        loc.is_active
+                                                            ? 'text-emerald-700 bg-emerald-50'
+                                                            : 'text-gray-500 bg-gray-100'
+                                                    }`}
+                                                >
+                                                    {loc.is_active ? 'Active' : 'Hidden'}
+                                                </span>
+                                            </div>
+
+                                            <p className="font-extrabold text-sm text-gray-900">{loc.name}</p>
+                                            {loc.subtitle && <p className="text-xs text-gray-500">{loc.subtitle}</p>}
+                                            <p className="text-xs text-gray-600">{loc.address}</p>
+
+                                            {loc.operating_hours && (
+                                                <p className="text-[11px] text-gray-400 pt-1">{loc.operating_hours}</p>
+                                            )}
                                         </div>
 
-                                        <p className="font-bold text-sm text-brand-dark">{loc.name}</p>
-                                        {loc.subtitle && <p className="text-xs text-gray-500">{loc.subtitle}</p>}
-                                        <p className="text-xs text-gray-600">{loc.address}</p>
+                                        <div className="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs font-bold">
+                                            {mapsUrl ? (
+                                                <a
+                                                    href={mapsUrl}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="inline-flex items-center gap-1 text-[#E05A26] hover:underline"
+                                                >
+                                                    <span>Open Google Maps</span>
+                                                    <span>↗</span>
+                                                </a>
+                                            ) : (
+                                                <span className="text-gray-400 text-[11px]">No map link</span>
+                                            )}
 
-                                        {loc.latitude != null && loc.longitude != null && (
-                                            <p className="text-[11px] text-gray-500 pt-1">
-                                                Coordinates: {loc.latitude}, {loc.longitude}
-                                            </p>
-                                        )}
-                                        {loc.operating_hours && (
-                                            <p className="text-[11px] text-gray-400">{loc.operating_hours}</p>
-                                        )}
-                                    </div>
-
-                                    <div className="pt-3 border-t border-brand-border flex items-center justify-between gap-2 text-xs font-bold">
-                                        <a
-                                            href={loc.google_maps_url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="text-brand-primary hover:underline"
-                                        >
-                                            See location →
-                                        </a>
-                                        <div className="flex items-center gap-3">
-                                            <button
-                                                type="button"
-                                                onClick={() => openEditLocation(loc)}
-                                                className="text-brand-dark hover:underline cursor-pointer"
-                                            >
-                                                Edit
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => deleteLocation(loc)}
-                                                className="text-red-600 hover:underline cursor-pointer"
-                                            >
-                                                Delete
-                                            </button>
+                                            <div className="flex items-center gap-3">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openEditLocation(loc)}
+                                                    className="text-gray-700 hover:text-black cursor-pointer"
+                                                >
+                                                    Edit
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => deleteLocation(loc)}
+                                                    className="text-rose-600 hover:underline cursor-pointer"
+                                                >
+                                                    Delete
+                                                </button>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     )}
                 </section>
@@ -237,60 +238,60 @@ export default function AdminSettings({
                 {/* General Shop Settings Form */}
                 <form onSubmit={submit} className="space-y-6">
                     {/* Standalone Shop Branding */}
-                    <div className="bg-white rounded-2xl border border-brand-border p-6 shadow-xs space-y-4">
+                    <div className="bg-white rounded-3xl border border-gray-200 p-6 shadow-xs space-y-4">
                         <div>
-                            <h2 className="text-base font-bold text-brand-dark">Shop Branding &amp; Receipt Support</h2>
-                            <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
-                                Shown on customer PDF receipts and confirmation emails independently of Evopay Gateway.
+                            <h2 className="text-base font-extrabold text-gray-900">Shop Branding &amp; Receipt Contacts</h2>
+                            <p className="text-xs text-gray-500 mt-0.5">
+                                Displayed on customer receipts and pickup passes.
                             </p>
                         </div>
 
                         <div className="grid sm:grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-xs font-semibold text-brand-dark mb-1">Shop Name</label>
+                                <label className="block text-xs font-bold text-gray-700 mb-1">Shop Name</label>
                                 <input
                                     type="text"
                                     value={data.shop_name}
                                     onChange={(e) => setData('shop_name', e.target.value)}
-                                    className="w-full bg-brand-input rounded-xl px-4 py-2.5 text-sm"
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-hidden focus:border-[#E05A26]"
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-brand-dark mb-1">Shop Logo URL (optional)</label>
+                                <label className="block text-xs font-bold text-gray-700 mb-1">Shop Logo URL (optional)</label>
                                 <input
                                     type="url"
                                     value={data.shop_logo_url}
                                     onChange={(e) => setData('shop_logo_url', e.target.value)}
                                     placeholder="https://..."
-                                    className="w-full bg-brand-input rounded-xl px-4 py-2.5 text-sm"
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-hidden focus:border-[#E05A26]"
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-brand-dark mb-1">Customer Support Phone</label>
+                                <label className="block text-xs font-bold text-gray-700 mb-1">Support Phone</label>
                                 <input
                                     type="text"
                                     value={data.shop_support_phone}
                                     onChange={(e) => setData('shop_support_phone', e.target.value)}
-                                    className="w-full bg-brand-input rounded-xl px-4 py-2.5 text-sm"
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-hidden focus:border-[#E05A26]"
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-brand-dark mb-1">Customer Support Email</label>
+                                <label className="block text-xs font-bold text-gray-700 mb-1">Support Email</label>
                                 <input
                                     type="email"
                                     value={data.shop_support_email}
                                     onChange={(e) => setData('shop_support_email', e.target.value)}
-                                    className="w-full bg-brand-input rounded-xl px-4 py-2.5 text-sm"
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-hidden focus:border-[#E05A26]"
                                 />
                             </div>
                         </div>
                     </div>
 
                     {/* Custom Quantity Measurements */}
-                    <div className="bg-white rounded-2xl border border-brand-border p-6 shadow-xs">
-                        <h2 className="text-base font-bold text-brand-dark mb-1">Quantity Measurement Types</h2>
-                        <p className="text-xs sm:text-sm text-gray-500 mb-4">
-                            Add any measurement unit for your products (e.g. lorry, wheelbarrow, bag, tonne, pallet).
+                    <div className="bg-white rounded-3xl border border-gray-200 p-6 shadow-xs">
+                        <h2 className="text-base font-extrabold text-gray-900 mb-1">Product Quantity Measurement Units</h2>
+                        <p className="text-xs text-gray-500 mb-4">
+                            Configure units available for cement and materials (e.g. bag, lorry, tonne, pallet).
                         </p>
 
                         <div className="flex gap-2 mb-4">
@@ -304,13 +305,13 @@ export default function AdminSettings({
                                         addMeasurement();
                                     }
                                 }}
-                                placeholder="e.g. lorry, wheelbarrow, half-lorry"
-                                className="flex-1 bg-brand-input rounded-xl px-4 py-2.5 text-sm border border-transparent"
+                                placeholder="e.g. lorry, wheelbarrow, pallet"
+                                className="flex-1 bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-hidden focus:border-[#E05A26]"
                             />
                             <button
                                 type="button"
                                 onClick={addMeasurement}
-                                className="bg-brand-primary text-white px-4 py-2.5 rounded-xl font-bold text-sm hover:bg-brand-secondary transition cursor-pointer"
+                                className="bg-[#E05A26] text-white px-5 py-2.5 rounded-2xl font-bold text-xs hover:bg-[#CF501D] transition cursor-pointer"
                             >
                                 + Add
                             </button>
@@ -320,19 +321,16 @@ export default function AdminSettings({
                             {data.unit_measurements.map((unit) => (
                                 <span
                                     key={unit}
-                                    className="inline-flex items-center gap-2 bg-brand-light border border-brand-border text-brand-dark text-xs font-semibold px-3 py-1.5 rounded-full"
+                                    className="inline-flex items-center gap-2 bg-gray-100 text-gray-800 text-xs font-bold px-3 py-1.5 rounded-full"
                                 >
                                     <span>{unit}</span>
                                     <button
                                         type="button"
                                         onClick={() => removeMeasurement(unit)}
-                                        className="text-gray-400 hover:text-red-500 font-bold cursor-pointer inline-flex items-center"
-                                        title="Remove measurement"
-                                        aria-label={`Remove ${unit}`}
+                                        className="text-gray-400 hover:text-rose-600 font-bold cursor-pointer"
+                                        title="Remove unit"
                                     >
-                                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                        </svg>
+                                        ✕
                                     </button>
                                 </span>
                             ))}
@@ -342,157 +340,132 @@ export default function AdminSettings({
                     <button
                         type="submit"
                         disabled={processing}
-                        className="w-full bg-brand-dark text-white py-3.5 rounded-xl font-bold text-sm hover:bg-black transition disabled:opacity-50 cursor-pointer"
+                        className="w-full bg-gray-900 text-white py-4 rounded-2xl font-bold text-xs hover:bg-black transition disabled:opacity-50 cursor-pointer shadow-sm active:scale-98"
                     >
-                        {processing ? 'Saving...' : 'Save Store Settings'}
+                        {processing ? 'Saving...' : 'Save Settings'}
                     </button>
                 </form>
             </div>
 
-            {/* Add / Edit Collection Point Modal */}
+            {/* Add / Edit Depot Modal (Direct Google Maps Place URL) */}
             {locModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto">
-                    <div className="bg-white rounded-2xl border border-brand-border p-6 max-w-lg w-full shadow-2xl space-y-4 my-6">
-                        <div className="flex items-center justify-between pb-3 border-b border-brand-border">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4 overflow-y-auto">
+                    <div className="bg-white rounded-3xl border border-gray-200 p-6 max-w-lg w-full shadow-2xl space-y-4 my-6">
+                        <div className="flex items-center justify-between pb-3 border-b border-gray-100">
                             <div>
-                                <h3 className="text-lg font-extrabold text-brand-dark">
-                                    {editingLoc ? 'Edit Collection Point' : 'Add Collection Point'}
+                                <h3 className="text-base font-extrabold text-gray-900">
+                                    {editingLoc ? 'Edit Pickup Depot' : 'Add Pickup Depot'}
                                 </h3>
-                                <p className="text-xs text-gray-500">
-                                    Right-click any pin in Google Maps to copy its Latitude &amp; Longitude.
+                                <p className="text-xs text-gray-500 mt-0.5">
+                                    Copy and paste the exact Google Maps place link for this plant or depot.
                                 </p>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setLocModalOpen(false)}
-                                className="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center cursor-pointer"
-                                aria-label="Close"
+                                className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center text-xs font-bold text-gray-500 cursor-pointer"
                             >
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
+                                ✕
                             </button>
                         </div>
 
-                        <form onSubmit={submitLocation} className="space-y-3.5 text-sm">
+                        <form onSubmit={submitLocation} className="space-y-3.5 text-xs">
                             <div className="grid sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label className="block text-xs font-semibold text-brand-dark mb-1">
+                                    <label className="block font-bold text-gray-700 mb-1">
                                         Company Name *
                                     </label>
                                     <input
                                         type="text"
                                         value={locForm.data.company_name}
                                         onChange={(e) => locForm.setData('company_name', e.target.value)}
-                                        placeholder="e.g. Bamburi Cement"
-                                        className="w-full bg-brand-input rounded-xl px-3.5 py-2.5 text-sm"
+                                        placeholder="e.g. Mombasa Cement Limited"
+                                        className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-3.5 py-2.5 text-xs text-gray-900 focus:outline-hidden focus:border-[#E05A26]"
                                         required
                                     />
                                     {locForm.errors.company_name && (
-                                        <p className="text-xs text-red-600 mt-1">{locForm.errors.company_name}</p>
+                                        <p className="text-[11px] text-rose-600 mt-1">{locForm.errors.company_name}</p>
                                     )}
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-brand-dark mb-1">
+                                    <label className="block font-bold text-gray-700 mb-1">
                                         Depot / Plant Name *
                                     </label>
                                     <input
                                         type="text"
                                         value={locForm.data.name}
                                         onChange={(e) => locForm.setData('name', e.target.value)}
-                                        placeholder="e.g. Bamburi Cement - Kitengela Depot"
-                                        className="w-full bg-brand-input rounded-xl px-3.5 py-2.5 text-sm"
+                                        placeholder="e.g. Athi River Plant"
+                                        className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-3.5 py-2.5 text-xs text-gray-900 focus:outline-hidden focus:border-[#E05A26]"
                                         required
                                     />
                                     {locForm.errors.name && (
-                                        <p className="text-xs text-red-600 mt-1">{locForm.errors.name}</p>
+                                        <p className="text-[11px] text-rose-600 mt-1">{locForm.errors.name}</p>
                                     )}
                                 </div>
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-brand-dark mb-1">
+                                <label className="block font-bold text-gray-700 mb-1">
                                     Subtitle (optional)
                                 </label>
                                 <input
                                     type="text"
                                     value={locForm.data.subtitle}
                                     onChange={(e) => locForm.setData('subtitle', e.target.value)}
-                                    placeholder="e.g. Hardware & Cement · Namanga Road"
-                                    className="w-full bg-brand-input rounded-xl px-3.5 py-2.5 text-sm"
+                                    placeholder="e.g. Factory Depot · Athi River"
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-3.5 py-2.5 text-xs text-gray-900 focus:outline-hidden focus:border-[#E05A26]"
                                 />
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-brand-dark mb-1">
+                                <label className="block font-bold text-gray-700 mb-1">
                                     Physical Address *
                                 </label>
                                 <input
                                     type="text"
                                     value={locForm.data.address}
                                     onChange={(e) => locForm.setData('address', e.target.value)}
-                                    placeholder="e.g. Plot 14, Namanga Road, Kitengela"
-                                    className="w-full bg-brand-input rounded-xl px-3.5 py-2.5 text-sm"
+                                    placeholder="e.g. Mombasa Cement Limited - Athi River Plant, Athi River"
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-3.5 py-2.5 text-xs text-gray-900 focus:outline-hidden focus:border-[#E05A26]"
                                     required
                                 />
                                 {locForm.errors.address && (
-                                    <p className="text-xs text-red-600 mt-1">{locForm.errors.address}</p>
+                                    <p className="text-[11px] text-rose-600 mt-1">{locForm.errors.address}</p>
+                                )}
+                            </div>
+
+                            {/* Direct Google Maps Place URL */}
+                            <div>
+                                <label className="block font-bold text-gray-700 mb-1">
+                                    Google Maps Place URL *
+                                </label>
+                                <input
+                                    type="url"
+                                    value={locForm.data.google_maps_url}
+                                    onChange={(e) => locForm.setData('google_maps_url', e.target.value)}
+                                    placeholder="https://www.google.com/maps/place/..."
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-3.5 py-2.5 text-xs text-gray-900 focus:outline-hidden focus:border-[#E05A26]"
+                                />
+                                <p className="text-[11px] text-gray-400 mt-1">
+                                    Open Google Maps, search the plant or depot, click Share &rarr; Copy link, and paste it here.
+                                </p>
+                                {locForm.data.google_maps_url && (
+                                    <a
+                                        href={locForm.data.google_maps_url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[#E05A26] hover:underline mt-1"
+                                    >
+                                        <span>Test this Google Maps link</span>
+                                        <span>↗</span>
+                                    </a>
                                 )}
                             </div>
 
                             <div className="grid sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label className="block text-xs font-semibold text-brand-dark mb-1">
-                                        Latitude *
-                                    </label>
-                                    <input
-                                        type="number"
-                                        step="any"
-                                        value={locForm.data.latitude}
-                                        onChange={(e) => locForm.setData('latitude', e.target.value)}
-                                        placeholder="-1.4748"
-                                        className="w-full bg-brand-input rounded-xl px-3.5 py-2.5 text-sm"
-                                        required
-                                    />
-                                    {locForm.errors.latitude && (
-                                        <p className="text-xs text-red-600 mt-1">{locForm.errors.latitude}</p>
-                                    )}
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-semibold text-brand-dark mb-1">
-                                        Longitude *
-                                    </label>
-                                    <input
-                                        type="number"
-                                        step="any"
-                                        value={locForm.data.longitude}
-                                        onChange={(e) => locForm.setData('longitude', e.target.value)}
-                                        placeholder="36.9602"
-                                        className="w-full bg-brand-input rounded-xl px-3.5 py-2.5 text-sm"
-                                        required
-                                    />
-                                    {locForm.errors.longitude && (
-                                        <p className="text-xs text-red-600 mt-1">{locForm.errors.longitude}</p>
-                                    )}
-                                </div>
-                            </div>
-
-                            {previewCoordsUrl && (
-                                <div className="text-xs">
-                                    <a
-                                        href={previewCoordsUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="font-bold text-brand-primary hover:underline"
-                                    >
-                                        Test these coordinates on Google Maps →
-                                    </a>
-                                </div>
-                            )}
-
-                            <div className="grid sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label className="block text-xs font-semibold text-brand-dark mb-1">
+                                    <label className="block font-bold text-gray-700 mb-1">
                                         Depot Phone (optional)
                                     </label>
                                     <input
@@ -500,50 +473,50 @@ export default function AdminSettings({
                                         value={locForm.data.contact_phone}
                                         onChange={(e) => locForm.setData('contact_phone', e.target.value)}
                                         placeholder="+254 790 200 200"
-                                        className="w-full bg-brand-input rounded-xl px-3.5 py-2.5 text-sm"
+                                        className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-3.5 py-2.5 text-xs text-gray-900 focus:outline-hidden focus:border-[#E05A26]"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-brand-dark mb-1">
+                                    <label className="block font-bold text-gray-700 mb-1">
                                         Operating Hours (optional)
                                     </label>
                                     <input
                                         type="text"
                                         value={locForm.data.operating_hours}
                                         onChange={(e) => locForm.setData('operating_hours', e.target.value)}
-                                        className="w-full bg-brand-input rounded-xl px-3.5 py-2.5 text-sm"
+                                        className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-3.5 py-2.5 text-xs text-gray-900 focus:outline-hidden focus:border-[#E05A26]"
                                     />
                                 </div>
                             </div>
 
-                            <label className="flex items-center gap-2 text-xs font-semibold text-brand-dark cursor-pointer pt-1">
+                            <label className="flex items-center gap-2 text-xs font-bold text-gray-700 cursor-pointer pt-1">
                                 <input
                                     type="checkbox"
                                     checked={locForm.data.is_active}
                                     onChange={(e) => locForm.setData('is_active', e.target.checked)}
-                                    className="rounded border-gray-300"
+                                    className="rounded border-gray-300 text-[#E05A26] focus:ring-[#E05A26]"
                                 />
                                 <span>Active (visible to shoppers at checkout)</span>
                             </label>
 
-                            <div className="flex gap-2.5 pt-2">
+                            <div className="flex gap-2 pt-2">
                                 <button
                                     type="button"
                                     onClick={() => setLocModalOpen(false)}
-                                    className="w-1/3 bg-gray-100 text-brand-dark py-3 rounded-xl font-bold text-xs cursor-pointer"
+                                    className="w-1/3 bg-gray-100 text-gray-700 py-3 rounded-2xl font-bold cursor-pointer hover:bg-gray-200 transition"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={locForm.processing}
-                                    className="w-2/3 bg-brand-primary text-white py-3 rounded-xl font-bold text-xs hover:bg-brand-secondary transition cursor-pointer disabled:opacity-50"
+                                    className="w-2/3 bg-[#E05A26] text-white py-3 rounded-2xl font-bold hover:bg-[#CF501D] transition cursor-pointer active:scale-95 disabled:opacity-50"
                                 >
                                     {locForm.processing
                                         ? 'Saving...'
                                         : editingLoc
-                                            ? 'Update Collection Point'
-                                            : 'Save Collection Point'}
+                                            ? 'Update Depot'
+                                            : 'Save Depot'}
                                 </button>
                             </div>
                         </form>

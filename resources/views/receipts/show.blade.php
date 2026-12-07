@@ -7,7 +7,7 @@
     <style>
         @page {
             size: 100mm auto;
-            margin: 6mm;
+            margin: 8mm;
         }
         * {
             box-sizing: border-box;
@@ -27,7 +27,7 @@
             display: flex;
             justify-content: center;
         }
-        .receipt-card {
+        .container {
             width: 100%;
             max-width: 350px;
             margin: 0 auto;
@@ -70,14 +70,15 @@
             font-family: 'Times New Roman', Times, 'DejaVu Serif', serif;
         }
 
-        /* Live Verified Pass Callout */
-        .live-verified-pill {
+        /* Live Collection Status Callout */
+        .live-status {
             text-align: center;
-            font-size: 8.5pt;
-            color: #057a05;
+            font-size: 9pt;
             font-weight: bold;
-            margin-bottom: 8px;
-            letter-spacing: 0.3px;
+            color: #E05A26;
+            margin: 6px 0 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
         }
 
         .divider-solid {
@@ -235,8 +236,8 @@
     </style>
 </head>
 @php
-    $merchantName = $merchant->name ?? 'NYUMBA CEMENT';
-    $merchantLogo = $logoBase64 ?? ($logoWebUrl ?? ($merchant->logo_url ?? null));
+    $merchantName = 'NYUMBA CEMENT';
+    $merchantLogo = $logoBase64 ?? ($logoWebUrl ?? asset('images/nyumbalogo.jpg'));
 
     $subtotal = (float) $order->total_amount;
     $tax = round($subtotal - ($subtotal / 1.16), 2);
@@ -258,24 +259,31 @@
         : date('d M Y H:i');
 
     $pickupDepot = $order->delivery['pickup_location_name'] ?? 'Mombasa Cement Limited - Athi River Plant';
-    $mapsUrl = $order->pickupLocation?->google_maps_url ?? ($order->delivery['google_maps_url'] ?? null);
+    $mapsUrl = $order->pickupLocation?->resolved_maps_url
+        ?? ($order->delivery['google_maps_url'] ?? null);
 
-    // Live verified status text
+    // Live Collection Status Headline
     $statusText = match ($order->status) {
-        'paid' => 'LIVE VERIFIED · PAYMENT CONFIRMED',
         'picked_up' => 'READY FOR COLLECTION AT DEPOT',
         'delivered' => 'ORDER COLLECTED',
-        default => 'LIVE PAYMENT RECORD',
+        'paid' => 'PAYMENT CONFIRMED · SCHEDULE PENDING',
+        default => 'ORDER PAYMENT CONFIRMED',
     };
+
+    $displayPickupDate = !empty($order->delivery['pickup_date'])
+        ? date('d M Y', strtotime($order->delivery['pickup_date']))
+        : (!empty($order->confirmed_pickup_date)
+            ? $order->confirmed_pickup_date->format('d M Y')
+            : 'Scheduled Date');
 
     $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($receiptUrl);
 @endphp
 <body>
-    <div class="receipt-card">
+    <div class="container">
         <!-- Subtle Evopay Orange Accent Line -->
         <div class="brand-accent-line"></div>
 
-        <!-- Nyumba Cement Logo (from public/images/nyumbalogo.jpg) -->
+        <!-- Nyumba Cement Logo -->
         <div class="logo-box">
             @if(!empty($merchantLogo))
                 <img src="{{ $merchantLogo }}" class="logo-img" alt="Nyumba Cement" />
@@ -286,7 +294,7 @@
         <div class="text-center">
             <div class="title">{{ $merchantName }}</div>
             <p class="subtitle">Official Payment Receipt &amp; Collection Pass</p>
-            <div class="live-verified-pill">{{ $statusText }}</div>
+            <div class="live-status">{{ $statusText }}</div>
         </div>
 
         <div class="divider-solid"></div>
@@ -318,12 +326,10 @@
                     @endif
                 </td>
             </tr>
-            @if(!empty($order->delivery['pickup_date']))
-                <tr>
-                    <td class="meta-label">Pickup Date</td>
-                    <td class="meta-value">{{ date('d M Y', strtotime($order->delivery['pickup_date'])) }}</td>
-                </tr>
-            @endif
+            <tr>
+                <td class="meta-label">Pickup Date</td>
+                <td class="meta-value">{{ $displayPickupDate }}</td>
+            </tr>
         </table>
 
         <!-- Items Table -->
@@ -353,7 +359,7 @@
 
         <div class="divider-solid" style="border-width: 0.5pt; margin-top: 6px;"></div>
 
-        <!-- Totals (Subtotal, VAT 16%, TOTAL) -->
+        <!-- Totals -->
         <table class="totals-table">
             <tr>
                 <td class="tot-label">Subtotal</td>
@@ -369,7 +375,7 @@
             </tr>
         </table>
 
-        <!-- QR Code (Encodes the real-time online verification URL) -->
+        <!-- QR Code Section -->
         <div class="qr-section">
             <img src="{{ $qrUrl }}" class="qr-img" alt="QR Code" />
             <p class="qr-caption">Scan to verify collection pass online</p>

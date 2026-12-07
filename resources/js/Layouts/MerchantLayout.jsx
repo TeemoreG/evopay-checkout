@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { usePwaInstall } from '../Hooks/usePwaInstall';
 
 const formatTimeAgo = (iso) => {
     if (!iso) return '';
@@ -14,6 +15,7 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
     const { url, props } = usePage();
     const path = url.split('?')[0];
     const [notifOpen, setNotifOpen] = useState(false);
+    const { canInstall, promptInstall } = usePwaInstall();
 
     const notifications = props.notifications || { unread_count: 0, items: [] };
     const unreadCount = Number(notifications.unread_count || 0);
@@ -125,11 +127,11 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
     const merchantInitial = (merchant.name || 'M').slice(0, 2).toUpperCase();
 
     return (
-        <div className="min-h-screen w-full bg-[#F6F7F9] text-gray-900 flex flex-col lg:flex-row">
+        <div className="min-h-screen w-full bg-[#F6F7F9] text-gray-900 flex flex-col lg:flex-row antialiased">
             <Head title={title} />
 
             {/* Desktop Sidebar (Hidden on mobile) */}
-            <aside className="hidden lg:flex w-72 fixed inset-y-0 left-0 bg-white border-r border-gray-200 flex-col justify-between z-30">
+            <aside className="hidden lg:flex w-72 fixed inset-y-0 left-0 bg-white border-r border-gray-200 flex-col justify-between z-30 select-none">
                 <div>
                     <div className="h-20 px-6 border-b border-gray-200 flex items-center justify-between gap-3">
                         <img
@@ -180,8 +182,22 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                     </nav>
                 </div>
 
-                {merchant?.fee_percent !== undefined && (
-                    <div className="p-4 border-t border-gray-200">
+                <div className="p-4 space-y-2 border-t border-gray-200">
+                    {/* Native Desktop/Browser PWA Install Button */}
+                    {canInstall && (
+                        <button
+                            type="button"
+                            onClick={promptInstall}
+                            className="w-full flex items-center justify-center gap-2 bg-[#E05A26] hover:bg-[#c94d1d] text-white text-xs font-bold py-2.5 px-3 rounded-xl transition cursor-pointer shadow-xs active:scale-98"
+                        >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M7.5 12L12 16.5m0 0L16.5 12M12 16.5V3" />
+                            </svg>
+                            <span>Install App</span>
+                        </button>
+                    )}
+
+                    {merchant?.fee_percent !== undefined && (
                         <div className="px-3 py-2 text-xs text-gray-500 flex items-center justify-between">
                             <div>
                                 <span className="block text-[10px] font-semibold uppercase tracking-wider text-gray-400">
@@ -193,8 +209,8 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                                 Active
                             </span>
                         </div>
-                    </div>
-                )}
+                    )}
+                </div>
             </aside>
 
             {/* Mobile FinTech Top Header */}
@@ -220,22 +236,38 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                     />
                 </div>
 
-                <button
-                    type="button"
-                    onClick={() => setNotifOpen((v) => !v)}
-                    style={{ WebkitTapHighlightColor: 'transparent' }}
-                    className="relative w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center transition active:scale-95 flex-shrink-0 cursor-pointer"
-                    title="Notifications"
-                >
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
-                    </svg>
-                    {unreadCount > 0 && (
-                        <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E05A26] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
-                            {unreadCount > 9 ? '9+' : unreadCount}
-                        </span>
+                <div className="flex items-center gap-1.5 flex-shrink-0">
+                    {/* Native Mobile PWA Install Button */}
+                    {canInstall && (
+                        <button
+                            type="button"
+                            onClick={promptInstall}
+                            className="inline-flex items-center gap-1 bg-[#E05A26] hover:bg-[#c94d1d] text-white text-[11px] font-bold px-2.5 py-1.5 rounded-xl shadow-xs transition active:scale-95 cursor-pointer"
+                        >
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M7.5 12L12 16.5m0 0L16.5 12M12 16.5V3" />
+                            </svg>
+                            <span>Install</span>
+                        </button>
                     )}
-                </button>
+
+                    <button
+                        type="button"
+                        onClick={() => setNotifOpen((v) => !v)}
+                        style={{ WebkitTapHighlightColor: 'transparent' }}
+                        className="relative w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center transition active:scale-95 cursor-pointer"
+                        title="Notifications"
+                    >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
+                        </svg>
+                        {unreadCount > 0 && (
+                            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E05A26] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                                {unreadCount > 9 ? '9+' : unreadCount}
+                            </span>
+                        )}
+                    </button>
+                </div>
             </header>
 
             {/* Main Content Workspace */}

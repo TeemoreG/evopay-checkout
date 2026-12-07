@@ -10,11 +10,11 @@
     <link rel="apple-touch-icon" href="/images/icon-192.png">
 
     @php
-        $isPartnerPortal = request()->is('merchant*') || request()->is('transporter*') || request()->is('login*');
+        $isPwaRoute = request()->is('merchant*') || request()->is('admin*') || request()->is('transporter*') || request()->is('login*');
     @endphp
 
-    @if($isPartnerPortal)
-        <meta name="theme-color" content="#E45C25">
+    @if($isPwaRoute)
+        <meta name="theme-color" content="#E05A26">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-title" content="Evopay">
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -22,15 +22,12 @@
         <link rel="manifest" href="/manifest.json">
     @endif
 
-    {{-- Disabled: Google Maps Places API temporarily commented out for pickup-only mode --}}
-    {{-- <script src="https://maps.googleapis.com/maps/api/js?key={{ config('services.google_maps.api_key') }}&libraries=places&loading=async" async defer></script> --}}
-
     @viteReactRefresh
     @vite(['resources/css/app.css', 'resources/js/app.jsx'])
     @inertiaHead
 </head>
-<body class="antialiased selection:bg-[#E45C25]/20">
-    @if($isPartnerPortal)
+<body class="antialiased selection:bg-[#E05A26]/20">
+    @if($isPwaRoute)
         <!-- Branded PWA Boot Screen (shown only on cold launch of installed app) -->
         <div id="evopay-boot-splash" style="display:none;position:fixed;inset:0;z-index:99999;background:#FFFFFF;flex-direction:column;align-items:center;justify-content:space-between;padding:48px 24px;font-family:'Instrument Sans',ui-sans-serif,system-ui,sans-serif;transition:opacity 0.4s ease;">
             <div></div>
@@ -46,7 +43,7 @@
 
                 <!-- Subtle loading bar -->
                 <div style="margin-top:28px;width:140px;height:3px;background:#F3F4F6;border-radius:999px;overflow:hidden;">
-                    <div id="evopay-boot-bar" style="width:15%;height:100%;background:#E45C25;border-radius:999px;"></div>
+                    <div id="evopay-boot-bar" style="width:15%;height:100%;background:#E05A26;border-radius:999px;"></div>
                 </div>
             </div>
 
@@ -114,7 +111,7 @@
 
     @inertia
 
-    @if($isPartnerPortal)
+    @if($isPwaRoute)
         <script>
             if ('serviceWorker' in navigator) {
                 window.addEventListener('load', function () {

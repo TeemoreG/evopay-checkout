@@ -13,6 +13,7 @@ class PickupLocation extends Model
         'slug',
         'subtitle',
         'address',
+        'google_maps_url',
         'latitude',
         'longitude',
         'contact_phone',
@@ -21,24 +22,26 @@ class PickupLocation extends Model
     ];
 
     protected $casts = [
+        'is_active' => 'boolean',
         'latitude' => 'float',
         'longitude' => 'float',
-        'is_active' => 'boolean',
     ];
-
-    protected $appends = ['google_maps_url'];
 
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
     }
 
-    public function getGoogleMapsUrlAttribute(): string
+    public function getResolvedMapsUrlAttribute(): string
     {
-        if ($this->latitude !== null && $this->longitude !== null) {
+        if (!empty($this->google_maps_url)) {
+            return $this->google_maps_url;
+        }
+
+        if ($this->latitude && $this->longitude) {
             return "https://www.google.com/maps/search/?api=1&query={$this->latitude},{$this->longitude}";
         }
 
-        return 'https://www.google.com/maps/search/?api=1&query=' . urlencode($this->address);
+        return 'https://www.google.com/maps/search/?api=1&query=' . urlencode($this->address ?: $this->name);
     }
 }
