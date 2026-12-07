@@ -91,38 +91,27 @@ export default function AdminSchedule({ orders = [] }) {
                             const isConfirmed = order.schedule_status === 'confirmed';
                             const isRescheduled = order.schedule_status === 'rescheduled';
 
+                            const statusColor = isConfirmed
+                                ? 'text-emerald-600'
+                                : isRescheduled
+                                    ? 'text-sky-600'
+                                    : 'text-amber-600';
+
+                            const statusLabel = isConfirmed
+                                ? 'Confirmed'
+                                : isRescheduled
+                                    ? 'Rescheduled'
+                                    : 'Awaiting Confirmation';
+
                             return (
                                 <div key={order.id} className="p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 hover:bg-gray-50/60 transition">
                                     <div className="space-y-1">
                                         <div className="flex items-center gap-2">
                                             <span className="font-bold text-sm text-gray-900">{order.order_number}</span>
 
-                                            {/* Refined schedule pill */}
-                                            <span
-                                                className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-md border ${
-                                                    isConfirmed
-                                                        ? 'text-emerald-700 bg-emerald-50/70 border-emerald-200/80'
-                                                        : isRescheduled
-                                                            ? 'text-sky-700 bg-sky-50/70 border-sky-200/80'
-                                                            : 'text-amber-800 bg-amber-50/70 border-amber-200/80'
-                                                }`}
-                                            >
-                                                <span
-                                                    className={`w-1.5 h-1.5 rounded-full ${
-                                                        isConfirmed
-                                                            ? 'bg-emerald-500'
-                                                            : isRescheduled
-                                                                ? 'bg-sky-500'
-                                                                : 'bg-amber-500'
-                                                    }`}
-                                                />
-                                                <span>
-                                                    {isConfirmed
-                                                        ? 'Confirmed'
-                                                        : isRescheduled
-                                                            ? 'Rescheduled'
-                                                            : 'Awaiting Confirmation'}
-                                                </span>
+                                            {/* Clean plain text status (no pill, no dot) */}
+                                            <span className={`text-xs font-bold ${statusColor}`}>
+                                                {statusLabel}
                                             </span>
                                         </div>
 
@@ -139,7 +128,7 @@ export default function AdminSchedule({ orders = [] }) {
                                         </div>
                                     </div>
 
-                                    {/* Edit Button with subtle hover accent */}
+                                    {/* Single quiet Edit button */}
                                     <button
                                         type="button"
                                         onClick={() => openEdit(order)}

@@ -5,37 +5,37 @@ import AdminLayout from '../../Layouts/AdminLayout';
 const formatKES = (v) =>
     'KSh ' + Number(v || 0).toLocaleString('en-KE', { minimumFractionDigits: 0 });
 
-const statusConfig = {
-    paid: {
-        label: 'Paid',
-        pill: 'text-emerald-700 bg-emerald-50/70 border-emerald-200/80',
-        dot: 'bg-emerald-500',
-    },
-    picked_up: {
-        label: 'Ready for Pickup',
-        pill: 'text-amber-800 bg-amber-50/70 border-amber-200/80',
-        dot: 'bg-amber-500',
-    },
-    delivered: {
-        label: 'Collected',
-        pill: 'text-sky-700 bg-sky-50/70 border-sky-200/80',
-        dot: 'bg-sky-500',
-    },
-    pending: {
-        label: 'Pending',
-        pill: 'text-gray-700 bg-gray-50 border-gray-200',
-        dot: 'bg-gray-400',
-    },
-    cancelled: {
-        label: 'Cancelled',
-        pill: 'text-rose-700 bg-rose-50/60 border-rose-200/60',
-        dot: 'bg-rose-400',
-    },
-    failed: {
-        label: 'Failed',
-        pill: 'text-rose-700 bg-rose-50/60 border-rose-200/60',
-        dot: 'bg-rose-500',
-    },
+const getStatusColor = (status) => {
+    switch (status) {
+        case 'paid':
+            return 'text-emerald-600';
+        case 'picked_up':
+            return 'text-amber-600';
+        case 'delivered':
+            return 'text-sky-600';
+        case 'cancelled':
+        case 'failed':
+            return 'text-rose-600';
+        default:
+            return 'text-gray-500';
+    }
+};
+
+const formatStatusText = (status) => {
+    switch (status) {
+        case 'paid':
+            return 'Paid';
+        case 'picked_up':
+            return 'Ready for Pickup';
+        case 'delivered':
+            return 'Collected';
+        case 'cancelled':
+            return 'Cancelled';
+        case 'failed':
+            return 'Failed';
+        default:
+            return 'Pending';
+    }
 };
 
 export default function AdminOrders({ orders = [] }) {
@@ -109,15 +109,15 @@ export default function AdminOrders({ orders = [] }) {
                 </div>
             </div>
 
-            {/* Filter Tabs with subtle professional fintech color tints */}
+            {/* Filter Tabs */}
             <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
                 <div className="p-3.5 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap gap-1.5 p-1 bg-gray-50/80 rounded-xl border border-gray-200/70">
+                    <div className="flex flex-wrap gap-1 bg-gray-50 p-1 rounded-lg border border-gray-200">
                         {[
                             { key: 'all', label: 'All Orders', countColor: 'text-gray-500' },
-                            { key: 'paid', label: 'Active Paid', countColor: 'text-emerald-700' },
-                            { key: 'collected', label: 'Collected', countColor: 'text-sky-700' },
-                            { key: 'pending', label: 'Pending', countColor: 'text-amber-700' },
+                            { key: 'paid', label: 'Active Paid', countColor: 'text-emerald-600' },
+                            { key: 'collected', label: 'Collected', countColor: 'text-sky-600' },
+                            { key: 'pending', label: 'Pending', countColor: 'text-amber-600' },
                         ].map((t) => {
                             const isSelected = filter === t.key;
                             return (
@@ -125,7 +125,7 @@ export default function AdminOrders({ orders = [] }) {
                                     key={t.key}
                                     type="button"
                                     onClick={() => setFilter(t.key)}
-                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
+                                    className={`px-3 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
                                         isSelected
                                             ? 'bg-white text-gray-900 shadow-xs border border-gray-200'
                                             : 'text-gray-500 hover:text-gray-900'
@@ -146,37 +146,38 @@ export default function AdminOrders({ orders = [] }) {
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Search orders..."
-                            className="w-full bg-white border border-gray-200 rounded-lg pl-3 pr-3 py-1.5 text-xs text-gray-900 placeholder-gray-400 focus:outline-hidden focus:border-[#E05A26]"
+                            className="w-full bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-xs text-gray-900 placeholder-gray-400 focus:outline-hidden focus:border-[#E05A26]"
                         />
                     </div>
                 </div>
 
-                {/* Table */}
+                {/* Orders List */}
                 {filtered.length === 0 ? (
                     <div className="p-10 text-center text-xs text-gray-400">No matching orders found.</div>
                 ) : (
                     <div className="divide-y divide-gray-100">
                         {filtered.map((order) => {
-                            const meta = statusConfig[order.status] || statusConfig.pending;
+                            const statusColor = getStatusColor(order.status);
+                            const statusText = formatStatusText(order.status);
 
                             return (
                                 <div key={order.id} className="p-3.5 sm:p-4 hover:bg-gray-50/60 transition flex flex-wrap items-center justify-between gap-3">
-                                    {/* Order Info */}
+                                    {/* Order Info with clean text colors (NO pill backgrounds, NO dots) */}
                                     <div className="space-y-1 min-w-[200px]">
                                         <div className="flex items-center gap-2">
                                             <span className="font-bold text-sm text-gray-900">
                                                 {order.order_number}
                                             </span>
 
-                                            {/* Refined subtle status pill */}
-                                            <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-md border ${meta.pill}`}>
-                                                <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
-                                                <span>{meta.label}</span>
+                                            {/* Plain text color status (No highlight badge, no AI pill) */}
+                                            <span className={`text-xs font-bold ${statusColor}`}>
+                                                {statusText}
                                             </span>
 
+                                            {/* Plain muted receipt reference */}
                                             {order.mpesa_receipt && (
-                                                <span className="text-[11px] font-medium text-emerald-800 bg-emerald-50/60 px-1.5 py-0.5 rounded border border-emerald-100">
-                                                    {order.mpesa_receipt}
+                                                <span className="text-xs text-gray-400">
+                                                    · {order.mpesa_receipt}
                                                 </span>
                                             )}
                                         </div>
@@ -184,11 +185,11 @@ export default function AdminOrders({ orders = [] }) {
                                         <p className="text-xs text-gray-500">
                                             <strong className="text-gray-800 font-semibold">{order.customer?.name || 'Customer'}</strong>
                                             {order.customer?.phone ? ` · ${order.customer.phone}` : ''}
-                                            <span className="text-gray-400"> · {order.delivery?.pickup_location_name || 'Depot'}</span>
+                                            <span className="text-gray-400"> · {order.delivery?.pickup_location_name || 'Pickup Depot'}</span>
                                         </p>
                                     </div>
 
-                                    {/* Amount & Quiet Edit Button */}
+                                    {/* Amount & Actions */}
                                     <div className="flex items-center gap-4">
                                         <div className="text-right">
                                             <p className="text-sm font-extrabold text-gray-900">
@@ -205,7 +206,7 @@ export default function AdminOrders({ orders = [] }) {
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 className="p-1.5 text-gray-500 hover:text-[#E05A26] hover:bg-[#E05A26]/10 rounded-lg transition"
-                                                title="View Receipt"
+                                                title="View Online Receipt"
                                             >
                                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
                                                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -234,7 +235,7 @@ export default function AdminOrders({ orders = [] }) {
                 )}
             </div>
 
-            {/* Quiet Edit Modal */}
+            {/* Edit Modal */}
             {editingOrder && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
                     <div className="bg-white rounded-2xl border border-gray-200 p-5 max-w-sm w-full shadow-xl space-y-4">
@@ -268,7 +269,7 @@ export default function AdminOrders({ orders = [] }) {
                                 </select>
                             </div>
 
-                            {/* Order Items Snapshot */}
+                            {/* Order Items */}
                             <div className="border border-gray-100 rounded-lg p-2.5 bg-gray-50/50 space-y-1">
                                 <p className="text-[10px] font-bold uppercase text-gray-400">Order Items</p>
                                 {(editingOrder.items || []).map((it, idx) => (

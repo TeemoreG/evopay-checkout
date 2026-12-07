@@ -27,7 +27,7 @@
             display: flex;
             justify-content: center;
         }
-        .container {
+        .receipt-card {
             width: 100%;
             max-width: 350px;
             margin: 0 auto;
@@ -35,7 +35,7 @@
         .text-center { text-align: center; }
         .text-right { text-align: right; }
         .text-left { text-align: left; }
-        
+
         .brand-accent-line {
             height: 3px;
             background-color: #E05A26;
@@ -70,6 +70,16 @@
             font-family: 'Times New Roman', Times, 'DejaVu Serif', serif;
         }
 
+        /* Live Verified Pass Callout */
+        .live-verified-pill {
+            text-align: center;
+            font-size: 8.5pt;
+            color: #057a05;
+            font-weight: bold;
+            margin-bottom: 8px;
+            letter-spacing: 0.3px;
+        }
+
         .divider-solid {
             border-top: 0.8pt solid #000000;
             margin: 8px 0;
@@ -99,6 +109,11 @@
         .meta-value {
             text-align: right;
             color: #555555;
+        }
+        .meta-value a {
+            color: #E05A26;
+            text-decoration: none;
+            font-weight: bold;
         }
 
         .items-table {
@@ -243,15 +258,24 @@
         : date('d M Y H:i');
 
     $pickupDepot = $order->delivery['pickup_location_name'] ?? 'Mombasa Cement Limited - Athi River Plant';
+    $mapsUrl = $order->pickupLocation?->google_maps_url ?? ($order->delivery['google_maps_url'] ?? null);
+
+    // Live verified status text
+    $statusText = match ($order->status) {
+        'paid' => 'LIVE VERIFIED · PAYMENT CONFIRMED',
+        'picked_up' => 'READY FOR COLLECTION AT DEPOT',
+        'delivered' => 'ORDER COLLECTED',
+        default => 'LIVE PAYMENT RECORD',
+    };
 
     $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($receiptUrl);
 @endphp
 <body>
-    <div class="container">
+    <div class="receipt-card">
         <!-- Subtle Evopay Orange Accent Line -->
         <div class="brand-accent-line"></div>
 
-        <!-- Nyumba Cement Logo -->
+        <!-- Nyumba Cement Logo (from public/images/nyumbalogo.jpg) -->
         <div class="logo-box">
             @if(!empty($merchantLogo))
                 <img src="{{ $merchantLogo }}" class="logo-img" alt="Nyumba Cement" />
@@ -262,6 +286,7 @@
         <div class="text-center">
             <div class="title">{{ $merchantName }}</div>
             <p class="subtitle">Official Payment Receipt &amp; Collection Pass</p>
+            <div class="live-verified-pill">{{ $statusText }}</div>
         </div>
 
         <div class="divider-solid"></div>
@@ -286,7 +311,12 @@
             </tr>
             <tr>
                 <td class="meta-label">Pickup Depot</td>
-                <td class="meta-value">{{ $pickupDepot }}</td>
+                <td class="meta-value">
+                    {{ $pickupDepot }}
+                    @if($mapsUrl)
+                        <br><a href="{{ $mapsUrl }}" target="_blank" rel="noopener noreferrer">Directions on Google Maps →</a>
+                    @endif
+                </td>
             </tr>
             @if(!empty($order->delivery['pickup_date']))
                 <tr>
@@ -339,15 +369,15 @@
             </tr>
         </table>
 
-        <!-- QR Code Section -->
+        <!-- QR Code (Encodes the real-time online verification URL) -->
         <div class="qr-section">
             <img src="{{ $qrUrl }}" class="qr-img" alt="QR Code" />
-            <p class="qr-caption">Scan to view receipt online</p>
+            <p class="qr-caption">Scan to verify collection pass online</p>
         </div>
 
         <div class="divider-light" style="margin-top: 10px;"></div>
 
-        <!-- Footer with subtle Evopay brand accent -->
+        <!-- Footer -->
         <p class="footer-thanks">Thank you for your business!</p>
         <p class="footer-compliance">Nyumba Cement | Powered by <strong>Evopay Checkout</strong></p>
 
