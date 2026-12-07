@@ -1,312 +1,309 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Receipt — {{ $order->order_number }}</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <title>Receipt {{ $order->order_number }}</title>
     <style>
         @page {
-            size: A4 portrait;
-            margin: 18mm;
+            size: 100mm 230mm;
+            margin: 8mm;
         }
         * {
             box-sizing: border-box;
+            -webkit-print-color-adjust: exact;
         }
         body {
             margin: 0;
             padding: 0;
-            font-family: 'DejaVu Sans', Helvetica, Arial, sans-serif;
-            color: #1A1A1A;
+            font-family: 'Times New Roman', Times, 'DejaVu Serif', serif;
+            color: #000000;
             background: #FFFFFF;
-            font-size: 12px;
-            line-height: 1.45;
+            font-size: 9pt;
+            line-height: 1.35;
         }
-        .sheet {
+        .container {
             width: 100%;
-            max-width: 460px;
+            max-width: 100mm;
             margin: 0 auto;
         }
-        .header {
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .text-left { text-align: left; }
+        .bold { font-weight: bold; }
+        
+        .logo-box {
             text-align: center;
-            padding-bottom: 14px;
-            border-bottom: 1.5px solid #1A1A1A;
+            margin-bottom: 2mm;
         }
-        .evopay-logo {
-            height: 34px;
-            margin-bottom: 8px;
+        .logo-img {
+            height: 32px;
+            width: auto;
+            max-width: 48mm;
         }
-        .business-name {
-            margin: 0;
-            font-size: 20px;
-            font-weight: 700;
-            letter-spacing: 0.4px;
+        .title {
+            font-size: 15pt;
+            font-weight: bold;
+            color: #000000;
             text-transform: uppercase;
-            color: #1A1A1A;
+            margin: 2mm 0 1mm;
+            letter-spacing: 0.5px;
         }
         .subtitle {
-            margin: 4px 0 0;
-            font-size: 11px;
-            color: #555555;
+            font-size: 9pt;
+            color: #6e6e6e;
+            margin: 0;
         }
+        .kra-pin {
+            font-size: 8pt;
+            color: #6e6e6e;
+            margin: 1mm 0 0;
+        }
+
+        .divider-solid {
+            border-top: 0.7pt solid #000000;
+            margin: 3mm 0;
+        }
+        .divider-light {
+            border-top: 0.4pt solid #CCCCCC;
+            margin: 2.5mm 0;
+        }
+
         .meta-table {
             width: 100%;
             border-collapse: collapse;
-            margin: 14px 0;
-            font-size: 12px;
+            font-size: 9pt;
+            color: #555555;
+            margin-bottom: 2mm;
         }
         .meta-table td {
-            padding: 3px 0;
+            padding: 1mm 0;
             vertical-align: top;
         }
         .meta-label {
+            width: 38%;
             color: #555555;
-            width: 40%;
         }
         .meta-value {
             text-align: right;
-            font-weight: 700;
-            color: #1A1A1A;
+            color: #555555;
         }
+
         .items-table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 8px;
-            font-size: 12px;
+            margin-top: 1mm;
         }
         .items-table th {
-            padding: 7px 0;
-            border-bottom: 1.5px solid #1A1A1A;
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
-            color: #1A1A1A;
+            font-size: 8pt;
+            font-weight: bold;
+            color: #000000;
+            padding: 1.5mm 0;
+            border-bottom: 0.5pt solid #CCCCCC;
         }
         .items-table td {
-            padding: 8px 0;
-            border-bottom: 1px solid #F0F0F0;
+            font-size: 9pt;
+            color: #000000;
+            padding: 1.5mm 0;
             vertical-align: top;
         }
-        .item-unit {
-            font-size: 10px;
-            color: #6B7280;
-            margin-top: 2px;
-        }
+
         .totals-table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 10px;
-            border-top: 1px solid #D1D5DB;
-            font-size: 12px;
+            margin-top: 2mm;
+            font-size: 9pt;
         }
         .totals-table td {
-            padding: 4px 0;
+            padding: 1mm 0;
         }
-        .totals-label {
-            color: #555555;
+        .tot-label {
+            color: #6e6e6e;
         }
-        .totals-value {
+        .tot-val {
             text-align: right;
-            font-weight: 700;
+            color: #000000;
         }
-        .grand-row td {
-            padding-top: 10px;
-            border-top: 1.5px solid #1A1A1A;
-            font-size: 17px;
-            font-weight: 700;
-            color: #1A1A1A;
+        .grand-total {
+            font-size: 13pt;
+            font-weight: bold;
+            color: #000000;
+            padding-top: 2mm;
+            border-top: 0.6pt solid #000000;
         }
-        .qr-block {
+
+        .qr-section {
             text-align: center;
-            margin-top: 22px;
-            padding-bottom: 16px;
-            border-bottom: 1px solid #E5E7EB;
+            margin-top: 4mm;
         }
         .qr-img {
-            width: 128px;
-            height: 128px;
-            margin-bottom: 8px;
+            width: 28mm;
+            height: 28mm;
+            margin: 0 auto;
+            display: block;
         }
         .qr-caption {
-            margin: 0 0 6px;
-            font-size: 11px;
-            color: #555555;
+            font-size: 8pt;
+            color: #6e6e6e;
+            margin: 1.5mm 0 2mm;
         }
-        .status-notice {
-            margin: 0;
-            font-size: 13px;
-            font-weight: 700;
-            color: #E05A26;
+        .status-badge {
+            font-size: 10pt;
+            font-weight: bold;
+            color: #E35904;
             text-transform: uppercase;
-            letter-spacing: 0.3px;
+            margin: 0;
         }
         .status-sub {
-            margin: 4px 0 0;
-            font-size: 10px;
-            color: #6B7280;
+            font-size: 8pt;
+            color: #6e6e6e;
+            margin: 1mm 0 0;
         }
-        .footer {
-            text-align: center;
-            padding-top: 14px;
-            font-size: 11px;
-            color: #555555;
-        }
+
         .footer-thanks {
-            margin: 0 0 4px;
-            font-size: 14px;
-            font-weight: 700;
-            color: #1A1A1A;
+            font-size: 10.5pt;
+            font-weight: bold;
+            color: #000000;
+            margin: 2mm 0 1mm;
+            text-align: center;
         }
-        .footer-brand {
+        .footer-compliance {
+            font-size: 7.5pt;
+            color: #6e6e6e;
             margin: 0;
-            font-size: 10px;
-            color: #6B7280;
+            text-align: center;
         }
     </style>
 </head>
 @php
-    $merchantName = $merchant->name ?? 'Nyumba Cement';
-    $supportPhone = $merchant->support_phone ?? '+254 790 200 200';
-    $supportEmail = $merchant->support_email ?? 'sales@tuffsteel.co.ke';
+    $merchantName = $merchant->name ?? 'NYUMBA CEMENT';
+    $kraPin = $merchant->kra_pin ?? 'P600004407A';
 
-    $delivery = $order->delivery ?? [];
-    $depotName = $delivery['pickup_location_name'] ?? 'Mombasa Cement Limited - Athi River Plant';
-    $depotAddress = $delivery['pickup_location_address'] ?? 'Factory Depot, Athi River';
+    $subtotal = (float) $order->total_amount;
+    // VAT (16%) inclusive calculation matching standard KRA eTIMS receipts
+    $tax = round($subtotal - ($subtotal / 1.16), 2);
 
-    $schedStatus = $order->schedule_status ?? 'requested';
-    $displayDateRaw = $order->confirmed_pickup_date
-        ? $order->confirmed_pickup_date->format('Y-m-d')
-        : ($order->requested_pickup_date
-            ? $order->requested_pickup_date->format('Y-m-d')
-            : ($delivery['pickup_date'] ?? null));
-    $displayDate = $displayDateRaw ? date('d M Y', strtotime($displayDateRaw)) : 'To be scheduled';
+    $customerDisplay = $order->customer['name'] ?? ($order->customer['phone'] ?? 'Walk-in Customer');
 
     $methodRaw = strtolower((string) ($order->payment_method ?? ''));
-    $paymentLabel = str_contains($methodRaw, 'mpesa')
+    $paymentDisplay = str_contains($methodRaw, 'mpesa')
         ? 'M-Pesa'
         : (str_contains($methodRaw, 'airtel')
             ? 'Airtel Money'
-            : (str_contains($methodRaw, 'card') || str_contains($methodRaw, 'mpgs') ? 'Card' : 'Evopay'));
+            : (str_contains($methodRaw, 'card') || str_contains($methodRaw, 'mpgs') ? 'Card' : 'Cash'));
     if ($order->mpesa_receipt) {
-        $paymentLabel .= ' · ' . $order->mpesa_receipt;
+        $paymentDisplay .= ' (' . $order->mpesa_receipt . ')';
     }
 
-    $statusHeadline = match ($schedStatus) {
-        'confirmed' => 'COLLECTION CONFIRMED · ' . strtoupper($displayDate),
-        'rescheduled' => 'SCHEDULE UPDATED · ' . strtoupper($displayDate),
-        default => 'PENDING DEPOT CONFIRMATION',
-    };
+    $dateDisplay = $order->created_at
+        ? $order->created_at->timezone('Africa/Nairobi')->format('d M Y H:i')
+        : date('d M Y H:i');
 @endphp
 <body>
-    <div class="sheet">
-        <!-- Brand Header -->
-        <div class="header">
+    <div class="container">
+        <!-- Logo -->
+        <div class="logo-box">
             @if(!empty($logoBase64))
-                <img src="{{ $logoBase64 }}" alt="Evopay" class="evopay-logo"><br>
+                <img src="{{ $logoBase64 }}" class="logo-img" alt="Evopay" />
+            @else
+                <img src="{{ public_path('images/logo.png') }}" class="logo-img" alt="Evopay" />
             @endif
-            <h1 class="business-name">{{ $merchantName }}</h1>
-            <p class="subtitle">Official Payment Receipt &amp; Collection Pass</p>
-            <p class="subtitle">{{ $depotName }}</p>
         </div>
 
-        <!-- Metadata -->
+        <!-- Business Header -->
+        <div class="text-center">
+            <div class="title">{{ $merchantName }}</div>
+            <p class="subtitle">eTIMS Compliant Receipt</p>
+            @if(!empty($kraPin))
+                <p class="kra-pin">KRA PIN: {{ $kraPin }}</p>
+            @endif
+        </div>
+
+        <div class="divider-solid"></div>
+
+        <!-- Metadata Rows -->
         <table class="meta-table">
             <tr>
-                <td class="meta-label">Order</td>
+                <td class="meta-label">Invoice</td>
                 <td class="meta-value">{{ $order->order_number }}</td>
             </tr>
             <tr>
                 <td class="meta-label">Customer</td>
-                <td class="meta-value">
-                    {{ $order->customer['name'] ?? 'Customer' }}
-                    @if(!empty($order->customer['phone']))
-                        · {{ $order->customer['phone'] }}
-                    @endif
-                </td>
+                <td class="meta-value">{{ $customerDisplay }}</td>
             </tr>
             <tr>
                 <td class="meta-label">Date</td>
-                <td class="meta-value">{{ $order->created_at ? $order->created_at->format('d M Y H:i') : now()->format('d M Y H:i') }}</td>
+                <td class="meta-value">{{ $dateDisplay }}</td>
             </tr>
             <tr>
                 <td class="meta-label">Payment</td>
-                <td class="meta-value">{{ $paymentLabel }}</td>
+                <td class="meta-value">{{ $paymentDisplay }}</td>
             </tr>
-            <tr>
-                <td class="meta-label">{{ $order->confirmed_pickup_date ? 'Confirmed Pickup' : 'Requested Pickup' }}</td>
-                <td class="meta-value">{{ $displayDate }}</td>
-            </tr>
-            <tr>
-                <td class="meta-label">Depot Address</td>
-                <td class="meta-value">{{ $depotAddress }}</td>
-            </tr>
+            @if($order->delivery && !empty($order->delivery['pickup_location_name']))
+                <tr>
+                    <td class="meta-label">Depot</td>
+                    <td class="meta-value">{{ $order->delivery['pickup_location_name'] }}</td>
+                </tr>
+            @endif
         </table>
 
-        <!-- Items -->
+        <!-- Items Table -->
         <table class="items-table">
             <thead>
                 <tr>
-                    <th style="text-align: left;">ITEM</th>
-                    <th style="text-align: center; width: 60px;">QTY</th>
-                    <th style="text-align: right; width: 110px;">TOTAL</th>
+                    <th class="text-left">ITEM</th>
+                    <th class="text-right" style="width: 18mm;">QTY</th>
+                    <th class="text-right" style="width: 25mm;">TOTAL</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach(($order->items ?? []) as $it)
                     <tr>
-                        <td>
-                            <div style="font-weight: 700;">{{ $it['productName'] ?? 'Product' }}</div>
+                        <td class="text-left">
+                            {{ $it['productName'] ?? 'Item' }}
                             @if(!empty($it['unitLabel']))
-                                <div class="item-unit">{{ $it['unitLabel'] }}</div>
+                                <br><span style="font-size: 7.5pt; color: #6e6e6e;">{{ $it['unitLabel'] }}</span>
                             @endif
                         </td>
-                        <td style="text-align: center; font-weight: 700;">{{ $it['qty'] ?? 1 }}</td>
-                        <td style="text-align: right; font-weight: 700;">{{ number_format((float)($it['lineTotal'] ?? 0), 2) }}</td>
+                        <td class="text-right">{{ $it['qty'] ?? 1 }}</td>
+                        <td class="text-right">{{ number_format((float)($it['lineTotal'] ?? 0), 2) }}</td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
 
+        <div class="divider-solid" style="border-width: 0.5pt; margin-top: 2mm;"></div>
+
         <!-- Totals -->
         <table class="totals-table">
             <tr>
-                <td class="totals-label" style="padding-top: 8px;">Subtotal</td>
-                <td class="totals-value" style="padding-top: 8px;">KES {{ number_format((float)$order->total_amount, 2) }}</td>
+                <td class="tot-label">Subtotal</td>
+                <td class="tot-val">KES {{ number_format($subtotal, 2) }}</td>
             </tr>
             <tr>
-                <td class="totals-label" style="padding-bottom: 8px;">Store Pickup</td>
-                <td class="totals-value" style="padding-bottom: 8px;">FREE</td>
+                <td class="tot-label">VAT (16%)</td>
+                <td class="tot-val">KES {{ number_format($tax, 2) }}</td>
             </tr>
-            <tr class="grand-row">
-                <td>TOTAL</td>
-                <td style="text-align: right;">KES {{ number_format((float)$order->total_amount, 2) }}</td>
+            <tr class="grand-total">
+                <td class="bold">TOTAL</td>
+                <td class="tot-val bold" style="font-size: 13pt;">KES {{ number_format($subtotal, 2) }}</td>
             </tr>
         </table>
 
-        <!-- QR Verification & Schedule Status -->
-        <div class="qr-block">
+        <!-- QR Code Section -->
+        <div class="qr-section">
             @if(!empty($qrBase64))
-                <img src="{{ $qrBase64 }}" alt="QR Receipt" class="qr-img"><br>
+                <img src="{{ $qrBase64 }}" class="qr-img" alt="QR" />
             @endif
-            <p class="qr-caption">Scan to verify receipt online · {{ $receiptUrl }}</p>
-            <p class="status-notice">{{ $statusHeadline }}</p>
-            <p class="status-sub">
-                @if(!empty($order->schedule_notes))
-                    Depot Note: {{ $order->schedule_notes }}
-                @elseif($schedStatus === 'requested')
-                    Requested for {{ $displayDate }} — depot confirmation will be sent via SMS &amp; Email.
-                @else
-                    Present this receipt pass at the loading dispatch bay.
-                @endif
-            </p>
+            <p class="qr-caption">Scan to view receipt online</p>
+            <p class="status-badge">NON-FISCAL RECEIPT</p>
+            <p class="status-sub">Pending eTIMS sync — not a KRA tax invoice.</p>
         </div>
 
+        <div class="divider-light" style="margin-top: 3.5mm;"></div>
+
         <!-- Footer -->
-        <div class="footer">
-            <p class="footer-thanks">Thank you for your business!</p>
-            <p class="footer-brand">
-                {{ $merchantName }} · {{ $supportPhone }} · {{ $supportEmail }} | Powered by Evopay Checkout
-            </p>
-        </div>
+        <p class="footer-thanks">Thank you for your business!</p>
+        <p class="footer-compliance">Evopay Checkout | KRA eTIMS VSCU v2.0.21</p>
     </div>
 </body>
 </html>

@@ -82,6 +82,7 @@ Route::prefix('merchant')->middleware(['auth', 'role:merchant'])->name('merchant
 // Platform Admin & Nyumba Shop Admin (Protected)
 // ============================================================================
 Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->group(function () {
+    // Evopay Platform Gateway Management
     Route::get('/', [AdminController::class, 'merchants'])->name('index');
     Route::get('/merchants', [AdminController::class, 'merchants'])->name('merchants');
     Route::post('/merchants', [AdminController::class, 'storeMerchant'])->name('merchants.store');
@@ -89,13 +90,18 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::post('/merchants/{merchant}/toggle', [AdminController::class, 'toggleMerchantStatus'])->name('merchants.toggle');
     Route::get('/transactions', [AdminController::class, 'transactions'])->name('transactions');
 
+    // In-App Notification Center
     Route::post('/notifications/{notification}/read', [AdminController::class, 'markNotificationRead'])->name('notifications.read');
     Route::post('/notifications/read-all', [AdminController::class, 'markAllNotificationsRead'])->name('notifications.read-all');
 
+    // Nyumba Cement Shop Operations
     Route::get('/demo-shop', [AdminController::class, 'index'])->name('demo-shop');
     Route::get('/orders', [AdminController::class, 'orders'])->name('orders');
+    Route::get('/schedule', [AdminController::class, 'schedule'])->name('schedule');
     Route::post('/orders/{order}/status', [AdminController::class, 'updateOrderStatus'])->name('orders.status');
     Route::post('/orders/{order}/schedule', [AdminController::class, 'updateOrderSchedule'])->name('orders.schedule');
+
+    // Depots, GPS Coordinates, & Catalog CRUD
     Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
     Route::post('/settings', [AdminController::class, 'updateSettings'])->name('settings.update');
     Route::post('/pickup-locations', [AdminController::class, 'storePickupLocation'])->name('pickup-locations.store');
@@ -107,7 +113,7 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
 });
 
 // ============================================================================
-// Nyumba Shop & PWA Helpers (Communicates with Evopay via HTTP API only)
+// Nyumba Shop & PWA Helpers
 // ============================================================================
 Route::get('/shop', [CatalogController::class, 'index'])->name('catalog.index');
 Route::get('/products/{slug}', [CatalogController::class, 'show'])->name('product.show');
@@ -118,7 +124,7 @@ Route::get('/checkout/cancel', [CheckoutController::class, 'gatewayCancel'])->na
 Route::get('/checkout/success', [CheckoutController::class, 'success'])->name('checkout.success');
 Route::post('/api/shop/webhook', [CheckoutController::class, 'shopWebhook'])->name('shop.evopay.webhook');
 
-// Public Official PDF Receipt Page (linked from SMS & Email notifications)
+// Public Official 100mm Digital PDF Receipt (linked from SMS & Email notifications)
 Route::get('/receipts/{order:order_number}', [CheckoutController::class, 'showReceipt'])->name('shop.receipt.show');
 
 // Serve PWA assets directly bypassing framework logic

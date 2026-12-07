@@ -273,6 +273,18 @@ class AdminController extends Controller
     }
 
     /**
+     * Dedicated Collection Schedule Tab
+     */
+    public function schedule()
+    {
+        $orders = Order::with('pickupLocation')->latest()->limit(100)->get();
+
+        return Inertia::render('Admin/Schedule', [
+            'orders' => $orders,
+        ]);
+    }
+
+    /**
      * Update order fulfillment status & notify customer on key milestones.
      */
     public function updateOrderStatus(Request $request, Order $order)
