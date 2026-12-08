@@ -1,6 +1,7 @@
-const CACHE_NAME = 'evopay-v3';
+const CACHE_NAME = 'evopay-v4';
 const PRECACHE_ASSETS = [
     '/images/logo.png',
+    '/images/favicon.png',
     '/images/icon-192.png',
     '/images/icon-512.png',
 ];
@@ -25,6 +26,7 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+    // Only intercept GET requests, let all POST/PUT/DELETE API and auth requests pass through live
     if (event.request.method !== 'GET' || event.request.mode === 'navigate') {
         return;
     }

@@ -1,13 +1,14 @@
 {
-    "id": "/login?source=pwa",
-    "name": "Evopay Payment Gateway",
-    "short_name": "Evopay Checkout",
-    "description": "Evopay Merchant Console & Driver Fleet Dispatch",
-    "start_url": "/login?source=pwa",
+    "id": "evopay-merchant-console",
+    "name": "Evopay Merchant Console",
+    "short_name": "Evopay",
+    "description": "Evopay Merchant Wallet, Settlements & Payment Links",
+    "start_url": "/merchant?source=pwa",
     "scope": "/",
     "display": "standalone",
+    "display_override": ["standalone", "window-controls-overlay"],
     "background_color": "#FFFFFF",
-    "theme_color": "#E45C25",
+    "theme_color": "#E05A26",
     "orientation": "portrait-primary",
     "categories": ["business", "finance", "productivity"],
     "icons": [
@@ -27,7 +28,7 @@
             "src": "/images/icon-maskable-512.png",
             "sizes": "512x512",
             "type": "image/png",
-            "purpose": "maskable"
+            "purpose": "any maskable"
         }
     ]
 }
