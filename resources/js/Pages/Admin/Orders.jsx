@@ -148,7 +148,7 @@ export default function AdminOrders({ orders = [] }) {
         setSaving(true);
 
         router.post(
-            `/admin/orders/${actionOrder.id}/status`,
+            `/shop-admin/orders/${actionOrder.id}/status`,
             { status: newStatus },
             {
                 preserveScroll: true,
@@ -169,7 +169,7 @@ export default function AdminOrders({ orders = [] }) {
                 : 1;
 
     return (
-        <AdminLayout title="Shop Orders — Nyumba Admin" workspace="shop">
+        <AdminLayout title="Shop Orders — Nyumba Cement" workspace="shop">
             {/* Header */}
             <div className="mb-4 flex flex-wrap justify-between items-end gap-3">
                 <div>
@@ -185,7 +185,7 @@ export default function AdminOrders({ orders = [] }) {
                 </div>
 
                 <Link
-                    href="/admin/schedule"
+                    href="/shop-admin/schedule"
                     className="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:border-[#E05A26] text-slate-800 px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-2xs active:scale-95"
                 >
                     <svg className="w-3.5 h-3.5 text-[#E05A26]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -282,7 +282,7 @@ export default function AdminOrders({ orders = [] }) {
                     </div>
                 ) : (
                     <>
-                        {/* MOBILE VIEW: App-Style Touch Rows (Zero horizontal scroll) */}
+                        {/* MOBILE VIEW */}
                         <div className="md:hidden divide-y divide-slate-100">
                             {filtered.map((order) => {
                                 const paymentLogo = resolvePaymentLogo(order.payment_method);
@@ -304,7 +304,7 @@ export default function AdminOrders({ orders = [] }) {
                                                 </div>
                                             ) : (
                                                 <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0 text-xs font-bold">
-                                                    EV
+                                                    NC
                                                 </div>
                                             )}
 
@@ -345,7 +345,7 @@ export default function AdminOrders({ orders = [] }) {
                             })}
                         </div>
 
-                        {/* DESKTOP VIEW: Crisp Compact Executive Table */}
+                        {/* DESKTOP VIEW */}
                         <div className="hidden md:block overflow-x-auto">
                             <table className="w-full text-left text-xs border-collapse">
                                 <thead>
@@ -463,7 +463,6 @@ export default function AdminOrders({ orders = [] }) {
                         onClick={(e) => e.stopPropagation()}
                         className="bg-white w-full max-w-lg h-full flex flex-col border-l border-slate-200 shadow-2xl"
                     >
-                        {/* Clean Light Header */}
                         <div className="px-5 py-3.5 border-b border-slate-200 bg-white text-slate-900 flex items-center justify-between flex-shrink-0">
                             <div className="flex items-center gap-3 min-w-0">
                                 <button
@@ -497,9 +496,7 @@ export default function AdminOrders({ orders = [] }) {
                             </a>
                         </div>
 
-                        {/* Scrollable Sub-Page Body */}
                         <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-[#F8FAFC]">
-                            {/* Verified Payment Summary Card */}
                             <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
                                 <div className="flex items-center justify-between">
                                     <div>
@@ -536,7 +533,6 @@ export default function AdminOrders({ orders = [] }) {
                                     </div>
                                 </div>
 
-                                {/* Fulfillment Progress Bar */}
                                 <div className="pt-3 border-t border-slate-100 grid grid-cols-3 gap-2 text-[10px] font-bold">
                                     {[
                                         { step: 1, label: 'Paid' },
@@ -553,7 +549,6 @@ export default function AdminOrders({ orders = [] }) {
                                 </div>
                             </div>
 
-                            {/* Customer & Depot Split */}
                             <div className="grid sm:grid-cols-2 gap-3">
                                 <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-1 text-xs">
                                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
@@ -590,7 +585,6 @@ export default function AdminOrders({ orders = [] }) {
                                 </div>
                             </div>
 
-                            {/* Materials Table */}
                             <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-2.5">
                                     Materials Breakdown
@@ -622,7 +616,6 @@ export default function AdminOrders({ orders = [] }) {
                                 </table>
                             </div>
 
-                            {/* Fulfillment Controls */}
                             <form id="order-fulfillment-form" onSubmit={handleSaveStatus} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3 text-xs">
                                 <div className="flex items-center justify-between">
                                     <span className="font-extrabold text-slate-900">Fulfillment Update</span>
@@ -643,7 +636,7 @@ export default function AdminOrders({ orders = [] }) {
                                 </select>
 
                                 <Link
-                                    href="/admin/schedule"
+                                    href="/shop-admin/schedule"
                                     className="inline-flex items-center gap-1 text-xs font-bold text-[#E05A26] hover:underline pt-1"
                                 >
                                     <span>Manage pickup date in Collection Schedule</span>
@@ -652,7 +645,6 @@ export default function AdminOrders({ orders = [] }) {
                             </form>
                         </div>
 
-                        {/* Sticky Sub-Page Footer */}
                         <div className="p-4 border-t border-slate-200 bg-white flex gap-3 flex-shrink-0">
                             <button
                                 type="button"

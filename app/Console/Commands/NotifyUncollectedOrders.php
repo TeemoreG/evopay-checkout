@@ -21,9 +21,6 @@ class NotifyUncollectedOrders extends Command
         return self::SUCCESS;
     }
 
-    /**
-     * Reusable check callable from both Artisan Scheduler and AdminController fallback.
-     */
     public static function runCheck(): int
     {
         $today = now()->toDateString();
@@ -43,7 +40,6 @@ class NotifyUncollectedOrders extends Command
                 continue;
             }
 
-            // Avoid duplicate alerts for the same order on the same day
             $alreadyNotifiedToday = AppNotification::where('scope', 'shop_admin')
                 ->where('category', 'uncollected')
                 ->where('metadata->order_number', $order->order_number)
@@ -74,7 +70,7 @@ class NotifyUncollectedOrders extends Command
                     'uncollected',
                     $title,
                     $body,
-                    '/admin/schedule',
+                    '/shop-admin/schedule',
                     [
                         'order_number' => $order->order_number,
                         'pickup_date' => $pickupDate,

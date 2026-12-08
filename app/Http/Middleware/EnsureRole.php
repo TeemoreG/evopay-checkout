@@ -19,7 +19,6 @@ class EnsureRole
                 : redirect()->route('login');
         }
 
-        // Disabled: block transporter sessions cleanly while transporter portal is disabled
         if ($user->isTransporter()) {
             Auth::logout();
             $request->session()->invalidate();
@@ -41,10 +40,9 @@ class EnsureRole
                 return redirect()->route('admin.index');
             }
 
-            // Disabled: transporter portal temporarily commented out
-            // if ($user->isTransporter()) {
-            //     return redirect()->route('transporter.dashboard');
-            // }
+            if ($user->isShopAdmin()) {
+                return redirect()->route('shop-admin.orders');
+            }
 
             return redirect()->route('merchant.dashboard');
         }
@@ -61,20 +59,6 @@ class EnsureRole
                 ]);
             }
         }
-
-        // Disabled: transporter approval check superseded by transporter block above
-        // if ($user->isTransporter()) {
-        //     $transporter = $user->transporter;
-        //     if (!$transporter || $transporter->status !== 'approved') {
-        //         Auth::logout();
-        //         $request->session()->invalidate();
-        //         $request->session()->regenerateToken();
-        //
-        //         return redirect()->route('login')->withErrors([
-        //             'email' => 'Your transporter account is pending review or suspended.',
-        //         ]);
-        //     }
-        // }
 
         return $next($request);
     }

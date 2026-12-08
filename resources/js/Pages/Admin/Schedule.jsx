@@ -111,7 +111,7 @@ export default function AdminSchedule({ orders = [] }) {
         setSaving(true);
 
         router.post(
-            `/admin/orders/${actionOrder.id}/schedule`,
+            `/shop-admin/orders/${actionOrder.id}/schedule`,
             form,
             {
                 preserveScroll: true,
@@ -125,8 +125,8 @@ export default function AdminSchedule({ orders = [] }) {
     };
 
     return (
-        <AdminLayout title="Collection Schedule — Nyumba Admin" workspace="shop">
-            <Head title="Collection Schedule — Nyumba Admin" />
+        <AdminLayout title="Collection Schedule — Nyumba Cement" workspace="shop">
+            <Head title="Collection Schedule — Nyumba Cement" />
 
             {/* Header */}
             <div className="mb-4 flex flex-wrap justify-between items-end gap-3">
@@ -228,7 +228,7 @@ export default function AdminSchedule({ orders = [] }) {
                     </div>
                 ) : (
                     <>
-                        {/* MOBILE VIEW: App-Style Touch Rows */}
+                        {/* MOBILE VIEW */}
                         <div className="md:hidden divide-y divide-slate-100">
                             {filtered.map((order) => {
                                 const reqDate = order.requested_pickup_date || order.delivery?.pickup_date;
@@ -292,7 +292,7 @@ export default function AdminSchedule({ orders = [] }) {
                             })}
                         </div>
 
-                        {/* DESKTOP VIEW: Crisp Compact Operational Table */}
+                        {/* DESKTOP VIEW */}
                         <div className="hidden md:block overflow-x-auto">
                             <table className="w-full text-left text-xs border-collapse">
                                 <thead>
@@ -413,7 +413,6 @@ export default function AdminSchedule({ orders = [] }) {
                         onClick={(e) => e.stopPropagation()}
                         className="bg-white w-full max-w-lg h-full flex flex-col border-l border-slate-200 shadow-2xl"
                     >
-                        {/* Clean Light Header */}
                         <div className="px-5 py-3.5 border-b border-slate-200 bg-white text-slate-900 flex items-center justify-between flex-shrink-0">
                             <div className="flex items-center gap-3 min-w-0">
                                 <button
@@ -447,7 +446,6 @@ export default function AdminSchedule({ orders = [] }) {
                             </a>
                         </div>
 
-                        {/* Scrollable Sub-Page Body */}
                         <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-[#F8FAFC]">
                             <div className="grid grid-cols-2 gap-3 text-xs">
                                 <div className="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-2xs">
@@ -466,7 +464,6 @@ export default function AdminSchedule({ orders = [] }) {
                                 </div>
                             </div>
 
-                            {/* Depot Location Callout */}
                             <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-1">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#E05A26] block">
                                     Selected Pickup Depot
@@ -490,7 +487,6 @@ export default function AdminSchedule({ orders = [] }) {
                                 )}
                             </div>
 
-                            {/* Loading Bay Items */}
                             <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-1.5">
                                 <span className="text-[10px] font-bold uppercase text-slate-400 block">Loading Bay Items</span>
                                 {(actionOrder.items || []).map((it, idx) => (
@@ -501,7 +497,6 @@ export default function AdminSchedule({ orders = [] }) {
                                 ))}
                             </div>
 
-                            {/* Schedule Confirmation Form */}
                             <form id="schedule-confirm-form" onSubmit={submit} className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-3.5 text-xs">
                                 <div>
                                     <label className="block font-bold text-slate-700 mb-1">
@@ -544,7 +539,6 @@ export default function AdminSchedule({ orders = [] }) {
                             </form>
                         </div>
 
-                        {/* Sticky Sub-Page Footer */}
                         <div className="p-4 border-t border-slate-200 bg-white flex gap-3 flex-shrink-0">
                             <button
                                 type="button"

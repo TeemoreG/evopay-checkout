@@ -2,9 +2,6 @@
 
 namespace App\Http\Controllers;
 
-// Disabled: transporters temporarily commented out
-// use App\Models\Transporter;
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -17,10 +14,9 @@ class AuthController extends Controller
             return redirect()->intended(route('admin.index'));
         }
 
-        // Disabled: transporter portal temporarily commented out
-        // if ($user->isTransporter()) {
-        //     return redirect()->intended(route('transporter.dashboard'));
-        // }
+        if ($user->isShopAdmin()) {
+            return redirect()->intended(route('shop-admin.orders'));
+        }
 
         return redirect()->intended(route('merchant.dashboard'));
     }
@@ -46,47 +42,22 @@ class AuthController extends Controller
             'email' => 'required|string',
             'password' => 'required|string',
         ], [
-            'email.required' => 'Please enter your email or phone number.',
+            'email.required' => 'Please enter your email address.',
         ]);
 
         $input = trim($data['email']);
         $password = $data['password'];
-        $resolvedEmail = null;
-
-        // 1. Try finding user directly by email
-        if (filter_var($input, FILTER_VALIDATE_EMAIL)) {
-            $resolvedEmail = $input;
-        }
-        // Disabled: transporter phone-number login temporarily commented out
-        // else {
-        //     // 2. Try matching phone number on transporters
-        //     $cleanedPhone = preg_replace('/[\s\-]+/', '', $input);
-        //     $digitsOnly = preg_replace('/\D/', '', $cleanedPhone);
-        //
-        //     $transporter = Transporter::with('user')
-        //         ->where('phone', $cleanedPhone)
-        //         ->orWhere('phone', $digitsOnly)
-        //         ->orWhere('phone', 'like', '%' . substr($digitsOnly, -9))
-        //         ->first();
-        //
-        //     if ($transporter && $transporter->user) {
-        //         $resolvedEmail = $transporter->user->email;
-        //     } elseif ($transporter && !$transporter->user) {
-        //         return back()->withErrors([
-        //             'email' => 'Your driver registration is still pending review. Please contact admin for approval.',
-        //         ])->onlyInput('email');
-        //     }
-        // }
+        $resolvedEmail = filter_var($input, FILTER_VALIDATE_EMAIL) ? $input : null;
 
         if (!$resolvedEmail) {
             return back()->withErrors([
-                'email' => 'No account found with that email or phone number.',
+                'email' => 'Please enter a valid email address.',
             ])->onlyInput('email');
         }
 
         if (!Auth::attempt(['email' => $resolvedEmail, 'password' => $password], $request->boolean('remember'))) {
             return back()->withErrors([
-                'email' => 'Invalid email/phone or password.',
+                'email' => 'Invalid email or password.',
             ])->onlyInput('email');
         }
 
@@ -103,7 +74,6 @@ class AuthController extends Controller
             ])->onlyInput('email');
         }
 
-        // Disabled: block transporter portal logins while transporter feature is disabled
         if ($user->isTransporter()) {
             Auth::logout();
             $request->session()->invalidate();

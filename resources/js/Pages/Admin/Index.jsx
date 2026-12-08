@@ -118,7 +118,7 @@ export default function AdminIndex({
         e.preventDefault();
 
         if (isEditing) {
-            productForm.put(`/admin/products/${productForm.data.id}`, {
+            productForm.put(`/shop-admin/products/${productForm.data.id}`, {
                 preserveScroll: true,
                 onSuccess: () => {
                     setDrawerOpen(false);
@@ -126,7 +126,7 @@ export default function AdminIndex({
                 },
             });
         } else {
-            productForm.post('/admin/products', {
+            productForm.post('/shop-admin/products', {
                 preserveScroll: true,
                 onSuccess: () => {
                     setDrawerOpen(false);
@@ -138,7 +138,7 @@ export default function AdminIndex({
 
     const deleteProduct = (product) => {
         if (confirm(`Delete "${product.name}" and all its pricing variants?`)) {
-            router.delete(`/admin/products/${product.id}`, {
+            router.delete(`/shop-admin/products/${product.id}`, {
                 preserveScroll: true,
                 onSuccess: () => {
                     setDrawerOpen(false);
@@ -174,14 +174,14 @@ export default function AdminIndex({
     };
 
     return (
-        <AdminLayout title="Inventory & Catalog — Nyumba Admin" workspace="shop">
+        <AdminLayout title="Inventory & Catalog — Nyumba Cement" workspace="shop">
             {/* Header */}
-            <div className="mb-5 flex flex-wrap justify-between items-end gap-3">
+            <div className="mb-4 flex flex-wrap justify-between items-end gap-3">
                 <div>
                     <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#E05A26]">
                         Nyumba Store
                     </span>
-                    <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-0.5">
+                    <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight mt-0.5">
                         Inventory &amp; Catalog
                     </h1>
                     <p className="text-xs text-slate-500 mt-0.5">
@@ -192,7 +192,7 @@ export default function AdminIndex({
                 <button
                     type="button"
                     onClick={openCreateDrawer}
-                    className="inline-flex items-center gap-1.5 bg-[#E05A26] hover:bg-[#CF501D] text-white px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-xs active:scale-95 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 bg-[#E05A26] hover:bg-[#CF501D] text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-xs active:scale-95 cursor-pointer"
                 >
                     <span>+ Add Product</span>
                 </button>
@@ -205,52 +205,52 @@ export default function AdminIndex({
             )}
 
             {/* Quick-Stat Executive KPI Cards */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
-                <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 mb-4">
+                <div className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                         Total Products
                     </span>
-                    <p className="text-xl sm:text-2xl font-black text-slate-900 mt-1 tabular-nums">
+                    <p className="text-lg sm:text-xl font-black text-slate-900 mt-0.5 tabular-nums">
                         {metrics.totalProducts}
                     </p>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+                <div className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                         Pricing Variants
                     </span>
-                    <p className="text-xl sm:text-2xl font-black text-[#E05A26] mt-1 tabular-nums">
+                    <p className="text-lg sm:text-xl font-black text-[#E05A26] mt-0.5 tabular-nums">
                         {metrics.variantCount}
                     </p>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+                <div className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                         Categories
                     </span>
-                    <p className="text-xl sm:text-2xl font-black text-slate-900 mt-1 tabular-nums">
+                    <p className="text-lg sm:text-xl font-black text-slate-900 mt-0.5 tabular-nums">
                         {metrics.categoryCount}
                     </p>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+                <div className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                         Avg. Unit Price
                     </span>
-                    <p className="text-xl sm:text-2xl font-black text-slate-900 mt-1 tabular-nums">
-                        {formatMoney(metrics.avgPrice)} <span className="text-xs text-slate-400 font-semibold">KES</span>
+                    <p className="text-lg sm:text-xl font-black text-slate-900 mt-0.5 tabular-nums">
+                        {formatMoney(metrics.avgPrice)} <span className="text-[11px] text-slate-400 font-semibold">KES</span>
                     </p>
                 </div>
             </div>
 
-            {/* Catalog Table */}
+            {/* Catalog List / Table */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-[0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden">
-                <div className="p-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50">
+                <div className="p-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2.5 bg-slate-50/50">
                     <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                         <button
                             type="button"
                             onClick={() => setCategoryFilter('all')}
-                            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
                                 categoryFilter === 'all'
                                     ? 'bg-slate-900 text-white shadow-2xs'
                                     : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
@@ -263,7 +263,7 @@ export default function AdminIndex({
                                 key={cat}
                                 type="button"
                                 onClick={() => setCategoryFilter(cat)}
-                                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+                                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
                                     categoryFilter === cat
                                         ? 'bg-slate-900 text-white shadow-2xs'
                                         : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
@@ -280,7 +280,7 @@ export default function AdminIndex({
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Search product or SKU..."
-                            className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-hidden focus:border-[#E05A26]"
+                            className="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-hidden focus:border-[#E05A26]"
                         />
                     </div>
                 </div>
@@ -290,125 +290,169 @@ export default function AdminIndex({
                         No products match your filter.
                     </div>
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs border-collapse">
-                            <thead>
-                                <tr className="border-b border-slate-200 bg-slate-100/60 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                    <th className="py-3 px-4">Product</th>
-                                    <th className="py-3 px-4">SKU</th>
-                                    <th className="py-3 px-4">Category</th>
-                                    <th className="py-3 px-4">Weight</th>
-                                    <th className="py-3 px-4">Starting Price</th>
-                                    <th className="py-3 px-4 text-right">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100">
-                                {filteredProducts.map((p) => {
-                                    const firstUnit = p.units?.[0];
-                                    const firstPrice = firstUnit?.price_breaks?.[0]?.unit_price;
+                    <>
+                        {/* MOBILE VIEW */}
+                        <div className="md:hidden divide-y divide-slate-100">
+                            {filteredProducts.map((p) => {
+                                const firstUnit = p.units?.[0];
+                                const firstPrice = firstUnit?.price_breaks?.[0]?.unit_price;
 
-                                    return (
-                                        <tr
-                                            key={p.id}
-                                            onClick={() => openEditDrawer(p)}
-                                            className="hover:bg-slate-50/80 transition cursor-pointer group"
-                                        >
-                                            <td className="py-3 px-4">
-                                                <div className="flex items-center gap-3">
-                                                    <img
-                                                        src={p.image_url || 'https://via.placeholder.com/80'}
-                                                        alt={p.name}
-                                                        className="w-10 h-10 rounded-xl object-cover border border-slate-200 bg-slate-50 flex-shrink-0"
-                                                    />
-                                                    <div className="min-w-0">
-                                                        <p className="font-extrabold text-slate-900 truncate max-w-[220px]">
-                                                            {p.name}
-                                                        </p>
-                                                        <p className="text-[11px] text-slate-400 tabular-nums">
-                                                            {(p.units || []).length} variant{(p.units || []).length === 1 ? '' : 's'}
-                                                        </p>
+                                return (
+                                    <div
+                                        key={p.id}
+                                        onClick={() => openEditDrawer(p)}
+                                        className="p-3.5 flex items-center justify-between gap-3 active:bg-slate-50 transition cursor-pointer"
+                                    >
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <img
+                                                src={p.image_url || 'https://via.placeholder.com/80'}
+                                                alt={p.name}
+                                                className="w-10 h-10 rounded-xl object-cover border border-slate-200 bg-slate-50 flex-shrink-0"
+                                            />
+                                            <div className="min-w-0">
+                                                <p className="font-extrabold text-xs text-slate-900 truncate">
+                                                    {p.name}
+                                                </p>
+                                                <p className="text-[11px] text-slate-500 tabular-nums">
+                                                    {p.category} · {p.weight || 0} kg · {(p.units || []).length} variants
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div className="text-right flex-shrink-0">
+                                            <p className="text-xs font-extrabold text-slate-900 tabular-nums">
+                                                {firstPrice ? `${formatMoney(firstPrice)}` : '—'}
+                                            </p>
+                                            <span className="text-[10px] font-bold text-[#E05A26]">
+                                                Action →
+                                            </span>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        {/* DESKTOP VIEW */}
+                        <div className="hidden md:block overflow-x-auto">
+                            <table className="w-full text-left text-xs border-collapse">
+                                <thead>
+                                    <tr className="border-b border-slate-200 bg-slate-100/60 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                        <th className="py-2.5 px-3.5">Product</th>
+                                        <th className="py-2.5 px-3.5">SKU</th>
+                                        <th className="py-2.5 px-3.5">Category</th>
+                                        <th className="py-2.5 px-3.5">Weight</th>
+                                        <th className="py-2.5 px-3.5">Starting Price</th>
+                                        <th className="py-2.5 px-3.5 text-right">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    {filteredProducts.map((p) => {
+                                        const firstUnit = p.units?.[0];
+                                        const firstPrice = firstUnit?.price_breaks?.[0]?.unit_price;
+
+                                        return (
+                                            <tr
+                                                key={p.id}
+                                                onClick={() => openEditDrawer(p)}
+                                                className="hover:bg-slate-50/80 transition cursor-pointer group"
+                                            >
+                                                <td className="py-2.5 px-3.5">
+                                                    <div className="flex items-center gap-3">
+                                                        <img
+                                                            src={p.image_url || 'https://via.placeholder.com/80'}
+                                                            alt={p.name}
+                                                            className="w-9 h-9 rounded-xl object-cover border border-slate-200 bg-slate-50 flex-shrink-0"
+                                                        />
+                                                        <div className="min-w-0">
+                                                            <p className="font-extrabold text-slate-900 truncate max-w-[220px]">
+                                                                {p.name}
+                                                            </p>
+                                                            <p className="text-[11px] text-slate-400 tabular-nums">
+                                                                {(p.units || []).length} variant{(p.units || []).length === 1 ? '' : 's'}
+                                                            </p>
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            </td>
+                                                </td>
 
-                                            <td className="py-3 px-4 font-semibold text-slate-600 tabular-nums whitespace-nowrap">
-                                                {p.sku}
-                                            </td>
+                                                <td className="py-2.5 px-3.5 font-semibold text-slate-600 tabular-nums whitespace-nowrap">
+                                                    {p.sku}
+                                                </td>
 
-                                            <td className="py-3 px-4 font-semibold text-slate-700 whitespace-nowrap">
-                                                {p.category}
-                                            </td>
+                                                <td className="py-2.5 px-3.5 font-semibold text-slate-700 whitespace-nowrap">
+                                                    {p.category}
+                                                </td>
 
-                                            <td className="py-3 px-4 font-bold text-slate-700 tabular-nums whitespace-nowrap">
-                                                {p.weight || 0} kg
-                                            </td>
+                                                <td className="py-2.5 px-3.5 font-bold text-slate-700 tabular-nums whitespace-nowrap">
+                                                    {p.weight || 0} kg
+                                                </td>
 
-                                            <td className="py-3 px-4 whitespace-nowrap">
-                                                {firstPrice ? (
-                                                    <div>
-                                                        <span className="font-extrabold text-slate-900 tabular-nums">
-                                                            {formatMoney(firstPrice)} KES
-                                                        </span>
-                                                        <span className="block text-[10px] text-slate-400">
-                                                            per {firstUnit.label}
-                                                        </span>
-                                                    </div>
-                                                ) : (
-                                                    <span className="text-rose-600 font-bold">No pricing</span>
-                                                )}
-                                            </td>
+                                                <td className="py-2.5 px-3.5 whitespace-nowrap">
+                                                    {firstPrice ? (
+                                                        <div>
+                                                            <span className="font-extrabold text-slate-900 tabular-nums">
+                                                                {formatMoney(firstPrice)} KES
+                                                            </span>
+                                                            <span className="block text-[10px] text-slate-400">
+                                                                per {firstUnit.label}
+                                                            </span>
+                                                        </div>
+                                                    ) : (
+                                                        <span className="text-rose-600 font-bold">No pricing</span>
+                                                    )}
+                                                </td>
 
-                                            <td className="py-3 px-4 text-right whitespace-nowrap">
-                                                <button
-                                                    type="button"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        openEditDrawer(p);
-                                                    }}
-                                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-[#E05A26] hover:text-[#E05A26] text-xs font-bold transition shadow-2xs active:scale-95 cursor-pointer"
-                                                >
-                                                    <span>Action</span>
-                                                    <svg className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#E05A26]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                                                    </svg>
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
-                    </div>
+                                                <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            openEditDrawer(p);
+                                                        }}
+                                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-[#E05A26] hover:text-[#E05A26] text-xs font-bold transition shadow-2xs cursor-pointer"
+                                                    >
+                                                        <span>Action</span>
+                                                        <svg className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#E05A26]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                                                        </svg>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    </>
                 )}
             </div>
 
-            {/* MULTI-PAGE-FEEL SLIDE-OVER PRODUCT EDITOR */}
+            {/* LIGHT CLEAN SLIDE-OVER PRODUCT EDITOR */}
             {drawerOpen && (
                 <div
                     onClick={() => setDrawerOpen(false)}
-                    className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex justify-end"
+                    className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex justify-end"
                 >
                     <div
                         onClick={(e) => e.stopPropagation()}
                         className="bg-white w-full max-w-xl h-full flex flex-col border-l border-slate-200 shadow-2xl"
                     >
-                        {/* Top Sub-Page Header */}
-                        <div className="px-5 py-4 border-b border-slate-200 bg-slate-900 text-white flex items-center justify-between flex-shrink-0">
-                            <div className="flex items-center gap-3">
+                        {/* Clean Light Header */}
+                        <div className="px-5 py-3.5 border-b border-slate-200 bg-white text-slate-900 flex items-center justify-between flex-shrink-0">
+                            <div className="flex items-center gap-3 min-w-0">
                                 <button
                                     type="button"
                                     onClick={() => setDrawerOpen(false)}
-                                    className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer transition"
+                                    className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center cursor-pointer transition"
                                 >
                                     <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
                                     </svg>
                                 </button>
-                                <div>
+                                <div className="min-w-0">
                                     <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#E05A26]">
                                         Catalog Manager
                                     </p>
-                                    <h3 className="text-base font-black tracking-tight">
+                                    <h3 className="text-sm sm:text-base font-black tracking-tight text-slate-900 truncate">
                                         {isEditing ? productForm.data.name : 'New Catalog Product'}
                                     </h3>
                                 </div>
@@ -418,7 +462,7 @@ export default function AdminIndex({
                                 <button
                                     type="button"
                                     onClick={() => deleteProduct(productForm.data)}
-                                    className="text-xs font-bold text-rose-300 hover:text-rose-100 cursor-pointer"
+                                    className="text-xs font-bold text-rose-600 hover:underline cursor-pointer flex-shrink-0"
                                 >
                                     Delete
                                 </button>
@@ -426,8 +470,8 @@ export default function AdminIndex({
                         </div>
 
                         {/* Form Body */}
-                        <form id="product-editor-form" onSubmit={submit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 bg-[#F8FAFC] text-xs">
-                            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-4">
+                        <form id="product-editor-form" onSubmit={submit} className="flex-1 overflow-y-auto p-5 space-y-4 bg-[#F8FAFC] text-xs">
+                            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3.5">
                                 <div>
                                     <label className="block font-bold text-slate-700 mb-1">Product Name *</label>
                                     <input

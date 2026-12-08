@@ -47,10 +47,6 @@ class CheckoutController extends Controller
         ]);
     }
 
-    /**
-     * Shop Checkout: Verifies item pricing/weights from DB, saves the order with selected
-     * collection point & requested pickup date, and initiates the Evopay payment session via REST API.
-     */
     public function process(Request $request, PricingService $pricing)
     {
         $data = $request->validate([
@@ -188,7 +184,7 @@ class CheckoutController extends Controller
                 'pickup_location_address' => $location->address,
                 'latitude' => $location->latitude,
                 'longitude' => $location->longitude,
-                'google_maps_url' => $location->google_maps_url,
+                'google_maps_url' => $location->resolved_maps_url ?? $location->google_maps_url,
                 'pickup_date' => $data['delivery']['pickup_date'],
                 'pickup_notes' => $data['delivery']['pickup_notes'] ?? null,
                 'total_weight_kg' => round($totalWeight, 2),
@@ -253,9 +249,6 @@ class CheckoutController extends Controller
         }
     }
 
-    /**
-     * Shop Return URL: Server-to-server verification against Evopay Gateway API
-     */
     public function gatewayReturn(Request $request)
     {
         $token = $request->query('session_token');
@@ -299,9 +292,6 @@ class CheckoutController extends Controller
         }
     }
 
-    /**
-     * Shop Cancel URL: Cancel pending order cleanly.
-     */
     public function gatewayCancel(Request $request)
     {
         $orderNumber = $request->query('order');
@@ -318,9 +308,6 @@ class CheckoutController extends Controller
         return redirect()->route('checkout.index', ['error' => 'Payment was cancelled. You can try again.']);
     }
 
-    /**
-     * Shop Outbound Webhook Receiver (Evopay -> Shop)
-     */
     public function shopWebhook(Request $request)
     {
         $webhookSecret = config('services.evopay_shop.webhook_secret');
@@ -356,9 +343,6 @@ class CheckoutController extends Controller
         return response()->json(['status' => 'ok']);
     }
 
-    /**
-     * Atomically mark an order as paid and trigger SMS + Email + In-App notifications once.
-     */
     private function finalizePaidOrder(Order $order, array $data): void
     {
         $shouldNotify = false;
@@ -382,14 +366,12 @@ class CheckoutController extends Controller
         if ($shouldNotify) {
             $fresh = $order->fresh();
 
-            // 1. Send Customer Receipt SMS via Tiara Connect (logged in notification_logs)
             try {
                 app(TiaraSmsService::class)->sendOrderReceipt($fresh);
             } catch (\Throwable $e) {
                 Log::warning("Order SMS notification failed for {$fresh->order_number}: " . $e->getMessage());
             }
 
-            // 2. Send Customer Order Confirmation Email (with PDF receipt + notification_logs)
             if (!empty($fresh->customer['email'])) {
                 $subject = "Payment Receipt · {$fresh->order_number}";
                 $depotName = $fresh->delivery['pickup_location_name'] ?? 'Collection Depot';
@@ -427,7 +409,6 @@ class CheckoutController extends Controller
                 }
             }
 
-            // 3. In-app Notification for Nyumba Shop Admin
             try {
                 $customerName = $fresh->customer['name'] ?? 'Customer';
                 $amountFormatted = number_format((float) $fresh->total_amount, 0);
@@ -435,7 +416,7 @@ class CheckoutController extends Controller
                     'order',
                     'New Paid Order — Confirm Pickup',
                     "{$fresh->order_number} (KSh {$amountFormatted}) paid by {$customerName}. Review and confirm the requested collection date.",
-                    '/admin/schedule',
+                    '/shop-admin/schedule',
                     ['order_number' => $fresh->order_number],
                     'shop_admin'
                 );
@@ -445,15 +426,10 @@ class CheckoutController extends Controller
         }
     }
 
-    /**
-     * Official Public PDF Receipt (linked from SMS & Email).
-     * Renders mobile-fit full-width web receipt by default, or streams raw PDF on demand.
-     */
     public function showReceipt(Request $request, Order $order)
     {
         $order->loadMissing('pickupLocation');
 
-        // Nyumba Cement specific shop branding
         $shopBrand = (object) [
             'name' => Setting::get('shop_name', 'NYUMBA CEMENT'),
             'logo_url' => Setting::get('shop_logo_url'),
@@ -463,7 +439,6 @@ class CheckoutController extends Controller
 
         $receiptUrl = route('shop.receipt.show', ['order' => $order->order_number]);
 
-        // Specific Nyumba logo file lookup
         $nyumbaLogoPath = null;
         $possibleLogos = [
             public_path('images/nyumbalogo.jpg'),
@@ -507,7 +482,6 @@ class CheckoutController extends Controller
         return view('receipts.show', $viewData);
     }
 
-    // Order Receipt Success Page (Inertia)
     public function success(Request $request)
     {
         $orderNumber = $request->query('order');
@@ -530,7 +504,7 @@ class CheckoutController extends Controller
                 'confirmed_pickup_date' => $order->confirmed_pickup_date?->toDateString(),
                 'schedule_status' => $order->schedule_status ?? 'requested',
                 'schedule_notes' => $order->schedule_notes,
-                'google_maps_url' => $order->pickupLocation?->google_maps_url
+                'google_maps_url' => $order->pickupLocation?->resolved_maps_url
                     ?? ($order->delivery['google_maps_url'] ?? null),
                 'created_at' => $order->created_at?->toIso8601String(),
             ] : null,

@@ -8,32 +8,13 @@ use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
-    /**
-     * The root template that's loaded on the first page visit.
-     *
-     * @see https://inertiajs.com/server-side-setup#root-template
-     *
-     * @var string
-     */
     protected $rootView = 'app';
 
-    /**
-     * Determines the current asset version.
-     *
-     * @see https://inertiajs.com/asset-versioning
-     */
     public function version(Request $request): ?string
     {
         return parent::version($request);
     }
 
-    /**
-     * Define the props that are shared by default.
-     *
-     * @see https://inertiajs.com/shared-data
-     *
-     * @return array<string, mixed>
-     */
     public function share(Request $request): array
     {
         return [
@@ -69,8 +50,26 @@ class HandleInertiaRequests extends Middleware
                 ];
             }
 
+            if ($user->isShopAdmin()) {
+                $base = AppNotification::where('scope', 'shop_admin');
+
+                return [
+                    'unread_count' => (clone $base)->unread()->count(),
+                    'items' => (clone $base)->latest()->limit(15)->get()->map(fn (AppNotification $n) => [
+                        'id' => $n->id,
+                        'scope' => $n->scope,
+                        'category' => $n->category,
+                        'title' => $n->title,
+                        'body' => $n->body,
+                        'action_url' => $n->action_url,
+                        'read_at' => $n->read_at?->toIso8601String(),
+                        'created_at' => $n->created_at?->toIso8601String(),
+                    ])->values(),
+                ];
+            }
+
             if ($user->isAdmin()) {
-                $base = AppNotification::whereIn('scope', ['admin', 'shop_admin']);
+                $base = AppNotification::where('scope', 'admin');
 
                 return [
                     'unread_count' => (clone $base)->unread()->count(),

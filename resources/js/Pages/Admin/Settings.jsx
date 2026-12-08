@@ -60,7 +60,7 @@ export default function AdminSettings({
 
     const submit = (e) => {
         e.preventDefault();
-        post('/admin/settings', { preserveScroll: true });
+        post('/shop-admin/settings', { preserveScroll: true });
     };
 
     const openCreateLocation = () => {
@@ -89,12 +89,12 @@ export default function AdminSettings({
     const submitLocation = (e) => {
         e.preventDefault();
         if (editingLoc) {
-            locForm.put(`/admin/pickup-locations/${editingLoc.id}`, {
+            locForm.put(`/shop-admin/pickup-locations/${editingLoc.id}`, {
                 preserveScroll: true,
                 onSuccess: () => setLocModalOpen(false),
             });
         } else {
-            locForm.post('/admin/pickup-locations', {
+            locForm.post('/shop-admin/pickup-locations', {
                 preserveScroll: true,
                 onSuccess: () => {
                     locForm.reset();
@@ -106,12 +106,12 @@ export default function AdminSettings({
 
     const deleteLocation = (loc) => {
         if (confirm(`Remove pickup depot "${loc.name}"? Existing orders will retain a snapshot of its address.`)) {
-            router.delete(`/admin/pickup-locations/${loc.id}`, { preserveScroll: true });
+            router.delete(`/shop-admin/pickup-locations/${loc.id}`, { preserveScroll: true });
         }
     };
 
     return (
-        <AdminLayout title="Depots & Store Settings — Nyumba Admin" workspace="shop">
+        <AdminLayout title="Depots & Store Settings — Nyumba Cement" workspace="shop">
             <div className="mb-8">
                 <span className="text-[11px] font-bold uppercase tracking-widest text-[#E05A26]">
                     Nyumba Store
@@ -177,10 +177,8 @@ export default function AdminSettings({
                                                     {loc.company_name}
                                                 </span>
                                                 <span
-                                                    className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                                                        loc.is_active
-                                                            ? 'text-emerald-700 bg-emerald-50'
-                                                            : 'text-gray-500 bg-gray-100'
+                                                    className={`text-[10px] font-bold uppercase ${
+                                                        loc.is_active ? 'text-emerald-600' : 'text-gray-400'
                                                     }`}
                                                 >
                                                     {loc.is_active ? 'Active' : 'Hidden'}
@@ -237,7 +235,6 @@ export default function AdminSettings({
 
                 {/* General Shop Settings Form */}
                 <form onSubmit={submit} className="space-y-6">
-                    {/* Standalone Shop Branding */}
                     <div className="bg-white rounded-3xl border border-gray-200 p-6 shadow-xs space-y-4">
                         <div>
                             <h2 className="text-base font-extrabold text-gray-900">Shop Branding &amp; Receipt Contacts</h2>
@@ -287,7 +284,6 @@ export default function AdminSettings({
                         </div>
                     </div>
 
-                    {/* Custom Quantity Measurements */}
                     <div className="bg-white rounded-3xl border border-gray-200 p-6 shadow-xs">
                         <h2 className="text-base font-extrabold text-gray-900 mb-1">Product Quantity Measurement Units</h2>
                         <p className="text-xs text-gray-500 mb-4">
@@ -347,7 +343,7 @@ export default function AdminSettings({
                 </form>
             </div>
 
-            {/* Add / Edit Depot Modal (Direct Google Maps Place URL) */}
+            {/* Add / Edit Depot Modal */}
             {locModalOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4 overflow-y-auto">
                     <div className="bg-white rounded-3xl border border-gray-200 p-6 max-w-lg w-full shadow-2xl space-y-4 my-6">
@@ -435,7 +431,6 @@ export default function AdminSettings({
                                 )}
                             </div>
 
-                            {/* Direct Google Maps Place URL */}
                             <div>
                                 <label className="block font-bold text-gray-700 mb-1">
                                     Google Maps Place URL *
@@ -446,10 +441,14 @@ export default function AdminSettings({
                                     onChange={(e) => locForm.setData('google_maps_url', e.target.value)}
                                     placeholder="https://www.google.com/maps/place/..."
                                     className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-3.5 py-2.5 text-xs text-gray-900 focus:outline-hidden focus:border-[#E05A26]"
+                                    required
                                 />
                                 <p className="text-[11px] text-gray-400 mt-1">
                                     Open Google Maps, search the plant or depot, click Share &rarr; Copy link, and paste it here.
                                 </p>
+                                {locForm.errors.google_maps_url && (
+                                    <p className="text-[11px] text-rose-600 mt-1">{locForm.errors.google_maps_url}</p>
+                                )}
                                 {locForm.data.google_maps_url && (
                                     <a
                                         href={locForm.data.google_maps_url}

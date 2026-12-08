@@ -48,6 +48,11 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
+    public function isShopAdmin(): bool
+    {
+        return $this->role === 'shop_admin';
+    }
+
     public function isMerchant(): bool
     {
         return $this->role === 'merchant';

@@ -20,14 +20,13 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
     const notifItems = notifications.items || [];
 
     const isShopWorkspace =
-        workspace === 'shop' ||
-        url.startsWith('/admin/demo-shop') ||
-        url.startsWith('/admin/orders') ||
-        url.startsWith('/admin/schedule') ||
-        url.startsWith('/admin/settings');
+        workspace === 'shop' || url.startsWith('/shop-admin');
+
+    const notifPrefix = isShopWorkspace ? '/shop-admin' : '/admin';
 
     const isRouteActive = (pattern) => {
         if (pattern === '/admin') return url === '/admin' || url === '/admin/merchants';
+        if (pattern === '/shop-admin/orders') return url === '/shop-admin' || url.startsWith('/shop-admin/orders');
         return url.startsWith(pattern);
     };
 
@@ -59,8 +58,8 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
     const shopNav = [
         {
             name: 'Orders',
-            href: '/admin/orders',
-            activePattern: '/admin/orders',
+            href: '/shop-admin/orders',
+            activePattern: '/shop-admin/orders',
             icon: (
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -72,8 +71,8 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
         },
         {
             name: 'Collection Schedule',
-            href: '/admin/schedule',
-            activePattern: '/admin/schedule',
+            href: '/shop-admin/schedule',
+            activePattern: '/shop-admin/schedule',
             icon: (
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
                     <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
@@ -85,8 +84,8 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
         },
         {
             name: 'Pickup Depots',
-            href: '/admin/settings',
-            activePattern: '/admin/settings',
+            href: '/shop-admin/settings',
+            activePattern: '/shop-admin/settings',
             icon: (
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
                     <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
@@ -96,8 +95,8 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
         },
         {
             name: 'Inventory & Catalog',
-            href: '/admin/demo-shop',
-            activePattern: '/admin/demo-shop',
+            href: '/shop-admin/catalog',
+            activePattern: '/shop-admin/catalog',
             icon: (
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
                     <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
@@ -112,7 +111,7 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
 
     const handleNotificationClick = (n) => {
         if (!n.read_at) {
-            router.post(`/admin/notifications/${n.id}/read`, {}, { preserveScroll: true });
+            router.post(`${notifPrefix}/notifications/${n.id}/read`, {}, { preserveScroll: true });
         }
         setNotifOpen(false);
         if (n.action_url) {
@@ -121,7 +120,7 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
     };
 
     const markAllRead = () => {
-        router.post('/admin/notifications/read-all', {}, { preserveScroll: true });
+        router.post(`${notifPrefix}/notifications/read-all`, {}, { preserveScroll: true });
     };
 
     const SidebarContent = () => (
@@ -190,51 +189,23 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
                 </div>
             </div>
 
-            {/* Sidebar Footer Workspace Switcher */}
+            {/* Clean Footer (Strictly Isolated — No Cross-Portal Switcher) */}
             <div className="p-3 border-t border-slate-200/80 space-y-1.5">
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-2 space-y-1.5">
-                    <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400 px-0.5">
-                        <span>Workspace</span>
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    </div>
-
-                    {isShopWorkspace ? (
-                        <Link
-                            href="/admin"
-                            className="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-800 hover:border-[#E05A26] transition shadow-2xs group"
-                        >
-                            <div className="flex items-center gap-2 min-w-0">
-                                <div className="w-5 h-5 rounded-md bg-[#E05A26]/10 text-[#E05A26] flex items-center justify-center text-[10px] font-black">
-                                    EV
-                                </div>
-                                <span className="truncate text-[11px]">Gateway Admin</span>
-                            </div>
-                            <svg className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#E05A26] transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                            </svg>
-                        </Link>
-                    ) : (
-                        <Link
-                            href="/admin/orders"
-                            className="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-800 hover:border-[#E05A26] transition shadow-2xs group"
-                        >
-                            <div className="flex items-center gap-2 min-w-0">
-                                <div className="w-5 h-5 rounded-md bg-[#E05A26]/10 text-[#E05A26] flex items-center justify-center text-[10px] font-black">
-                                    NC
-                                </div>
-                                <span className="truncate text-[11px]">Nyumba Store</span>
-                            </div>
-                            <svg className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#E05A26] transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                            </svg>
-                        </Link>
-                    )}
-                </div>
+                {isShopWorkspace && (
+                    <Link
+                        href="/shop"
+                        target="_blank"
+                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 hover:border-[#E05A26] hover:text-[#E05A26] transition"
+                    >
+                        <span>Open Nyumba Storefront</span>
+                        <span>↗</span>
+                    </Link>
+                )}
 
                 <button
                     type="button"
                     onClick={() => router.post('/logout')}
-                    className="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50/60 transition cursor-pointer"
+                    className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50/60 transition cursor-pointer"
                 >
                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" />
@@ -249,7 +220,7 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
         <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col lg:flex-row antialiased text-[13px]">
             <Head title={title} />
 
-            {/* Desktop Left Sidebar (Compact w-56 for balanced screen fit) */}
+            {/* Desktop Left Sidebar */}
             <aside className="hidden lg:flex w-56 bg-white border-r border-slate-200/90 fixed inset-y-0 left-0 z-30 flex-col shadow-[1px_0_4px_rgba(0,0,0,0.02)]">
                 <SidebarContent />
             </aside>
@@ -307,7 +278,7 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
                 </div>
             )}
 
-            {/* Notifications Drawer (Clean Light Header) */}
+            {/* Notifications Drawer */}
             {notifOpen && (
                 <div
                     className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-start sm:justify-end p-0 sm:p-4"
@@ -378,7 +349,7 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
                 </div>
             )}
 
-            {/* Main Content Workspace (Fits comfortably on laptops AND wide desktop monitors) */}
+            {/* Main Content Workspace */}
             <main className="flex-1 lg:pl-56 min-w-0">
                 <div className="max-w-[1360px] mx-auto px-4 sm:px-5 lg:px-6 py-4 lg:py-5">
                     {children}
