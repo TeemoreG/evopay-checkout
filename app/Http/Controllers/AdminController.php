@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Console\Commands\NotifyUncollectedOrders;
 use App\Mail\OrderConfirmationMail;
 use App\Models\AppNotification;
 use App\Models\CheckoutSession;
@@ -15,6 +16,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\TiaraSmsService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -34,6 +36,17 @@ class AdminController extends Controller
 
         $decoded = json_decode($raw, true);
         return is_array($decoded) && count($decoded) > 0 ? $decoded : $default;
+    }
+
+    private function checkUncollectedOrdersOnce(): void
+    {
+        try {
+            Cache::remember('uncollected_orders_check_' . now()->toDateString(), now()->addMinutes(30), function () {
+                return NotifyUncollectedOrders::runCheck();
+            });
+        } catch (\Throwable $e) {
+            Log::warning('Cached uncollected check skipped: ' . $e->getMessage());
+        }
     }
 
     public function markNotificationRead(AppNotification $notification)
@@ -205,9 +218,6 @@ class AdminController extends Controller
         ]);
     }
 
-    /**
-     * Attach or reset a portal login for an existing merchant
-     */
     public function createMerchantLogin(Request $request, Merchant $merchant)
     {
         $data = $request->validate([
@@ -249,7 +259,7 @@ class AdminController extends Controller
         return redirect()->back();
     }
 
-    // --- Nyumba Shop Admin Methods (/admin/demo-shop) ---
+    // --- Nyumba Shop Admin Methods ---
 
     public function index()
     {
@@ -261,11 +271,10 @@ class AdminController extends Controller
         ]);
     }
 
-    /**
-     * Orders Directory: Loads confirmed, settled orders for depot operations.
-     */
     public function orders()
     {
+        $this->checkUncollectedOrdersOnce();
+
         $orders = Order::with('pickupLocation')
             ->whereIn('status', ['paid', 'picked_up', 'delivered', 'cancelled'])
             ->latest()
@@ -280,11 +289,10 @@ class AdminController extends Controller
         ]);
     }
 
-    /**
-     * Dedicated Collection Schedule Tab
-     */
     public function schedule()
     {
+        $this->checkUncollectedOrdersOnce();
+
         $orders = Order::with('pickupLocation')
             ->whereIn('status', ['paid', 'picked_up'])
             ->latest()
@@ -296,11 +304,6 @@ class AdminController extends Controller
         ]);
     }
 
-    /**
-     * Update order fulfillment status.
-     * Enforces strict fintech rule: Admins can ONLY transition fulfillment (ready, delivered, cancelled).
-     * No manual flipping of unpaid orders to 'paid'!
-     */
     public function updateOrderStatus(Request $request, Order $order)
     {
         $data = $request->validate([
@@ -341,9 +344,6 @@ class AdminController extends Controller
         return redirect()->back()->with('success', 'Order status updated successfully.');
     }
 
-    /**
-     * Two-way schedule control: Nyumba Admin confirms or reschedules the customer's requested pickup date.
-     */
     public function updateOrderSchedule(Request $request, Order $order)
     {
         $data = $request->validate([
@@ -619,8 +619,6 @@ class AdminController extends Controller
         return redirect()->back()->with('success', 'Settings updated successfully!');
     }
 
-    // --- Collection Points CRUD (with GPS coordinates for Google Maps) ---
-
     public function storePickupLocation(Request $request)
     {
         $data = $request->validate([
@@ -628,8 +626,7 @@ class AdminController extends Controller
             'name' => 'required|string|max:200',
             'subtitle' => 'nullable|string|max:255',
             'address' => 'required|string|max:255',
-            'latitude' => 'required|numeric|between:-90,90',
-            'longitude' => 'required|numeric|between:-180,180',
+            'google_maps_url' => 'required|url|max:2048',
             'contact_phone' => 'nullable|string|max:30',
             'operating_hours' => 'nullable|string|max:255',
             'is_active' => 'boolean',
@@ -648,14 +645,13 @@ class AdminController extends Controller
             'slug' => $slug,
             'subtitle' => isset($data['subtitle']) ? trim($data['subtitle']) : null,
             'address' => trim($data['address']),
-            'latitude' => $data['latitude'],
-            'longitude' => $data['longitude'],
+            'google_maps_url' => trim($data['google_maps_url']),
             'contact_phone' => isset($data['contact_phone']) ? trim($data['contact_phone']) : null,
             'operating_hours' => isset($data['operating_hours']) ? trim($data['operating_hours']) : null,
             'is_active' => $request->boolean('is_active', true),
         ]);
 
-        return redirect()->back()->with('success', 'Collection point added successfully.');
+        return redirect()->back()->with('success', 'Pickup depot added successfully.');
     }
 
     public function updatePickupLocation(Request $request, PickupLocation $pickupLocation)
@@ -665,8 +661,7 @@ class AdminController extends Controller
             'name' => 'required|string|max:200',
             'subtitle' => 'nullable|string|max:255',
             'address' => 'required|string|max:255',
-            'latitude' => 'required|numeric|between:-90,90',
-            'longitude' => 'required|numeric|between:-180,180',
+            'google_maps_url' => 'required|url|max:2048',
             'contact_phone' => 'nullable|string|max:30',
             'operating_hours' => 'nullable|string|max:255',
             'is_active' => 'boolean',
@@ -677,19 +672,18 @@ class AdminController extends Controller
             'name' => trim($data['name']),
             'subtitle' => isset($data['subtitle']) ? trim($data['subtitle']) : null,
             'address' => trim($data['address']),
-            'latitude' => $data['latitude'],
-            'longitude' => $data['longitude'],
+            'google_maps_url' => trim($data['google_maps_url']),
             'contact_phone' => isset($data['contact_phone']) ? trim($data['contact_phone']) : null,
             'operating_hours' => isset($data['operating_hours']) ? trim($data['operating_hours']) : null,
             'is_active' => $request->boolean('is_active', true),
         ]);
 
-        return redirect()->back()->with('success', 'Collection point updated successfully.');
+        return redirect()->back()->with('success', 'Pickup depot updated successfully.');
     }
 
     public function destroyPickupLocation(PickupLocation $pickupLocation)
     {
         $pickupLocation->delete();
-        return redirect()->back()->with('success', 'Collection point removed.');
+        return redirect()->back()->with('success', 'Pickup depot removed.');
     }
 }
