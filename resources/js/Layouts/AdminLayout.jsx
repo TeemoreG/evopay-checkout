@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 
 const formatTimeAgo = (iso) => {
@@ -14,25 +14,6 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
     const { url, props } = usePage();
     const [mobileOpen, setMobileOpen] = useState(false);
     const [notifOpen, setNotifOpen] = useState(false);
-
-    // Apply crisp compact desktop scale (equivalent to ~84% browser zoom) on laptops & big monitors at 100% zoom
-    useEffect(() => {
-        const applyScale = () => {
-            if (window.innerWidth >= 1024) {
-                document.documentElement.style.fontSize = '13.5px';
-            } else {
-                document.documentElement.style.fontSize = '';
-            }
-        };
-
-        applyScale();
-        window.addEventListener('resize', applyScale);
-
-        return () => {
-            window.removeEventListener('resize', applyScale);
-            document.documentElement.style.fontSize = '';
-        };
-    }, []);
 
     const notifications = props.notifications || { unread_count: 0, items: [] };
     const unreadCount = Number(notifications.unread_count || 0);
@@ -148,7 +129,7 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
             <div>
                 {/* Brand Header */}
                 <div className="px-4 py-3.5 border-b border-slate-200/80 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex items-center gap-2.5 min-w-0">
                         <img
                             src={isShopWorkspace ? '/images/nyumbalogo.jpg' : '/images/logo.png'}
                             onError={(e) => { e.currentTarget.style.display = 'none'; }}
@@ -210,7 +191,7 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
             </div>
 
             {/* Sidebar Footer Workspace Switcher */}
-            <div className="p-2.5 border-t border-slate-200/80 space-y-1.5">
+            <div className="p-3 border-t border-slate-200/80 space-y-1.5">
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-2 space-y-1.5">
                     <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400 px-0.5">
                         <span>Workspace</span>
@@ -265,11 +246,11 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
     );
 
     return (
-        <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col lg:flex-row antialiased">
+        <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col lg:flex-row antialiased text-[13px]">
             <Head title={title} />
 
-            {/* Desktop Left Sidebar */}
-            <aside className="hidden lg:flex w-52 bg-white border-r border-slate-200/90 fixed inset-y-0 left-0 z-30 flex-col shadow-[1px_0_4px_rgba(0,0,0,0.02)]">
+            {/* Desktop Left Sidebar (Compact w-56 for balanced screen fit) */}
+            <aside className="hidden lg:flex w-56 bg-white border-r border-slate-200/90 fixed inset-y-0 left-0 z-30 flex-col shadow-[1px_0_4px_rgba(0,0,0,0.02)]">
                 <SidebarContent />
             </aside>
 
@@ -397,9 +378,9 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
                 </div>
             )}
 
-            {/* Main Content Workspace (Full responsive fluid container) */}
-            <main className="flex-1 lg:pl-52 min-w-0">
-                <div className="w-full mx-auto px-3.5 sm:px-5 lg:px-6 py-4">
+            {/* Main Content Workspace (Fits comfortably on laptops AND wide desktop monitors) */}
+            <main className="flex-1 lg:pl-56 min-w-0">
+                <div className="max-w-[1360px] mx-auto px-4 sm:px-5 lg:px-6 py-4 lg:py-5">
                     {children}
                 </div>
             </main>

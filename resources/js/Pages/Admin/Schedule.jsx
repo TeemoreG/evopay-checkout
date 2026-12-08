@@ -45,9 +45,15 @@ export default function AdminSchedule({ orders = [] }) {
             const rawDate = o.confirmed_pickup_date || o.requested_pickup_date || o.delivery?.pickup_date;
             const dateStr = rawDate ? String(rawDate).slice(0, 10) : null;
 
-            if (dateStr && dateStr <= today) overdueCount += 1;
-            if (!o.schedule_status || o.schedule_status === 'requested') awaitingCount += 1;
-            if (o.schedule_status === 'confirmed') confirmedCount += 1;
+            if (dateStr && dateStr <= today) {
+                overdueCount += 1;
+            }
+            if (!o.schedule_status || o.schedule_status === 'requested') {
+                awaitingCount += 1;
+            }
+            if (o.schedule_status === 'confirmed') {
+                confirmedCount += 1;
+            }
             totalValue += Number(o.total_amount || 0);
         });
 
@@ -257,7 +263,7 @@ export default function AdminSchedule({ orders = [] }) {
                                                 <span className="font-extrabold text-xs text-slate-900 truncate">
                                                     {order.customer?.name || 'Customer'}
                                                 </span>
-                                                <span className={`text-[11px] font-bold ${statusColor} flex-shrink-0`}>
+                                                <span className={`text-[11px] font-bold ${statusColor}`}>
                                                     · {statusLabel}
                                                 </span>
                                             </div>
@@ -286,18 +292,18 @@ export default function AdminSchedule({ orders = [] }) {
                             })}
                         </div>
 
-                        {/* DESKTOP VIEW: Compact Table guaranteed to fit 100% width with Action always visible */}
-                        <div className="hidden md:block w-full">
+                        {/* DESKTOP VIEW: Crisp Compact Operational Table */}
+                        <div className="hidden md:block overflow-x-auto">
                             <table className="w-full text-left text-xs border-collapse">
                                 <thead>
                                     <tr className="border-b border-slate-200 bg-slate-100/60 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                        <th className="py-2.5 px-2.5">Order</th>
-                                        <th className="py-2.5 px-2.5">Customer</th>
-                                        <th className="py-2.5 px-2.5">Pickup Depot</th>
-                                        <th className="py-2.5 px-2.5">Collection Date</th>
-                                        <th className="py-2.5 px-2.5">Status</th>
-                                        <th className="py-2.5 px-2.5 text-right">Amount</th>
-                                        <th className="py-2.5 px-2.5 text-right">Action</th>
+                                        <th className="py-2.5 px-3.5">Order Ref</th>
+                                        <th className="py-2.5 px-3.5">Customer</th>
+                                        <th className="py-2.5 px-3.5">Pickup Depot</th>
+                                        <th className="py-2.5 px-3.5">Collection Date</th>
+                                        <th className="py-2.5 px-3.5">Status</th>
+                                        <th className="py-2.5 px-3.5 text-right">Amount</th>
+                                        <th className="py-2.5 px-3.5 text-right">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
@@ -329,34 +335,34 @@ export default function AdminSchedule({ orders = [] }) {
                                                 onClick={() => openAction(order)}
                                                 className="hover:bg-slate-50/80 transition cursor-pointer group"
                                             >
-                                                <td className="py-2.5 px-2.5 font-bold text-slate-900 tabular-nums whitespace-nowrap">
+                                                <td className="py-2.5 px-3.5 font-bold text-slate-900 tabular-nums whitespace-nowrap">
                                                     {order.order_number}
                                                 </td>
 
-                                                <td className="py-2.5 px-2.5">
-                                                    <p className="font-bold text-slate-800 truncate max-w-[140px]">{order.customer?.name || 'Walk-in'}</p>
+                                                <td className="py-2.5 px-3.5 whitespace-nowrap">
+                                                    <p className="font-bold text-slate-800">{order.customer?.name || 'Walk-in'}</p>
                                                     <p className="text-[11px] text-slate-400 tabular-nums">{order.customer?.phone || '—'}</p>
                                                 </td>
 
-                                                <td className="py-2.5 px-2.5">
-                                                    <p className="font-extrabold text-slate-900 truncate max-w-[180px]">
+                                                <td className="py-2.5 px-3.5">
+                                                    <p className="font-extrabold text-slate-900 truncate max-w-[200px]">
                                                         {order.delivery?.pickup_location_name || 'Athi River Plant'}
                                                     </p>
                                                     {order.schedule_notes && (
-                                                        <p className="text-[10px] text-slate-400 truncate max-w-[180px]">
+                                                        <p className="text-[10px] text-slate-400 truncate max-w-[200px]">
                                                             {order.schedule_notes}
                                                         </p>
                                                     )}
                                                 </td>
 
-                                                <td className="py-2.5 px-2.5 whitespace-nowrap">
+                                                <td className="py-2.5 px-3.5 whitespace-nowrap">
                                                     <div>
                                                         <span className={`font-black text-xs tabular-nums block ${
                                                             isOverdue ? 'text-rose-600' : confDate ? 'text-slate-900' : 'text-amber-700'
                                                         }`}>
                                                             {formatDateShort(confDate || reqDate)}
-                                                            {isOverdue && <span className="ml-1 text-[10px] font-bold text-rose-600">(Overdue)</span>}
-                                                            {isDueToday && <span className="ml-1 text-[10px] font-bold text-amber-600">(Today)</span>}
+                                                            {isOverdue && <span className="ml-1.5 text-[10px] font-bold text-rose-600">(Overdue)</span>}
+                                                            {isDueToday && <span className="ml-1.5 text-[10px] font-bold text-amber-600">(Today)</span>}
                                                         </span>
                                                         <span className="text-[10px] text-slate-400 tabular-nums">
                                                             {confDate ? `Req: ${formatDateShort(reqDate)}` : 'Awaiting approval'}
@@ -364,15 +370,15 @@ export default function AdminSchedule({ orders = [] }) {
                                                     </div>
                                                 </td>
 
-                                                <td className="py-2.5 px-2.5 font-bold whitespace-nowrap">
+                                                <td className="py-2.5 px-3.5 font-bold whitespace-nowrap">
                                                     <span className={statusColor}>{statusLabel}</span>
                                                 </td>
 
-                                                <td className="py-2.5 px-2.5 text-right font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
+                                                <td className="py-2.5 px-3.5 text-right font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
                                                     {formatMoney(order.total_amount)}
                                                 </td>
 
-                                                <td className="py-2.5 px-2.5 text-right whitespace-nowrap">
+                                                <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
                                                     <button
                                                         type="button"
                                                         onClick={(e) => {
@@ -382,7 +388,7 @@ export default function AdminSchedule({ orders = [] }) {
                                                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-[#E05A26] hover:text-[#E05A26] text-xs font-bold transition shadow-2xs cursor-pointer"
                                                     >
                                                         <span>Action</span>
-                                                        <svg className="w-3 h-3 text-slate-400 group-hover:text-[#E05A26]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                                        <svg className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#E05A26]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                                                             <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
                                                         </svg>
                                                     </button>
@@ -441,7 +447,7 @@ export default function AdminSchedule({ orders = [] }) {
                             </a>
                         </div>
 
-                        {/* Scrollable Body */}
+                        {/* Scrollable Sub-Page Body */}
                         <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-[#F8FAFC]">
                             <div className="grid grid-cols-2 gap-3 text-xs">
                                 <div className="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-2xs">
@@ -460,6 +466,7 @@ export default function AdminSchedule({ orders = [] }) {
                                 </div>
                             </div>
 
+                            {/* Depot Location Callout */}
                             <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-1">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#E05A26] block">
                                     Selected Pickup Depot
@@ -483,6 +490,7 @@ export default function AdminSchedule({ orders = [] }) {
                                 )}
                             </div>
 
+                            {/* Loading Bay Items */}
                             <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-1.5">
                                 <span className="text-[10px] font-bold uppercase text-slate-400 block">Loading Bay Items</span>
                                 {(actionOrder.items || []).map((it, idx) => (
@@ -493,6 +501,7 @@ export default function AdminSchedule({ orders = [] }) {
                                 ))}
                             </div>
 
+                            {/* Schedule Confirmation Form */}
                             <form id="schedule-confirm-form" onSubmit={submit} className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-3.5 text-xs">
                                 <div>
                                     <label className="block font-bold text-slate-700 mb-1">
@@ -535,6 +544,7 @@ export default function AdminSchedule({ orders = [] }) {
                             </form>
                         </div>
 
+                        {/* Sticky Sub-Page Footer */}
                         <div className="p-4 border-t border-slate-200 bg-white flex gap-3 flex-shrink-0">
                             <button
                                 type="button"

@@ -282,7 +282,7 @@ export default function AdminOrders({ orders = [] }) {
                     </div>
                 ) : (
                     <>
-                        {/* MOBILE VIEW: App-Style Touch Rows */}
+                        {/* MOBILE VIEW: App-Style Touch Rows (Zero horizontal scroll) */}
                         <div className="md:hidden divide-y divide-slate-100">
                             {filtered.map((order) => {
                                 const paymentLogo = resolvePaymentLogo(order.payment_method);
@@ -313,7 +313,7 @@ export default function AdminOrders({ orders = [] }) {
                                                     <span className="font-extrabold text-xs text-slate-900 truncate">
                                                         {order.customer?.name || 'Customer'}
                                                     </span>
-                                                    <span className={`text-[11px] font-bold ${statusColor} flex-shrink-0`}>
+                                                    <span className={`text-[11px] font-bold ${statusColor}`}>
                                                         · {statusLabel}
                                                     </span>
                                                 </div>
@@ -336,7 +336,7 @@ export default function AdminOrders({ orders = [] }) {
                                             <p className="text-xs font-extrabold text-emerald-600 tabular-nums">
                                                 + {formatMoney(order.total_amount)}
                                             </p>
-                                            <span className="text-[10px] font-bold text-[#E05A26]">
+                                            <span className="text-[10px] font-bold text-slate-400">
                                                 Action →
                                             </span>
                                         </div>
@@ -345,18 +345,18 @@ export default function AdminOrders({ orders = [] }) {
                             })}
                         </div>
 
-                        {/* DESKTOP VIEW: Compact Table guaranteed to fit 100% width with Action always visible */}
-                        <div className="hidden md:block w-full">
+                        {/* DESKTOP VIEW: Crisp Compact Executive Table */}
+                        <div className="hidden md:block overflow-x-auto">
                             <table className="w-full text-left text-xs border-collapse">
                                 <thead>
                                     <tr className="border-b border-slate-200 bg-slate-100/60 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                        <th className="py-2.5 px-2.5">Order</th>
-                                        <th className="py-2.5 px-2.5">Customer</th>
-                                        <th className="py-2.5 px-2.5">Pickup Depot</th>
-                                        <th className="py-2.5 px-2.5">Channel</th>
-                                        <th className="py-2.5 px-2.5">Status</th>
-                                        <th className="py-2.5 px-2.5 text-right">Amount</th>
-                                        <th className="py-2.5 px-2.5 text-right">Action</th>
+                                        <th className="py-2.5 px-3.5">Order Ref</th>
+                                        <th className="py-2.5 px-3.5">Customer</th>
+                                        <th className="py-2.5 px-3.5">Pickup Depot</th>
+                                        <th className="py-2.5 px-3.5">Channel</th>
+                                        <th className="py-2.5 px-3.5">Status</th>
+                                        <th className="py-2.5 px-3.5 text-right">Amount</th>
+                                        <th className="py-2.5 px-3.5 text-right">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
@@ -373,7 +373,7 @@ export default function AdminOrders({ orders = [] }) {
                                                 onClick={() => openAction(order)}
                                                 className="hover:bg-slate-50/80 transition cursor-pointer group"
                                             >
-                                                <td className="py-2.5 px-2.5 whitespace-nowrap">
+                                                <td className="py-2.5 px-3.5 whitespace-nowrap">
                                                     <span className="font-bold text-slate-900 tabular-nums block">
                                                         {order.order_number}
                                                     </span>
@@ -382,27 +382,27 @@ export default function AdminOrders({ orders = [] }) {
                                                     </span>
                                                 </td>
 
-                                                <td className="py-2.5 px-2.5">
-                                                    <p className="font-bold text-slate-800 truncate max-w-[140px]">{order.customer?.name || 'Customer'}</p>
+                                                <td className="py-2.5 px-3.5 whitespace-nowrap">
+                                                    <p className="font-bold text-slate-800">{order.customer?.name || 'Customer'}</p>
                                                     <p className="text-[11px] text-slate-400 tabular-nums">{order.customer?.phone || '—'}</p>
                                                 </td>
 
-                                                <td className="py-2.5 px-2.5">
-                                                    <p className="font-bold text-slate-800 truncate max-w-[175px]">
+                                                <td className="py-2.5 px-3.5">
+                                                    <p className="font-bold text-slate-800 truncate max-w-[190px]">
                                                         {order.delivery?.pickup_location_name || 'Pickup Depot'}
                                                     </p>
                                                     <p className="text-[10px] text-slate-400">
                                                         {(order.items || []).length} item{(order.items || []).length === 1 ? '' : 's'}
                                                         {isDueOrOverdue && (
                                                             <span className="text-rose-600 font-bold ml-1.5">
-                                                                · {pDate < today ? 'Overdue' : 'Due Today'}
+                                                                · {pDate < today ? 'Overdue Uncollected' : 'Due Today'}
                                                             </span>
                                                         )}
                                                     </p>
                                                 </td>
 
-                                                <td className="py-2.5 px-2.5 whitespace-nowrap">
-                                                    <div className="flex items-center gap-1.5">
+                                                <td className="py-2.5 px-3.5 whitespace-nowrap">
+                                                    <div className="flex items-center gap-2">
                                                         {paymentLogo ? (
                                                             <div className="w-6 h-6 rounded-md bg-white border border-slate-200 p-0.5 flex items-center justify-center flex-shrink-0">
                                                                 <img src={paymentLogo.src} alt={paymentLogo.alt} className="w-full h-full object-contain" />
@@ -420,15 +420,15 @@ export default function AdminOrders({ orders = [] }) {
                                                     </div>
                                                 </td>
 
-                                                <td className="py-2.5 px-2.5 font-bold whitespace-nowrap">
+                                                <td className="py-2.5 px-3.5 font-bold whitespace-nowrap">
                                                     <span className={statusColor}>{statusLabel}</span>
                                                 </td>
 
-                                                <td className="py-2.5 px-2.5 text-right font-extrabold text-emerald-600 tabular-nums whitespace-nowrap">
+                                                <td className="py-2.5 px-3.5 text-right font-extrabold text-emerald-600 tabular-nums whitespace-nowrap">
                                                     + {formatMoney(order.total_amount)} <span className="text-[10px] text-emerald-700">KES</span>
                                                 </td>
 
-                                                <td className="py-2.5 px-2.5 text-right whitespace-nowrap">
+                                                <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
                                                     <button
                                                         type="button"
                                                         onClick={(e) => {
@@ -438,7 +438,7 @@ export default function AdminOrders({ orders = [] }) {
                                                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-[#E05A26] hover:text-[#E05A26] text-xs font-bold transition shadow-2xs cursor-pointer"
                                                     >
                                                         <span>Action</span>
-                                                        <svg className="w-3 h-3 text-slate-400 group-hover:text-[#E05A26]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                                        <svg className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#E05A26]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                                                             <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
                                                         </svg>
                                                     </button>
@@ -463,7 +463,7 @@ export default function AdminOrders({ orders = [] }) {
                         onClick={(e) => e.stopPropagation()}
                         className="bg-white w-full max-w-lg h-full flex flex-col border-l border-slate-200 shadow-2xl"
                     >
-                        {/* Light White Header */}
+                        {/* Clean Light Header */}
                         <div className="px-5 py-3.5 border-b border-slate-200 bg-white text-slate-900 flex items-center justify-between flex-shrink-0">
                             <div className="flex items-center gap-3 min-w-0">
                                 <button
@@ -497,8 +497,9 @@ export default function AdminOrders({ orders = [] }) {
                             </a>
                         </div>
 
-                        {/* Scrollable Body */}
+                        {/* Scrollable Sub-Page Body */}
                         <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-[#F8FAFC]">
+                            {/* Verified Payment Summary Card */}
                             <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
                                 <div className="flex items-center justify-between">
                                     <div>
@@ -535,6 +536,7 @@ export default function AdminOrders({ orders = [] }) {
                                     </div>
                                 </div>
 
+                                {/* Fulfillment Progress Bar */}
                                 <div className="pt-3 border-t border-slate-100 grid grid-cols-3 gap-2 text-[10px] font-bold">
                                     {[
                                         { step: 1, label: 'Paid' },
@@ -551,6 +553,7 @@ export default function AdminOrders({ orders = [] }) {
                                 </div>
                             </div>
 
+                            {/* Customer & Depot Split */}
                             <div className="grid sm:grid-cols-2 gap-3">
                                 <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-1 text-xs">
                                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
@@ -587,6 +590,7 @@ export default function AdminOrders({ orders = [] }) {
                                 </div>
                             </div>
 
+                            {/* Materials Table */}
                             <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-2.5">
                                     Materials Breakdown
@@ -618,6 +622,7 @@ export default function AdminOrders({ orders = [] }) {
                                 </table>
                             </div>
 
+                            {/* Fulfillment Controls */}
                             <form id="order-fulfillment-form" onSubmit={handleSaveStatus} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3 text-xs">
                                 <div className="flex items-center justify-between">
                                     <span className="font-extrabold text-slate-900">Fulfillment Update</span>
@@ -647,6 +652,7 @@ export default function AdminOrders({ orders = [] }) {
                             </form>
                         </div>
 
+                        {/* Sticky Sub-Page Footer */}
                         <div className="p-4 border-t border-slate-200 bg-white flex gap-3 flex-shrink-0">
                             <button
                                 type="button"
