@@ -29,21 +29,15 @@ const resolvePaymentLogo = (method) => {
     return null;
 };
 
-const getDateGroupLabel = (iso) => {
-    const d = new Date(iso);
-    const now = new Date();
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    const itemDay = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-    const diffDays = Math.round((todayStart - itemDay) / 86400000);
-
-    if (diffDays === 0) return 'Today';
-    if (diffDays === 1) return 'Yesterday';
-    return d.toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' });
-};
-
-const formatOrderTime = (iso) => {
-    const d = new Date(iso);
-    return d.toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' });
+const formatDateTime = (iso) => {
+    if (!iso) return '—';
+    return new Date(iso).toLocaleString('en-KE', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
 };
 
 const getStatusColor = (status) => {
@@ -58,7 +52,7 @@ const getStatusColor = (status) => {
         case 'failed':
             return 'text-rose-600';
         default:
-            return 'text-gray-400';
+            return 'text-slate-500';
     }
 };
 
@@ -78,16 +72,34 @@ const formatStatusText = (status) => {
 };
 
 export default function AdminOrders({ orders = [] }) {
-    // Default to 'active' paid orders awaiting pickup
     const [filter, setFilter] = useState('active');
     const [search, setSearch] = useState('');
     const [actionOrder, setActionOrder] = useState(null);
     const [newStatus, setNewStatus] = useState('');
     const [saving, setSaving] = useState(false);
 
+    const metrics = useMemo(() => {
+        let activePaidCount = 0;
+        let readyCount = 0;
+        let collectedCount = 0;
+        let settledRevenue = 0;
+
+        orders.forEach((o) => {
+            if (o.status === 'paid' || o.status === 'picked_up') activePaidCount += 1;
+            if (o.status === 'picked_up') readyCount += 1;
+            if (o.status === 'delivered') collectedCount += 1;
+            if (['paid', 'picked_up', 'delivered'].includes(o.status)) {
+                settledRevenue += Number(o.total_amount || 0);
+            }
+        });
+
+        return { activePaidCount, readyCount, collectedCount, settledRevenue };
+    }, [orders]);
+
     const counts = {
-        active: orders.filter((o) => o.status === 'paid' || o.status === 'picked_up').length,
-        delivered: orders.filter((o) => o.status === 'delivered').length,
+        active: metrics.activePaidCount,
+        delivered: metrics.collectedCount,
+        cancelled: orders.filter((o) => o.status === 'cancelled').length,
         all: orders.length,
     };
 
@@ -95,6 +107,7 @@ export default function AdminOrders({ orders = [] }) {
         return orders.filter((order) => {
             if (filter === 'active' && order.status !== 'paid' && order.status !== 'picked_up') return false;
             if (filter === 'delivered' && order.status !== 'delivered') return false;
+            if (filter === 'cancelled' && order.status !== 'cancelled') return false;
 
             const q = search.trim().toLowerCase();
             if (!q) return true;
@@ -109,28 +122,20 @@ export default function AdminOrders({ orders = [] }) {
         });
     }, [orders, filter, search]);
 
-    const groupedOrders = useMemo(() => {
-        const groups = [];
-        filtered.forEach((order) => {
-            const label = getDateGroupLabel(order.created_at);
-            const last = groups[groups.length - 1];
-            if (!last || last.label !== label) {
-                groups.push({ label, items: [order] });
-            } else {
-                last.items.push(order);
-            }
-        });
-        return groups;
-    }, [filtered]);
-
     const openAction = (order) => {
         setActionOrder(order);
-        setNewStatus(order.status);
+        if (order.status === 'paid') {
+            setNewStatus('picked_up');
+        } else if (order.status === 'picked_up') {
+            setNewStatus('delivered');
+        } else {
+            setNewStatus('');
+        }
     };
 
     const handleSaveStatus = (e) => {
         e.preventDefault();
-        if (!actionOrder) return;
+        if (!actionOrder || !newStatus || newStatus === actionOrder.status) return;
         setSaving(true);
 
         router.post(
@@ -147,25 +152,32 @@ export default function AdminOrders({ orders = [] }) {
         );
     };
 
+    const currentStage =
+        actionOrder?.status === 'delivered'
+            ? 3
+            : actionOrder?.status === 'picked_up'
+                ? 2
+                : 1;
+
     return (
         <AdminLayout title="Shop Orders — Nyumba Admin" workspace="shop">
             {/* Header */}
-            <div className="mb-6 flex flex-wrap justify-between items-end gap-3 px-1">
+            <div className="mb-5 flex flex-wrap justify-between items-end gap-3">
                 <div>
-                    <span className="text-[11px] font-bold uppercase tracking-widest text-[#E05A26]">
+                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#E05A26]">
                         Nyumba Store
                     </span>
-                    <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight mt-0.5">
+                    <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-0.5">
                         Orders Directory
                     </h1>
-                    <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
-                        Confirmed customer payments verified automatically by Evopay Gateway.
+                    <p className="text-xs text-slate-500 mt-0.5">
+                        Verified customer payments and depot fulfillment tracking.
                     </p>
                 </div>
 
                 <Link
                     href="/admin/schedule"
-                    className="inline-flex items-center gap-2 bg-gray-900 hover:bg-black text-white px-4 py-2.5 rounded-2xl text-xs font-bold transition shadow-xs active:scale-95"
+                    className="inline-flex items-center gap-2 bg-slate-900 hover:bg-black text-white px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-xs active:scale-95"
                 >
                     <svg className="w-4 h-4 text-[#E05A26]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                         <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
@@ -177,251 +189,412 @@ export default function AdminOrders({ orders = [] }) {
                 </Link>
             </div>
 
-            {/* Filter Pills & Search */}
-            <div className="space-y-3 mb-5">
-                <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+            {/* Quick-Stat Executive KPI Cards */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+                <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                        Active Paid Orders
+                    </span>
+                    <p className="text-xl sm:text-2xl font-black text-emerald-600 mt-1 tabular-nums">
+                        {metrics.activePaidCount}
+                    </p>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                        Ready at Bay
+                    </span>
+                    <p className="text-xl sm:text-2xl font-black text-amber-600 mt-1 tabular-nums">
+                        {metrics.readyCount}
+                    </p>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                        Collected Orders
+                    </span>
+                    <p className="text-xl sm:text-2xl font-black text-sky-600 mt-1 tabular-nums">
+                        {metrics.collectedCount}
+                    </p>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                        Settled Revenue
+                    </span>
+                    <p className="text-xl sm:text-2xl font-black text-slate-900 mt-1 tabular-nums">
+                        {formatMoney(metrics.settledRevenue)} <span className="text-xs text-slate-400 font-semibold">KES</span>
+                    </p>
+                </div>
+            </div>
+
+            {/* Table Card */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-[0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden">
+                <div className="p-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50">
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                         {[
                             { key: 'active', label: 'Active Paid' },
                             { key: 'delivered', label: 'Collected' },
+                            { key: 'cancelled', label: 'Cancelled' },
                             { key: 'all', label: 'All Settled' },
                         ].map((t) => (
                             <button
                                 key={t.key}
                                 type="button"
                                 onClick={() => setFilter(t.key)}
-                                style={{ WebkitTapHighlightColor: 'transparent' }}
-                                className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer active:scale-95 ${
+                                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
                                     filter === t.key
-                                        ? 'bg-[#14171D] text-white shadow-2xs'
-                                        : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+                                        ? 'bg-slate-900 text-white shadow-2xs'
+                                        : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
                                 }`}
                             >
                                 <span>{t.label}</span>
-                                <span className={`ml-1.5 text-[10px] ${filter === t.key ? 'text-white/70' : 'text-gray-400'}`}>
+                                <span className={`ml-1 text-[10px] tabular-nums ${filter === t.key ? 'text-white/70' : 'text-slate-400'}`}>
                                     ({counts[t.key] ?? 0})
                                 </span>
                             </button>
                         ))}
                     </div>
 
-                    <div className="w-full sm:w-72">
+                    <div className="w-full sm:w-64">
                         <input
                             type="text"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Search customer, order #, ref..."
-                            className="w-full bg-white border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 placeholder-gray-400 focus:outline-hidden focus:border-[#E05A26] shadow-2xs"
+                            placeholder="Search order #, receipt, customer..."
+                            className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-hidden focus:border-[#E05A26]"
                         />
                     </div>
                 </div>
-            </div>
 
-            {/* Orders Feed */}
-            {groupedOrders.length === 0 ? (
-                <div className="bg-white rounded-3xl border border-gray-200 p-12 text-center text-xs text-gray-500 shadow-xs">
-                    No matching paid orders found.
-                </div>
-            ) : (
-                <div className="space-y-5">
-                    {groupedOrders.map((group) => (
-                        <div key={group.label} className="space-y-2">
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400 px-2">
-                                {group.label}
-                            </p>
-
-                            <div className="space-y-2.5">
-                                {group.items.map((order) => {
+                {filtered.length === 0 ? (
+                    <div className="p-12 text-center text-xs text-slate-400">
+                        No matching orders found.
+                    </div>
+                ) : (
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr className="border-b border-slate-200 bg-slate-100/60 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                    <th className="py-3 px-4">Order Ref</th>
+                                    <th className="py-3 px-4">Customer</th>
+                                    <th className="py-3 px-4">Pickup Depot</th>
+                                    <th className="py-3 px-4">Channel</th>
+                                    <th className="py-3 px-4">Status</th>
+                                    <th className="py-3 px-4 text-right">Amount</th>
+                                    <th className="py-3 px-4 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                                {filtered.map((order) => {
                                     const paymentLogo = resolvePaymentLogo(order.payment_method);
                                     const statusColor = getStatusColor(order.status);
                                     const statusLabel = formatStatusText(order.status);
 
                                     return (
-                                        <div
+                                        <tr
                                             key={order.id}
                                             onClick={() => openAction(order)}
-                                            style={{ WebkitTapHighlightColor: 'transparent' }}
-                                            className="bg-white rounded-3xl border border-gray-200 p-4 sm:p-5 flex items-center justify-between gap-3 hover:border-gray-300 transition cursor-pointer shadow-xs active:scale-[0.99]"
+                                            className="hover:bg-slate-50/80 transition cursor-pointer group"
                                         >
-                                            {/* Payment Logo & Customer Info */}
-                                            <div className="flex items-center gap-3.5 min-w-0">
-                                                {paymentLogo ? (
-                                                    <div className="w-12 h-12 rounded-2xl bg-white border border-gray-200 p-1.5 flex items-center justify-center flex-shrink-0 overflow-hidden shadow-2xs">
-                                                        <img
-                                                            src={paymentLogo.src}
-                                                            alt={paymentLogo.alt}
-                                                            className="w-full h-full object-contain"
-                                                        />
-                                                    </div>
-                                                ) : (
-                                                    <div className="w-12 h-12 rounded-2xl bg-[#FFF8F5] border border-[#E05A26]/20 text-[#E05A26] flex items-center justify-center flex-shrink-0">
-                                                        <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-                                                            <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z" />
-                                                        </svg>
-                                                    </div>
-                                                )}
+                                            {/* Order Ref */}
+                                            <td className="py-3 px-4 whitespace-nowrap">
+                                                <span className="font-bold text-slate-900 tabular-nums block">
+                                                    {order.order_number}
+                                                </span>
+                                                <span className="text-[10px] text-slate-400 tabular-nums">
+                                                    {new Date(order.created_at).toLocaleDateString('en-KE', { day: '2-digit', month: 'short' })}
+                                                </span>
+                                            </td>
 
-                                                <div className="min-w-0">
-                                                    <div className="flex items-center gap-2">
-                                                        <p className="font-extrabold text-sm text-gray-900 truncate">
-                                                            {order.customer?.name || 'Customer'}
-                                                        </p>
-                                                        {/* Plain font color status (no pill, no dot) */}
-                                                        <span className={`text-xs font-bold ${statusColor}`}>
-                                                            · {statusLabel}
+                                            {/* Customer */}
+                                            <td className="py-3 px-4 whitespace-nowrap">
+                                                <p className="font-bold text-slate-800">{order.customer?.name || 'Customer'}</p>
+                                                <p className="text-[11px] text-slate-400 tabular-nums">{order.customer?.phone || '—'}</p>
+                                            </td>
+
+                                            {/* Pickup Depot */}
+                                            <td className="py-3 px-4">
+                                                <p className="font-bold text-slate-800 truncate max-w-[190px]">
+                                                    {order.delivery?.pickup_location_name || 'Pickup Depot'}
+                                                </p>
+                                                <p className="text-[10px] text-slate-400">
+                                                    {(order.items || []).length} item{(order.items || []).length === 1 ? '' : 's'}
+                                                </p>
+                                            </td>
+
+                                            {/* Channel + Receipt */}
+                                            <td className="py-3 px-4 whitespace-nowrap">
+                                                <div className="flex items-center gap-2">
+                                                    {paymentLogo ? (
+                                                        <div className="w-7 h-7 rounded-lg bg-white border border-slate-200 p-1 flex items-center justify-center flex-shrink-0">
+                                                            <img src={paymentLogo.src} alt={paymentLogo.alt} className="w-full h-full object-contain" />
+                                                        </div>
+                                                    ) : (
+                                                        <span className="text-[11px] font-semibold uppercase text-slate-600">
+                                                            {order.payment_method || 'Evopay'}
                                                         </span>
-                                                    </div>
-
-                                                    <p className="text-xs text-gray-500 truncate mt-0.5">
-                                                        {order.order_number}
-                                                        {order.mpesa_receipt ? ` · ${order.mpesa_receipt}` : ''}
-                                                        <span className="text-gray-400"> · {formatOrderTime(order.created_at)}</span>
-                                                    </p>
-
-                                                    <p className="text-[11px] text-gray-400 truncate mt-0.5">
-                                                        {order.delivery?.pickup_location_name || 'Pickup Depot'}
-                                                        <span> · {(order.items || []).length} item{(order.items || []).length === 1 ? '' : 's'}</span>
-                                                    </p>
+                                                    )}
+                                                    {order.mpesa_receipt && (
+                                                        <span className="text-[11px] text-slate-500 tabular-nums">
+                                                            {order.mpesa_receipt}
+                                                        </span>
+                                                    )}
                                                 </div>
-                                            </div>
+                                            </td>
 
-                                            {/* Price in Green with + Prefix & Action Button */}
-                                            <div className="flex items-center gap-3 sm:gap-4 flex-shrink-0">
-                                                <div className="text-right">
-                                                    <p className="text-sm sm:text-base font-extrabold text-emerald-600">
-                                                        + {formatMoney(order.total_amount)} <span className="text-xs text-emerald-700">KES</span>
-                                                    </p>
-                                                    <p className="text-[11px] text-gray-400 mt-0.5">
-                                                        {new Date(order.created_at).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' })}
-                                                    </p>
-                                                </div>
+                                            {/* Status */}
+                                            <td className="py-3 px-4 font-bold whitespace-nowrap">
+                                                <span className={statusColor}>{statusLabel}</span>
+                                            </td>
 
+                                            {/* Amount */}
+                                            <td className="py-3 px-4 text-right font-extrabold text-emerald-600 tabular-nums whitespace-nowrap">
+                                                + {formatMoney(order.total_amount)} <span className="text-[10px] text-emerald-700">KES</span>
+                                            </td>
+
+                                            {/* Action */}
+                                            <td className="py-3 px-4 text-right whitespace-nowrap">
                                                 <button
                                                     type="button"
                                                     onClick={(e) => {
                                                         e.stopPropagation();
                                                         openAction(order);
                                                     }}
-                                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl border border-gray-200 bg-white hover:border-[#E05A26] hover:text-[#E05A26] text-xs font-bold text-gray-700 transition cursor-pointer shadow-2xs active:scale-95"
+                                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-[#E05A26] hover:text-[#E05A26] text-xs font-bold transition shadow-2xs active:scale-95 cursor-pointer"
                                                 >
-                                                    <svg className="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
-                                                        <circle cx="12" cy="12" r="1" />
-                                                        <circle cx="19" cy="12" r="1" />
-                                                        <circle cx="5" cy="12" r="1" />
-                                                    </svg>
                                                     <span>Action</span>
+                                                    <svg className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#E05A26]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                                                    </svg>
                                                 </button>
-                                            </div>
-                                        </div>
+                                            </td>
+                                        </tr>
                                     );
                                 })}
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            )}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </div>
 
-            {/* ACTION MODAL (Fulfillment Transitions Only — No Manual Mark-As-Paid) */}
+            {/* MULTI-PAGE-FEEL SLIDE-OVER ORDER INSPECTOR */}
             {actionOrder && (
                 <div
                     onClick={() => setActionOrder(null)}
-                    className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-xs p-0 sm:p-4"
+                    className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex justify-end"
                 >
                     <div
                         onClick={(e) => e.stopPropagation()}
-                        className="bg-white border border-gray-200 p-6 rounded-t-3xl sm:rounded-3xl max-w-sm w-full space-y-4 shadow-2xl"
+                        className="bg-white w-full max-w-lg h-full flex flex-col border-l border-slate-200 shadow-2xl"
                     >
-                        <div className="w-10 h-1 rounded-full bg-gray-300 mx-auto -mt-1 mb-1 sm:hidden" />
-
-                        <div className="flex justify-between items-center pb-3 border-b border-gray-100">
-                            <div>
-                                <h3 className="font-extrabold text-base text-gray-900">{actionOrder.order_number}</h3>
-                                <p className="text-xs text-gray-500">{actionOrder.customer?.name} · {actionOrder.customer?.phone}</p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setActionOrder(null)}
-                                className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center text-xs font-bold text-gray-500 cursor-pointer"
-                            >
-                                ✕
-                            </button>
-                        </div>
-
-                        {/* Verified Payment Badge */}
-                        <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-3.5 flex items-center justify-between text-xs">
-                            <div>
-                                <span className="font-bold text-emerald-900 block">Verified Payment</span>
-                                <span className="text-emerald-700 font-medium">
-                                    {actionOrder.mpesa_receipt ? `M-Pesa: ${actionOrder.mpesa_receipt}` : 'Automated Gateway Confirmation'}
-                                </span>
-                            </div>
-                            <span className="text-base font-extrabold text-emerald-600">
-                                + {formatMoney(actionOrder.total_amount)} KES
-                            </span>
-                        </div>
-
-                        <form onSubmit={handleSaveStatus} className="space-y-3.5 text-xs">
-                            <div>
-                                <label className="block font-bold text-gray-700 mb-1">Update Fulfillment Milestone</label>
-                                <select
-                                    value={newStatus}
-                                    onChange={(e) => setNewStatus(e.target.value)}
-                                    className="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-gray-900 focus:outline-hidden focus:border-[#E05A26]"
-                                >
-                                    <option value="paid">Paid (Awaiting Plant Prep)</option>
-                                    <option value="picked_up">Ready for Pickup (At Bay)</option>
-                                    <option value="delivered">Collected / Delivered</option>
-                                    <option value="cancelled">Cancel Order</option>
-                                </select>
-                            </div>
-
-                            {/* Items Breakdown */}
-                            <div className="border border-gray-100 rounded-2xl p-3 bg-gray-50/50 space-y-1.5">
-                                <p className="text-[10px] font-bold uppercase text-gray-400">Items Ordered</p>
-                                {(actionOrder.items || []).map((it, idx) => (
-                                    <div key={idx} className="flex justify-between text-gray-700 text-xs">
-                                        <span>{it.qty} × {it.productName}</span>
-                                        <span className="font-semibold text-gray-900">{formatMoney(it.lineTotal)}</span>
-                                    </div>
-                                ))}
-                            </div>
-
-                            {/* Links */}
-                            <div className="pt-1 flex flex-col gap-2">
-                                <a
-                                    href={`/receipts/${encodeURIComponent(actionOrder.order_number)}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="w-full text-center py-2.5 rounded-xl border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 transition"
-                                >
-                                    Open Official Receipt →
-                                </a>
-
-                                <Link
-                                    href="/admin/schedule"
-                                    className="w-full text-center py-2 text-xs font-semibold text-[#E05A26] hover:underline"
-                                >
-                                    Adjust Collection Date in Schedule →
-                                </Link>
-                            </div>
-
-                            <div className="flex gap-2 pt-2">
+                        {/* Sub-Page Navigation Header */}
+                        <div className="px-5 py-4 border-b border-slate-200 bg-slate-900 text-white flex items-center justify-between flex-shrink-0">
+                            <div className="flex items-center gap-3 min-w-0">
                                 <button
                                     type="button"
                                     onClick={() => setActionOrder(null)}
-                                    className="w-1/3 bg-gray-100 text-gray-700 py-3 rounded-2xl font-bold cursor-pointer hover:bg-gray-200 transition active:scale-95"
+                                    className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer transition"
+                                    title="Back to Orders"
                                 >
-                                    Cancel
+                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                                    </svg>
                                 </button>
-                                <button
-                                    type="submit"
-                                    disabled={saving}
-                                    className="w-2/3 bg-[#E05A26] text-white py-3 rounded-2xl font-bold hover:bg-[#CF501D] transition cursor-pointer active:scale-95 disabled:opacity-50"
-                                >
-                                    {saving ? 'Updating...' : 'Save Changes'}
-                                </button>
+                                <div className="min-w-0">
+                                    <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#E05A26]">
+                                        Order Verification &amp; Dispatch
+                                    </p>
+                                    <h3 className="text-base font-black tracking-tight tabular-nums truncate">
+                                        {actionOrder.order_number}
+                                    </h3>
+                                </div>
                             </div>
-                        </form>
+
+                            <a
+                                href={`/receipts/${encodeURIComponent(actionOrder.order_number)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition flex-shrink-0"
+                            >
+                                <span>Receipt</span>
+                                <span>↗</span>
+                            </a>
+                        </div>
+
+                        {/* Scrollable Sub-Page Body */}
+                        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 bg-[#F8FAFC]">
+                            {/* Verified Payment Summary Card */}
+                            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+                                <div className="flex items-center justify-between">
+                                    <div>
+                                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                                            Verified Settlement
+                                        </span>
+                                        <p className="text-2xl font-black text-emerald-600 tabular-nums mt-0.5">
+                                            + {formatMoney(actionOrder.total_amount)} KES
+                                        </p>
+                                    </div>
+                                    {resolvePaymentLogo(actionOrder.payment_method) && (
+                                        <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 p-1.5 flex items-center justify-center">
+                                            <img
+                                                src={resolvePaymentLogo(actionOrder.payment_method).src}
+                                                alt="Payment"
+                                                className="w-full h-full object-contain"
+                                            />
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="pt-3 border-t border-slate-100 grid grid-cols-2 gap-3 text-xs">
+                                    <div>
+                                        <span className="text-[10px] text-slate-400 block">Receipt Ref</span>
+                                        <span className="font-bold text-slate-900 tabular-nums">
+                                            {actionOrder.mpesa_receipt || 'Gateway Verified'}
+                                        </span>
+                                    </div>
+                                    <div className="text-right">
+                                        <span className="text-[10px] text-slate-400 block">Paid On</span>
+                                        <span className="font-semibold text-slate-700 tabular-nums">
+                                            {formatDateTime(actionOrder.created_at)}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* Fulfillment Progress Bar */}
+                                <div className="pt-3 border-t border-slate-100 grid grid-cols-3 gap-2 text-[10px] font-bold">
+                                    {[
+                                        { step: 1, label: 'Paid' },
+                                        { step: 2, label: 'Ready at Bay' },
+                                        { step: 3, label: 'Collected' },
+                                    ].map((s) => (
+                                        <div key={s.step} className="space-y-1">
+                                            <div className={`h-1.5 rounded-full ${currentStage >= s.step ? 'bg-[#E05A26]' : 'bg-slate-200'}`} />
+                                            <span className={currentStage >= s.step ? 'text-slate-900' : 'text-slate-400'}>
+                                                {s.label}
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Customer & Depot Split */}
+                            <div className="grid sm:grid-cols-2 gap-3">
+                                <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-1 text-xs">
+                                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                                        Customer
+                                    </span>
+                                    <p className="font-extrabold text-slate-900 text-sm">{actionOrder.customer?.name || '—'}</p>
+                                    <p className="text-slate-600 tabular-nums">{actionOrder.customer?.phone || '—'}</p>
+                                    {actionOrder.customer?.email && (
+                                        <p className="text-slate-400 truncate">{actionOrder.customer.email}</p>
+                                    )}
+                                </div>
+
+                                <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-1 text-xs">
+                                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#E05A26] block">
+                                        Pickup Depot
+                                    </span>
+                                    <p className="font-extrabold text-slate-900">
+                                        {actionOrder.delivery?.pickup_location_name || 'Pickup Depot'}
+                                    </p>
+                                    <p className="text-slate-500 text-[11px]">
+                                        {actionOrder.delivery?.pickup_location_address || '—'}
+                                    </p>
+                                    {(actionOrder.pickup_location?.google_maps_url || actionOrder.delivery?.google_maps_url) && (
+                                        <a
+                                            href={actionOrder.pickup_location?.google_maps_url || actionOrder.delivery?.google_maps_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#E05A26] hover:underline pt-1"
+                                        >
+                                            <span>Open Google Maps</span>
+                                            <span>↗</span>
+                                        </a>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Materials Table */}
+                            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-2.5">
+                                    Materials Breakdown
+                                </span>
+                                <table className="w-full text-xs">
+                                    <thead>
+                                        <tr className="border-b border-slate-200 text-[10px] font-bold uppercase text-slate-400 text-left">
+                                            <th className="pb-2">Product</th>
+                                            <th className="pb-2 text-center">Qty</th>
+                                            <th className="pb-2 text-right">Subtotal</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100">
+                                        {(actionOrder.items || []).map((it, idx) => (
+                                            <tr key={idx}>
+                                                <td className="py-2.5 pr-2">
+                                                    <p className="font-bold text-slate-900">{it.productName}</p>
+                                                    {it.unitLabel && <p className="text-[11px] text-slate-400">{it.unitLabel}</p>}
+                                                </td>
+                                                <td className="py-2.5 text-center font-bold text-slate-700 tabular-nums">
+                                                    {it.qty}
+                                                </td>
+                                                <td className="py-2.5 text-right font-extrabold text-slate-900 tabular-nums">
+                                                    {formatMoney(it.lineTotal)}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            {/* Fulfillment Controls */}
+                            <form id="order-fulfillment-form" onSubmit={handleSaveStatus} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3 text-xs">
+                                <div className="flex items-center justify-between">
+                                    <span className="font-extrabold text-slate-900">Fulfillment Update</span>
+                                    <span className={`font-bold ${getStatusColor(actionOrder.status)}`}>
+                                        Current: {formatStatusText(actionOrder.status)}
+                                    </span>
+                                </div>
+
+                                <select
+                                    value={newStatus}
+                                    onChange={(e) => setNewStatus(e.target.value)}
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-900 focus:outline-hidden focus:border-[#E05A26]"
+                                >
+                                    <option value="" disabled>Select fulfillment milestone...</option>
+                                    <option value="picked_up">Ready for Pickup (Notify Customer via SMS)</option>
+                                    <option value="delivered">Collected / Delivered</option>
+                                    <option value="cancelled">Cancel Order</option>
+                                </select>
+
+                                <Link
+                                    href="/admin/schedule"
+                                    className="inline-flex items-center gap-1 text-xs font-bold text-[#E05A26] hover:underline pt-1"
+                                >
+                                    <span>Manage pickup date in Collection Schedule</span>
+                                    <span>→</span>
+                                </Link>
+                            </form>
+                        </div>
+
+                        {/* Sticky Sub-Page Footer */}
+                        <div className="p-4 border-t border-slate-200 bg-white flex gap-3 flex-shrink-0">
+                            <button
+                                type="button"
+                                onClick={() => setActionOrder(null)}
+                                className="w-1/3 bg-slate-100 hover:bg-slate-200 text-slate-700 py-3 rounded-xl font-bold text-xs cursor-pointer transition"
+                            >
+                                Back
+                            </button>
+                            <button
+                                type="submit"
+                                form="order-fulfillment-form"
+                                disabled={saving || !newStatus || newStatus === actionOrder.status}
+                                className="w-2/3 bg-[#E05A26] hover:bg-[#CF501D] text-white py-3 rounded-xl font-bold text-xs transition cursor-pointer disabled:opacity-45"
+                            >
+                                {saving ? 'Updating...' : 'Update Fulfillment'}
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}

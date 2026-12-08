@@ -31,7 +31,6 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
         return url.startsWith(pattern);
     };
 
-    // Modern Fintech SVG Icons
     const gatewayNav = [
         {
             name: 'Merchants Directory',
@@ -59,18 +58,6 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
 
     const shopNav = [
         {
-            name: 'Inventory & Products',
-            href: '/admin/demo-shop',
-            activePattern: '/admin/demo-shop',
-            icon: (
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
-                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-                    <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-                    <line x1="12" y1="22.08" x2="12" y2="12" />
-                </svg>
-            ),
-        },
-        {
             name: 'Orders',
             href: '/admin/orders',
             activePattern: '/admin/orders',
@@ -80,7 +67,6 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
                     <polyline points="14 2 14 8 20 8" />
                     <line x1="16" y1="13" x2="8" y2="13" />
                     <line x1="16" y1="17" x2="8" y2="17" />
-                    <polyline points="10 9 9 9 8 9" />
                 </svg>
             ),
         },
@@ -98,13 +84,25 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
             ),
         },
         {
-            name: 'Depots & Settings',
+            name: 'Pickup Depots',
             href: '/admin/settings',
             activePattern: '/admin/settings',
             icon: (
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
                     <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
                     <circle cx="12" cy="10" r="3" />
+                </svg>
+            ),
+        },
+        {
+            name: 'Inventory & Catalog',
+            href: '/admin/demo-shop',
+            activePattern: '/admin/demo-shop',
+            icon: (
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                    <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                    <line x1="12" y1="22.08" x2="12" y2="12" />
                 </svg>
             ),
         },
@@ -130,26 +128,28 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
         <div className="flex flex-col h-full justify-between bg-white select-none">
             <div>
                 {/* Brand Header */}
-                <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between gap-2">
-                    <div>
+                <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-3">
                         <img
-                            src="/images/logo.png"
+                            src={isShopWorkspace ? "/images/nyumbalogo.jpg" : "/images/logo.png"}
                             onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                            alt="Evopay"
-                            className="h-7 w-auto object-contain mb-2"
+                            alt="Logo"
+                            className="h-7 w-auto object-contain rounded"
                         />
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#E05A26]">
-                            {isShopWorkspace ? 'Nyumba Cement Admin' : 'Evopay Platform Admin'}
-                        </p>
-                        <p className="text-sm font-extrabold text-gray-900">
-                            {isShopWorkspace ? 'Store & Depots Ops' : 'Payment Gateway'}
-                        </p>
+                        <div>
+                            <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#E05A26] leading-none">
+                                {isShopWorkspace ? 'Nyumba Cement' : 'Evopay'}
+                            </p>
+                            <p className="text-xs font-bold text-slate-900 mt-0.5">
+                                {isShopWorkspace ? 'Depot Operations' : 'Platform Gateway'}
+                            </p>
+                        </div>
                     </div>
 
                     <button
                         type="button"
                         onClick={() => setNotifOpen((v) => !v)}
-                        className="relative w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center cursor-pointer flex-shrink-0 transition active:scale-95"
+                        className="relative w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center cursor-pointer transition active:scale-95"
                         title="Notifications"
                     >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
@@ -157,17 +157,17 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
                             <path d="M13.73 21a2 2 0 0 1-3.46 0" />
                         </svg>
                         {unreadCount > 0 && (
-                            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E05A26] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                            <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#E05A26] text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-white">
                                 {unreadCount > 9 ? '9+' : unreadCount}
                             </span>
                         )}
                     </button>
                 </div>
 
-                {/* Single Workspace Navigation */}
-                <div className="p-4 space-y-1">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400 px-3 mb-2">
-                        {isShopWorkspace ? 'Store Operations' : 'Platform Management'}
+                {/* Nav Links */}
+                <div className="p-3 space-y-1">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 py-1">
+                        {isShopWorkspace ? 'Logistics & Store' : 'Platform Core'}
                     </p>
                     {activeNav.map((item) => {
                         const active = isRouteActive(item.activePattern);
@@ -176,13 +176,13 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
                                 key={item.href}
                                 href={item.href}
                                 onClick={() => setMobileOpen(false)}
-                                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition active:scale-98 ${
+                                className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition ${
                                     active
-                                        ? 'bg-[#E05A26] text-white font-bold shadow-xs'
-                                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                                        ? 'bg-slate-900 text-white shadow-xs'
+                                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
                                 }`}
                             >
-                                <span className={active ? 'text-white' : 'text-gray-400'}>{item.icon}</span>
+                                <span className={active ? 'text-[#E05A26]' : 'text-slate-400'}>{item.icon}</span>
                                 <span>{item.name}</span>
                             </Link>
                         );
@@ -190,47 +190,54 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
                 </div>
             </div>
 
-            {/* Bottom Actions & Switcher */}
-            <div className="p-4 border-t border-gray-100 space-y-1.5">
-                {isShopWorkspace ? (
-                    <>
-                        <Link
-                            href="/shop"
-                            target="_blank"
-                            className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition"
-                        >
-                            <span>Open Storefront</span>
-                            <span className="text-gray-400">↗</span>
-                        </Link>
+            {/* Redesigned Sidebar Footer: Professional Workspace Switcher Card */}
+            <div className="p-3 border-t border-slate-200/80 space-y-2">
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1.5">
+                    <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        <span>Workspace</span>
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    </div>
+
+                    {isShopWorkspace ? (
                         <Link
                             href="/admin"
-                            onClick={() => setMobileOpen(false)}
-                            className="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-[#E05A26] bg-[#E05A26]/10 hover:bg-[#E05A26]/15 transition"
+                            className="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-800 hover:border-[#E05A26] transition shadow-2xs group"
                         >
-                            <span>Switch: Gateway Admin</span>
-                            <span>→</span>
+                            <div className="flex items-center gap-2 min-w-0">
+                                <div className="w-5 h-5 rounded-md bg-[#E05A26]/10 text-[#E05A26] flex items-center justify-center text-[10px] font-black">
+                                    EV
+                                </div>
+                                <span className="truncate text-[11px]">Gateway Admin</span>
+                            </div>
+                            <svg className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#E05A26] transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                            </svg>
                         </Link>
-                    </>
-                ) : (
-                    <Link
-                        href="/admin/orders"
-                        onClick={() => setMobileOpen(false)}
-                        className="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-[#E05A26] bg-[#E05A26]/10 hover:bg-[#E05A26]/15 transition"
-                    >
-                        <span>Switch: Nyumba Admin</span>
-                        <span>→</span>
-                    </Link>
-                )}
+                    ) : (
+                        <Link
+                            href="/admin/orders"
+                            className="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-800 hover:border-[#E05A26] transition shadow-2xs group"
+                        >
+                            <div className="flex items-center gap-2 min-w-0">
+                                <div className="w-5 h-5 rounded-md bg-[#E05A26]/10 text-[#E05A26] flex items-center justify-center text-[10px] font-black">
+                                    NC
+                                </div>
+                                <span className="truncate text-[11px]">Nyumba Store</span>
+                            </div>
+                            <svg className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#E05A26] transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                            </svg>
+                        </Link>
+                    )}
+                </div>
 
                 <button
                     type="button"
                     onClick={() => router.post('/logout')}
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-50 transition cursor-pointer"
+                    className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50/60 transition cursor-pointer"
                 >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
-                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                        <polyline points="16 17 21 12 16 7" />
-                        <line x1="21" y1="12" x2="9" y2="12" />
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" />
                     </svg>
                     <span>Sign Out</span>
                 </button>
@@ -239,24 +246,23 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
     );
 
     return (
-        <div className="min-h-screen bg-[#F6F7F9] text-gray-900 flex flex-col lg:flex-row antialiased">
+        <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col lg:flex-row antialiased">
             <Head title={title} />
 
             {/* Desktop Left Sidebar */}
-            <aside className="hidden lg:flex w-64 bg-white border-r border-gray-200 fixed inset-y-0 left-0 z-30 flex-col">
+            <aside className="hidden lg:flex w-64 bg-white border-r border-slate-200/90 fixed inset-y-0 left-0 z-30 flex-col shadow-[1px_0_4px_rgba(0,0,0,0.02)]">
                 <SidebarContent />
             </aside>
 
             {/* Mobile Top App Bar */}
-            <header className="lg:hidden sticky top-0 inset-x-0 h-14 bg-white/95 backdrop-blur-md border-b border-gray-200 px-4 flex items-center justify-between z-30 flex-shrink-0">
+            <header className="lg:hidden sticky top-0 inset-x-0 h-14 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 flex items-center justify-between z-30 flex-shrink-0">
                 <div className="flex items-center gap-2.5">
                     <img
-                        src="/images/logo.png"
-                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                        alt="Evopay"
-                        className="h-6 w-auto object-contain"
+                        src={isShopWorkspace ? "/images/nyumbalogo.jpg" : "/images/logo.png"}
+                        alt="Logo"
+                        className="h-6 w-auto object-contain rounded"
                     />
-                    <span className="font-extrabold text-xs uppercase tracking-wide text-gray-900">
+                    <span className="font-extrabold text-xs uppercase tracking-wide text-slate-900">
                         {isShopWorkspace ? 'Nyumba Ops' : 'Gateway Admin'}
                     </span>
                 </div>
@@ -265,12 +271,11 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
                     <button
                         type="button"
                         onClick={() => setNotifOpen((v) => !v)}
-                        className="relative p-2 rounded-xl text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition active:scale-95 cursor-pointer"
-                        aria-label="Notifications"
+                        className="relative p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer"
                     >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
-                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M13.73 21a2 2 0 0 1-3.46 0" />
                         </svg>
                         {unreadCount > 0 && (
                             <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#E05A26] text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-white">
@@ -282,10 +287,9 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
                     <button
                         type="button"
                         onClick={() => setMobileOpen(!mobileOpen)}
-                        className="p-2 rounded-xl text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition active:scale-95 cursor-pointer"
-                        aria-label="Menu"
+                        className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer"
                     >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                             <line x1="3" y1="12" x2="21" y2="12" />
                             <line x1="3" y1="6" x2="21" y2="6" />
                             <line x1="3" y1="18" x2="21" y2="18" />
@@ -294,16 +298,16 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
                 </div>
             </header>
 
-            {/* Mobile Drawer (Side Menu) */}
+            {/* Mobile Drawer */}
             {mobileOpen && (
                 <div className="lg:hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-xs" onClick={() => setMobileOpen(false)}>
-                    <div className="w-64 bg-white h-full border-r border-gray-200" onClick={(e) => e.stopPropagation()}>
+                    <div className="w-64 bg-white h-full border-r border-slate-200" onClick={(e) => e.stopPropagation()}>
                         <SidebarContent />
                     </div>
                 </div>
             )}
 
-            {/* Notification Drawer (Native Bottom-Sheet on Mobile, Floating Panel on Desktop) */}
+            {/* Notifications Drawer */}
             {notifOpen && (
                 <div
                     className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-end sm:items-start sm:justify-end p-0 sm:p-4"
@@ -311,13 +315,13 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
                 >
                     <div
                         onClick={(e) => e.stopPropagation()}
-                        className="bg-white border border-gray-200 rounded-t-3xl sm:rounded-2xl w-full sm:max-w-sm shadow-2xl overflow-hidden mt-0 sm:mt-12"
+                        className="bg-white border border-slate-200 rounded-t-3xl sm:rounded-2xl w-full sm:max-w-sm shadow-2xl overflow-hidden mt-0 sm:mt-12"
                     >
-                        <div className="w-10 h-1 rounded-full bg-gray-300 mx-auto mt-3 sm:hidden" />
-                        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                        <div className="w-10 h-1 rounded-full bg-slate-300 mx-auto mt-3 sm:hidden" />
+                        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                             <div>
-                                <h3 className="text-sm font-extrabold text-gray-900">Notifications</h3>
-                                <p className="text-[11px] text-gray-500">{unreadCount} unread alerts</p>
+                                <h3 className="text-sm font-extrabold text-slate-900">Notifications</h3>
+                                <p className="text-[11px] text-slate-500">{unreadCount} unread alerts</p>
                             </div>
                             <div className="flex items-center gap-3">
                                 {unreadCount > 0 && (
@@ -332,20 +336,17 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
                                 <button
                                     type="button"
                                     onClick={() => setNotifOpen(false)}
-                                    className="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center cursor-pointer"
-                                    aria-label="Close"
+                                    className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer text-xs"
                                 >
-                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                    </svg>
+                                    ✕
                                 </button>
                             </div>
                         </div>
 
-                        <div className="max-h-[65vh] sm:max-h-96 overflow-y-auto divide-y divide-gray-100">
+                        <div className="max-h-[65vh] sm:max-h-96 overflow-y-auto divide-y divide-slate-100">
                             {notifItems.length === 0 ? (
-                                <div className="p-10 text-center text-xs text-gray-500">
-                                    No alerts right now. Paid orders and schedule confirmations will appear here.
+                                <div className="p-10 text-center text-xs text-slate-400">
+                                    No alerts right now.
                                 </div>
                             ) : (
                                 notifItems.map((n) => (
@@ -353,23 +354,19 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
                                         key={n.id}
                                         type="button"
                                         onClick={() => handleNotificationClick(n)}
-                                        className={`w-full text-left px-5 py-4 hover:bg-gray-50 transition flex items-start gap-3 cursor-pointer ${
-                                            !n.read_at ? 'bg-[#FFFBF9]' : 'bg-white'
+                                        className={`w-full text-left px-5 py-3.5 hover:bg-slate-50 transition flex items-start gap-3 cursor-pointer ${
+                                            !n.read_at ? 'bg-orange-50/20' : 'bg-white'
                                         }`}
                                     >
-                                        <span
-                                            className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${
-                                                !n.read_at ? 'bg-[#E05A26]' : 'bg-transparent'
-                                            }`}
-                                        />
+                                        <span className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${!n.read_at ? 'bg-[#E05A26]' : 'bg-transparent'}`} />
                                         <div className="min-w-0 flex-1">
                                             <div className="flex items-baseline justify-between gap-2">
-                                                <p className="text-xs font-bold text-gray-900 truncate">{n.title}</p>
-                                                <span className="text-[10px] text-gray-400 flex-shrink-0">
+                                                <p className="text-xs font-bold text-slate-900 truncate">{n.title}</p>
+                                                <span className="text-[10px] text-slate-400 flex-shrink-0">
                                                     {formatTimeAgo(n.created_at)}
                                                 </span>
                                             </div>
-                                            <p className="text-xs text-gray-600 mt-0.5 leading-relaxed">{n.body}</p>
+                                            <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{n.body}</p>
                                         </div>
                                     </button>
                                 ))
