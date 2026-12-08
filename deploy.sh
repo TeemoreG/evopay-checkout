@@ -38,8 +38,10 @@ echo "==> [4/7] Installing Composer Dependencies..."
 cd "$APP"
 if command -v composer >/dev/null 2>&1; then
     composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+elif [ -f "$HOME/bin/composer" ]; then
+    php "$HOME/bin/composer" install --no-dev --prefer-dist --optimize-autoloader --no-interaction
 else
-    echo "    (composer not in PATH, skipping)"
+    echo "    (composer not installed, skipping)"
 fi
 
 echo "==> [5/7] Running Database Migrations..."
