@@ -10,15 +10,15 @@
     <link rel="apple-touch-icon" href="/images/icon-192.png">
 
     @php
-        // Strictly Merchant Portal and Login are installable as the PWA APK
         $isMerchantPwa = request()->is('merchant*') || request()->is('login*');
     @endphp
 
     @if($isMerchantPwa)
-        <meta name="theme-color" content="#FFFFFF">
+        <!-- Android Phone Status Bar matches Evopay Orange -->
+        <meta name="theme-color" content="#E05A26">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-title" content="Evopay">
-        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
         <meta name="mobile-web-app-capable" content="yes">
         <link rel="manifest" href="/manifest.json">
     @endif
@@ -29,32 +29,43 @@
 </head>
 <body class="antialiased selection:bg-[#E05A26]/20">
     @if($isMerchantPwa)
-        <!-- Branded PWA Boot Splash (shown only on cold launch of installed APK) -->
+        <!-- Branded PWA Boot Splash Screen -->
         <div id="evopay-boot-splash" style="display:none;position:fixed;inset:0;z-index:99999;background:#FFFFFF;flex-direction:column;align-items:center;justify-content:space-between;padding:48px 24px;font-family:'Instrument Sans',ui-sans-serif,system-ui,sans-serif;transition:opacity 0.4s ease;">
             <div></div>
 
             <div style="display:flex;flex-direction:column;align-items:center;text-align:center;max-width:320px;">
-                <img src="/images/logo.png" alt="Evopay" style="height:50px;width:auto;object-fit:contain;margin-bottom:20px;">
-                <div style="font-size:18px;font-weight:800;color:#14171D;letter-spacing:-0.02em;line-height:1.25;">
+                <img src="/images/logo.png" alt="Evopay" style="height:52px;width:auto;object-fit:contain;margin-bottom:18px;">
+                <div style="font-size:19px;font-weight:800;color:#14171D;letter-spacing:-0.02em;line-height:1.25;">
                     Evopay Merchant Console
                 </div>
                 <div style="margin-top:6px;font-size:13px;font-weight:500;color:#6B7280;line-height:1.45;">
                     Wallet, Payouts &amp; Settlements
                 </div>
 
+                <!-- Animated loading bar -->
                 <div style="margin-top:24px;width:130px;height:3px;background:#F3F4F6;border-radius:999px;overflow:hidden;">
                     <div id="evopay-boot-bar" style="width:15%;height:100%;background:#E05A26;border-radius:999px;"></div>
                 </div>
             </div>
 
+            <!-- Real Payment Method Pictures on Launch -->
             <div style="text-align:center; width:100%;">
-                <div style="display:flex; justify-content:center; align-items:center; gap:10px; margin-bottom:8px;">
-                    <span style="font-size:11px; font-weight:700; color:#16a34a; background:#f0fdf4; border:1px solid #dcfce7; padding:2px 8px; border-radius:6px;">M-Pesa</span>
-                    <span style="font-size:11px; font-weight:700; color:#dc2626; background:#fef2f2; border:1px solid #fee2e2; padding:2px 8px; border-radius:6px;">Airtel</span>
-                    <span style="font-size:11px; font-weight:700; color:#2563eb; background:#eff6ff; border:1px solid #dbeafe; padding:2px 8px; border-radius:6px;">Card</span>
+                <div style="display:flex; justify-content:center; align-items:center; gap:12px; margin-bottom:10px;">
+                    <!-- M-Pesa -->
+                    <div style="width:44px; height:28px; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:8px; padding:3px 4px; display:flex; align-items:center; justify-content:center; box-shadow:0 1px 2px rgba(0,0,0,0.04);">
+                        <img src="https://res.cloudinary.com/dvqjgbdhp/image/upload/v1795000028/1_q6VZ_q0WIism6TgZ9kBIWQ_km524l.png" alt="M-Pesa" style="max-height:100%; max-width:100%; object-fit:contain;">
+                    </div>
+                    <!-- Airtel Money -->
+                    <div style="width:44px; height:28px; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:8px; padding:3px 4px; display:flex; align-items:center; justify-content:center; box-shadow:0 1px 2px rgba(0,0,0,0.04);">
+                        <img src="https://res.cloudinary.com/dvqjgbdhp/image/upload/v1795000336/Airtel-Money-Logo_zhsldw.png" alt="Airtel Money" style="max-height:100%; max-width:100%; object-fit:contain;">
+                    </div>
+                    <!-- Visa / Mastercard -->
+                    <div style="width:44px; height:28px; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:8px; padding:3px 4px; display:flex; align-items:center; justify-content:center; box-shadow:0 1px 2px rgba(0,0,0,0.04);">
+                        <img src="https://res.cloudinary.com/dvqjgbdhp/image/upload/v1795000459/visa_mx9x3z.jpg" alt="Card" style="max-height:100%; max-width:100%; object-fit:contain;">
+                    </div>
                 </div>
                 <div style="font-size:11px;color:#9CA3AF;">
-                    Secured by Evopay Infrastructure
+                    Secured by Evopay Payment Infrastructure
                 </div>
             </div>
         </div>

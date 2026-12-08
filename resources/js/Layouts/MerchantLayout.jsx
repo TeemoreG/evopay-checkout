@@ -130,7 +130,7 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
         <div className="min-h-screen w-full bg-[#F6F7F9] text-gray-900 flex flex-col lg:flex-row antialiased">
             <Head title={title} />
 
-            {/* Desktop Sidebar (Hidden on mobile) */}
+            {/* Desktop Sidebar */}
             <aside className="hidden lg:flex w-72 fixed inset-y-0 left-0 bg-white border-r border-gray-200 flex-col justify-between z-30 select-none">
                 <div>
                     <div className="h-20 px-6 border-b border-gray-200 flex items-center justify-between gap-3">
@@ -213,12 +213,15 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                 </div>
             </aside>
 
-            {/* Mobile FinTech Top Header */}
-            <header className="lg:hidden sticky top-0 z-30 w-full bg-white/95 backdrop-blur-md border-b border-gray-100 h-16 px-4 flex items-center justify-between flex-shrink-0">
+            {/* Native Mobile App Header in Evopay Orange (Merges seamlessly with Android's Orange Status Bar) */}
+            <header
+                className="lg:hidden sticky top-0 z-30 w-full bg-[#E05A26] text-white h-14 px-4 flex items-center justify-between flex-shrink-0 shadow-[0_2px_8px_rgba(224,90,38,0.2)]"
+                style={{ paddingTop: 'env(safe-area-inset-top)' }}
+            >
                 <Link
                     href="/merchant/profile"
                     style={{ WebkitTapHighlightColor: 'transparent' }}
-                    className="flex items-center justify-center w-10 h-10 rounded-full bg-[#E05A26]/10 text-[#E05A26] font-black text-xs border border-[#E05A26]/25 overflow-hidden flex-shrink-0 active:scale-95 transition-transform"
+                    className="flex items-center justify-center w-8 h-8 rounded-full bg-white text-[#E05A26] font-black text-xs border border-white/40 overflow-hidden flex-shrink-0 active:scale-95 transition-transform"
                 >
                     {merchant.logo_url ? (
                         <img src={merchant.logo_url} alt={merchant.name} className="w-full h-full object-cover" />
@@ -229,22 +232,21 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
 
                 <div className="flex items-center justify-center flex-1 px-2">
                     <img
-                        src="/images/logo.png"
-                        onError={(e) => { e.currentTarget.src = '/assets/logo.png'; }}
+                        src="/images/Transparent%20logo.png"
+                        onError={(e) => { e.currentTarget.src = '/images/logo.png'; }}
                         alt="Evopay"
-                        className="h-7 w-auto object-contain"
+                        className="h-6 w-auto object-contain brightness-0 invert"
                     />
                 </div>
 
                 <div className="flex items-center gap-1.5 flex-shrink-0">
-                    {/* Native Mobile PWA Install Button */}
                     {canInstall && (
                         <button
                             type="button"
                             onClick={promptInstall}
-                            className="inline-flex items-center gap-1 bg-[#E05A26] hover:bg-[#c94d1d] text-white text-[11px] font-bold px-2.5 py-1.5 rounded-xl shadow-xs transition active:scale-95 cursor-pointer"
+                            className="inline-flex items-center gap-1 bg-white text-[#E05A26] text-[11px] font-extrabold px-2.5 py-1 rounded-xl shadow-xs transition active:scale-95 cursor-pointer"
                         >
-                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                            <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2.4" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M7.5 12L12 16.5m0 0L16.5 12M12 16.5V3" />
                             </svg>
                             <span>Install</span>
@@ -255,14 +257,14 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                         type="button"
                         onClick={() => setNotifOpen((v) => !v)}
                         style={{ WebkitTapHighlightColor: 'transparent' }}
-                        className="relative w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center transition active:scale-95 cursor-pointer"
+                        className="relative w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition active:scale-95 cursor-pointer"
                         title="Notifications"
                     >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
                         </svg>
                         {unreadCount > 0 && (
-                            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E05A26] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                            <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-white text-[#E05A26] text-[9px] font-black flex items-center justify-center">
                                 {unreadCount > 9 ? '9+' : unreadCount}
                             </span>
                         )}
@@ -272,7 +274,7 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
 
             {/* Main Content Workspace */}
             <div className="flex-1 flex flex-col min-w-0 lg:pl-72 pb-24 lg:pb-12">
-                <main className="flex-1 w-full max-w-lg md:max-w-2xl lg:max-w-4xl mx-auto px-4 sm:px-6 pt-5 sm:pt-6 space-y-5 sm:space-y-6">
+                <main className="flex-1 w-full max-w-lg md:max-w-2xl lg:max-w-4xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 space-y-5 sm:space-y-6">
                     {children}
                 </main>
             </div>
@@ -308,7 +310,7 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                                     onClick={() => setNotifOpen(false)}
                                     className="w-7 h-7 rounded-full bg-gray-100 text-gray-500 text-xs font-bold cursor-pointer"
                                 >
-                                    ×
+                                    ✕
                                 </button>
                             </div>
                         </div>
