@@ -54,7 +54,6 @@ const formatRevolutDate = (iso) => {
 };
 
 export default function MerchantDashboard({ merchant, stats, wallet = {}, sessions = [], settlements = [] }) {
-    const [transactionsOpen, setTransactionsOpen] = useState(true);
     const [statusFilter, setStatusFilter] = useState('settled');
     const [showFilters, setShowFilters] = useState(false);
     const [search, setSearch] = useState('');
@@ -62,11 +61,9 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
     const [dateTo, setDateTo] = useState('');
     const [showBalance, setShowBalance] = useState(true);
     const [selectedItem, setSelectedItem] = useState(null);
-    const [copiedId, setCopiedId] = useState(false);
     const [copiedLinkUid, setCopiedLinkUid] = useState(null);
 
     const cleanSlug = (merchant.slug || 'account').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    const virtualAccountId = `EVP-${cleanSlug}`;
 
     const welcomeStorageKey = `evopay_welcome_seen_${cleanSlug}`;
     const [showWelcome, setShowWelcome] = useState(() => {
@@ -97,12 +94,6 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
             clearTimeout(removeTimer);
         };
     }, [showWelcome, welcomeStorageKey]);
-
-    const copyVirtualId = () => {
-        navigator.clipboard?.writeText(virtualAccountId);
-        setCopiedId(true);
-        setTimeout(() => setCopiedId(false), 1800);
-    };
 
     const copyCheckoutLink = (uid, url) => {
         if (!url) return;
@@ -317,7 +308,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
 
     return (
         <MerchantLayout title={`${merchant.name} — Evopay Wallet`} merchant={merchant}>
-            {/* CLEAN MOBILE GREETING HEADER (auto-hides smoothly after login) */}
+            {/* CLEAN MOBILE GREETING HEADER */}
             {showWelcome && (
                 <section
                     className={`px-1 overflow-hidden transition-all duration-500 ease-out ${
@@ -333,126 +324,85 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                 </section>
             )}
 
+            {/* WALLET OVERVIEW (DEBIT CARD + LEDGER + ACTIONS + KPIS) */}
             <WalletOverview
                 merchant={merchant}
                 stats={stats}
                 wallet={wallet}
-                virtualAccountId={virtualAccountId}
-                copiedId={copiedId}
-                onCopyVirtualId={copyVirtualId}
                 sparklinePoints={sparklinePoints}
                 showBalance={showBalance}
                 onToggleBalance={() => setShowBalance((v) => !v)}
                 pulseMetrics={pulseMetrics}
             />
 
-            {/* TRANSACTIONS FEED */}
-            <section className="space-y-3">
+            {/* TRANSACTIONS SECTION */}
+            <section className="space-y-3 pt-1">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                    <div className="flex items-center gap-3">
-                        <h2 className="text-base sm:text-lg font-extrabold text-gray-900 tracking-tight">
-                            Transactions
-                        </h2>
+                    <h2 className="text-base sm:text-lg font-extrabold text-gray-900 tracking-tight">
+                        Transactions
+                    </h2>
 
-                        {/* Mobile-App Pill Toggle Switch */}
+                    <div className="flex items-center gap-2">
                         <button
                             type="button"
-                            role="switch"
-                            aria-checked={transactionsOpen}
-                            onClick={() => setTransactionsOpen((v) => !v)}
+                            onClick={exportCsv}
+                            disabled={filteredFeed.length === 0}
                             style={{ WebkitTapHighlightColor: 'transparent' }}
-                            className="inline-flex items-center gap-2 cursor-pointer select-none group"
-                            title={transactionsOpen ? 'Hide transactions' : 'Show transactions'}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-gray-200 text-xs font-bold text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-40 transition cursor-pointer shadow-2xs active:scale-95"
+                            title="Export CSV"
                         >
-                            <span
-                                className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors duration-200 ease-in-out ${
-                                    transactionsOpen
-                                        ? 'bg-[#E45C25] shadow-[inset_0_1px_2px_rgba(0,0,0,0.12)]'
-                                        : 'bg-gray-300'
-                                }`}
-                            >
-                                <span
-                                    className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-1 ring-black/5 transition-transform duration-200 ease-in-out ${
-                                        transactionsOpen ? 'translate-x-[22px]' : 'translate-x-[2px]'
-                                    }`}
-                                />
-                            </span>
-                            <span className="text-[11px] font-bold text-gray-500 group-hover:text-gray-800 transition">
-                                {transactionsOpen ? 'On' : 'Off'}
-                            </span>
+                            <svg className="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                            </svg>
+                            <span>CSV</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setShowFilters((v) => !v)}
+                            style={{ WebkitTapHighlightColor: 'transparent' }}
+                            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border text-xs font-bold transition cursor-pointer shadow-2xs active:scale-95 ${
+                                showFilters || hasActiveFilter
+                                    ? 'border-[#14171D] bg-[#14171D] text-white'
+                                    : 'border-gray-200 text-gray-800 bg-white hover:bg-gray-50'
+                            }`}
+                        >
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                            </svg>
+                            <span>Filter{hasActiveFilter ? ' •' : ''}</span>
                         </button>
                     </div>
-
-                    {transactionsOpen && (
-                        <div className="flex items-center gap-2">
-                            <button
-                                type="button"
-                                onClick={exportCsv}
-                                disabled={filteredFeed.length === 0}
-                                style={{ WebkitTapHighlightColor: 'transparent' }}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-gray-200 text-xs font-bold text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-40 transition cursor-pointer shadow-2xs active:scale-95"
-                                title="Export CSV"
-                            >
-                                <svg className="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-                                </svg>
-                                <span>CSV</span>
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => setShowFilters((v) => !v)}
-                                style={{ WebkitTapHighlightColor: 'transparent' }}
-                                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border text-xs font-bold transition cursor-pointer shadow-2xs active:scale-95 ${
-                                    showFilters || hasActiveFilter
-                                        ? 'border-[#14171D] bg-[#14171D] text-white'
-                                        : 'border-gray-200 text-gray-800 bg-white hover:bg-gray-50'
-                                }`}
-                            >
-                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-                                </svg>
-                                <span>Filter{hasActiveFilter ? ' •' : ''}</span>
-                            </button>
-                        </div>
-                    )}
                 </div>
 
-                {!transactionsOpen && (
-                    <div className="bg-white rounded-3xl border border-dashed border-gray-200 px-5 py-6 text-center text-xs text-gray-400">
-                        Transaction feed is hidden. Flip the switch above to view activity.
-                    </div>
-                )}
+                {/* Filter Tabs */}
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 px-0.5">
+                    {[
+                        { key: 'settled', label: 'Successful' },
+                        { key: 'withdraw', label: 'Withdraw' },
+                        { key: 'refunded', label: 'Refunded' },
+                        { key: 'failed', label: 'Failed' },
+                        { key: 'pending', label: 'Pending / Expired' },
+                        { key: 'all', label: 'All' },
+                    ].map((tab) => (
+                        <button
+                            key={tab.key}
+                            type="button"
+                            onClick={() => setStatusFilter(tab.key)}
+                            style={{ WebkitTapHighlightColor: 'transparent' }}
+                            className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer active:scale-95 ${
+                                statusFilter === tab.key
+                                    ? 'bg-[#14171D] text-white shadow-xs'
+                                    : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+                            }`}
+                        >
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
 
-                {transactionsOpen && (
-                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 px-0.5">
-                        {[
-                            { key: 'settled', label: 'Successful' },
-                            { key: 'withdraw', label: 'Withdraw' },
-                            { key: 'refunded', label: 'Refunded' },
-                            { key: 'failed', label: 'Failed' },
-                            { key: 'pending', label: 'Pending / Expired' },
-                            { key: 'all', label: 'All' },
-                        ].map((tab) => (
-                            <button
-                                key={tab.key}
-                                type="button"
-                                onClick={() => setStatusFilter(tab.key)}
-                                style={{ WebkitTapHighlightColor: 'transparent' }}
-                                className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer active:scale-95 ${
-                                    statusFilter === tab.key
-                                        ? 'bg-[#14171D] text-white shadow-xs'
-                                        : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
-                                }`}
-                            >
-                                {tab.label}
-                            </button>
-                        ))}
-                    </div>
-                )}
-
-                {/* SEARCH & DATE FILTER PANEL */}
-                {transactionsOpen && showFilters && (
+                {/* Search & Date Filter Panel */}
+                {showFilters && (
                     <div className="bg-white rounded-3xl border border-gray-200 p-4 shadow-xs space-y-3">
                         <input
                             type="text"
@@ -521,169 +471,155 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                 )}
 
                 {/* SINGLE UNIFIED TRANSACTIONS CARD */}
-                {transactionsOpen && (
-                    groupedFeed.length === 0 ? (
-                        <div className="bg-white rounded-3xl border border-gray-200 p-12 text-center text-xs text-gray-500 shadow-xs">
-                            No transactions match this filter.
-                        </div>
-                    ) : (
-                        <div className="bg-white rounded-3xl border border-gray-200 shadow-xs overflow-hidden divide-y divide-gray-100">
-                            {groupedFeed.map((group) => (
-                                <div key={group.label}>
-                                    <div className="bg-gray-50/90 px-4 sm:px-5 py-2 border-b border-gray-100">
-                                        <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                                            {group.label}
-                                        </p>
-                                    </div>
+                {groupedFeed.length === 0 ? (
+                    <div className="bg-white rounded-3xl border border-gray-200 p-12 text-center text-xs text-gray-500 shadow-xs">
+                        No transactions match this filter.
+                    </div>
+                ) : (
+                    <div className="bg-white rounded-3xl border border-gray-200/90 shadow-sm overflow-hidden divide-y divide-gray-100">
+                        {groupedFeed.map((group) => (
+                            <div key={group.label}>
+                                <div className="bg-gray-50/90 px-4 sm:px-5 py-2.5 border-b border-gray-100">
+                                    <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                        {group.label}
+                                    </p>
+                                </div>
 
-                                    <div className="divide-y divide-gray-100">
-                                        {group.items.map((item) => {
-                                            const isMoneyIn = item.kind === 'money_in';
-                                            const isWithdraw = item.kind === 'withdraw';
-                                            const isRefunded = item.kind === 'refunded';
-                                            const isExpired = item.kind === 'expired';
-                                            const isFailed = item.kind === 'failed';
-                                            const isPendingPayLink = item.isPaymentLink && item.status === 'pending';
+                                <div className="divide-y divide-gray-100">
+                                    {group.items.map((item) => {
+                                        const isMoneyIn = item.kind === 'money_in';
+                                        const isWithdraw = item.kind === 'withdraw';
+                                        const isRefunded = item.kind === 'refunded';
+                                        const isExpired = item.kind === 'expired';
+                                        const isFailed = item.kind === 'failed';
+                                        const isPendingPayLink = item.isPaymentLink && item.status === 'pending';
 
-                                            const paymentLogo = resolvePaymentLogo(
-                                                item.payment_method || item.channel || item.raw?.metadata?.payment_method
-                                            );
+                                        const paymentLogo = resolvePaymentLogo(
+                                            item.payment_method || item.channel || item.raw?.metadata?.payment_method
+                                        );
 
-                                            const subtitleLabel = isMoneyIn
-                                                ? 'Money In'
-                                                : isWithdraw
-                                                    ? `Withdraw (${item.status})`
-                                                    : isRefunded
-                                                        ? 'Refunded'
-                                                        : isFailed
-                                                            ? 'Failed'
-                                                            : item.isPaymentLink
-                                                                ? `Pay Link · ${isExpired ? 'Expired' : 'Pending'}`
-                                                                : isExpired
-                                                                    ? 'Expired'
-                                                                    : 'Pending';
+                                        const subtitleLabel = isMoneyIn
+                                            ? 'Money In'
+                                            : isWithdraw
+                                                ? `Withdraw (${item.status})`
+                                                : isRefunded
+                                                    ? 'Refunded'
+                                                    : isFailed
+                                                        ? 'Failed'
+                                                        : item.isPaymentLink
+                                                            ? `Pay Link · ${isExpired ? 'Expired' : 'Pending'}`
+                                                            : isExpired
+                                                                ? 'Expired'
+                                                                : 'Pending';
 
-                                            return (
-                                                <div
-                                                    key={item.uid}
-                                                    onClick={() => setSelectedItem(item)}
-                                                    style={{ WebkitTapHighlightColor: 'transparent' }}
-                                                    className={`px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-gray-50 active:bg-gray-100 transition cursor-pointer group ${
-                                                        isExpired ? 'opacity-70' : ''
-                                                    }`}
-                                                >
-                                                    <div className="flex items-center gap-3 min-w-0">
-                                                        {paymentLogo ? (
-                                                            <div className="w-10 h-10 rounded-xl bg-white border border-gray-200 p-1.5 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                                                                <img
-                                                                    src={paymentLogo.src}
-                                                                    alt={paymentLogo.alt}
-                                                                    className={`w-full h-full object-contain ${isExpired ? 'opacity-65' : ''}`}
-                                                                />
-                                                            </div>
-                                                        ) : item.isPaymentLink ? (
-                                                            <div className="w-10 h-10 rounded-xl bg-[#FFF8F5] border border-[#E45C25]/20 p-1 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                                                                <PayLinkIllustration
-                                                                    className={`w-full h-full ${isExpired ? 'opacity-60' : ''}`}
-                                                                    gradId={`evopayTxnPayLink-${item.id}`}
-                                                                />
-                                                            </div>
-                                                        ) : isWithdraw && item.channel === 'bank' ? (
-                                                            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
-                                                                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.85" viewBox="0 0 24 24">
-                                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18" />
-                                                                </svg>
-                                                            </div>
-                                                        ) : (
-                                                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
-                                                                isMoneyIn
-                                                                    ? 'bg-emerald-50 text-emerald-600'
-                                                                    : isWithdraw || isFailed
-                                                                        ? 'bg-red-50 text-red-600'
-                                                                        : isRefunded
-                                                                            ? 'bg-purple-50 text-purple-600'
-                                                                            : isExpired
-                                                                                ? 'bg-gray-100 text-gray-400'
-                                                                                : 'bg-amber-50 text-amber-600'
-                                                            }`}>
-                                                                {isMoneyIn ? (
-                                                                    <RevolutReceiveIcon className="w-5 h-5" />
-                                                                ) : isWithdraw || isRefunded ? (
-                                                                    <RevolutSendIcon className="w-5 h-5" />
-                                                                ) : (
-                                                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.85" viewBox="0 0 24 24">
-                                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                                                    </svg>
-                                                                )}
-                                                            </div>
-                                                        )}
-
-                                                        <div className="min-w-0">
-                                                            <p className="font-bold text-[13px] text-gray-900 truncate">
-                                                                {item.title}
-                                                            </p>
-                                                            <p className="text-[11px] text-gray-500 truncate mt-0.5">
-                                                                {subtitleLabel} · {formatRevolutDate(item.created_at)}
-                                                                {item.mpesa_receipt ? ` · ${item.mpesa_receipt}` : ''}
-                                                            </p>
+                                        return (
+                                            <div
+                                                key={item.uid}
+                                                onClick={() => setSelectedItem(item)}
+                                                style={{ WebkitTapHighlightColor: 'transparent' }}
+                                                className={`px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-gray-50 active:bg-gray-100 transition cursor-pointer ${
+                                                    isExpired ? 'opacity-70' : ''
+                                                }`}
+                                            >
+                                                <div className="flex items-center gap-3 min-w-0">
+                                                    {paymentLogo ? (
+                                                        <div className="w-10 h-10 rounded-xl bg-white border border-gray-200 p-1.5 flex items-center justify-center flex-shrink-0 overflow-hidden shadow-2xs">
+                                                            <img
+                                                                src={paymentLogo.src}
+                                                                alt={paymentLogo.alt}
+                                                                className={`w-full h-full object-contain ${isExpired ? 'opacity-65' : ''}`}
+                                                            />
                                                         </div>
-                                                    </div>
-
-                                                    <div className="flex items-center gap-2 flex-shrink-0">
-                                                        <div className="text-right">
-                                                            <p
-                                                                className={`font-extrabold text-[13px] sm:text-sm tabular-nums ${
-                                                                    isMoneyIn
-                                                                        ? 'text-emerald-600'
-                                                                        : isWithdraw || isFailed
-                                                                            ? 'text-red-600'
-                                                                            : isRefunded
-                                                                                ? 'text-purple-600'
-                                                                                : isExpired
-                                                                                    ? 'text-gray-400'
-                                                                                    : 'text-gray-900'
-                                                                }`}
-                                                            >
-                                                                {isMoneyIn
-                                                                    ? `+ ${formatMoney(item.amount)}`
-                                                                    : isWithdraw || isRefunded
-                                                                        ? `− ${formatMoney(item.amount)}`
-                                                                        : formatMoney(item.amount)}{' '}
-                                                                {item.currency}
-                                                            </p>
-
-                                                            {isPendingPayLink && item.checkout_url && (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        copyCheckoutLink(item.uid, item.checkout_url);
-                                                                    }}
-                                                                    className="text-[11px] font-bold text-[#E45C25] hover:underline cursor-pointer mt-0.5 inline-block"
-                                                                >
-                                                                    {copiedLinkUid === item.uid ? 'Copied!' : 'Copy Link'}
-                                                                </button>
+                                                    ) : item.isPaymentLink ? (
+                                                        <div className="w-10 h-10 rounded-xl bg-[#FFF8F5] border border-[#E45C25]/20 p-1 flex items-center justify-center flex-shrink-0 overflow-hidden shadow-2xs">
+                                                            <PayLinkIllustration
+                                                                className={`w-full h-full ${isExpired ? 'opacity-60' : ''}`}
+                                                                gradId={`evopayTxnPayLink-${item.id}`}
+                                                            />
+                                                        </div>
+                                                    ) : isWithdraw && item.channel === 'bank' ? (
+                                                        <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0 shadow-2xs">
+                                                            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.85" viewBox="0 0 24 24">
+                                                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18" />
+                                                            </svg>
+                                                        </div>
+                                                    ) : (
+                                                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 shadow-2xs ${
+                                                            isMoneyIn
+                                                                ? 'bg-emerald-50 text-emerald-600'
+                                                                : isWithdraw || isFailed
+                                                                    ? 'bg-red-50 text-red-600'
+                                                                    : isRefunded
+                                                                        ? 'bg-purple-50 text-purple-600'
+                                                                        : isExpired
+                                                                            ? 'bg-gray-100 text-gray-400'
+                                                                            : 'bg-amber-50 text-amber-600'
+                                                        }`}>
+                                                            {isMoneyIn ? (
+                                                                <RevolutReceiveIcon className="w-5 h-5" />
+                                                            ) : isWithdraw || isRefunded ? (
+                                                                <RevolutSendIcon className="w-5 h-5" />
+                                                            ) : (
+                                                                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.85" viewBox="0 0 24 24">
+                                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                                </svg>
                                                             )}
                                                         </div>
+                                                    )}
 
-                                                        <svg
-                                                            className="w-4 h-4 text-gray-300 group-hover:text-gray-500 transition flex-shrink-0"
-                                                            fill="none"
-                                                            stroke="currentColor"
-                                                            strokeWidth="2"
-                                                            viewBox="0 0 24 24"
-                                                        >
-                                                            <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                                                        </svg>
+                                                    <div className="min-w-0">
+                                                        <p className="font-bold text-[13px] text-gray-900 truncate">
+                                                            {item.title}
+                                                        </p>
+                                                        <p className="text-[11px] text-gray-500 truncate mt-0.5">
+                                                            {subtitleLabel} · {formatRevolutDate(item.created_at)}
+                                                            {item.mpesa_receipt ? ` · ${item.mpesa_receipt}` : ''}
+                                                        </p>
                                                     </div>
                                                 </div>
-                                            );
-                                        })}
-                                    </div>
+
+                                                <div className="text-right flex-shrink-0">
+                                                    <p
+                                                        className={`font-black text-[13px] sm:text-sm tabular-nums ${
+                                                            isMoneyIn
+                                                                ? 'text-emerald-600'
+                                                                : isWithdraw || isFailed
+                                                                    ? 'text-red-600'
+                                                                    : isRefunded
+                                                                        ? 'text-purple-600'
+                                                                        : isExpired
+                                                                            ? 'text-gray-400'
+                                                                            : 'text-gray-900'
+                                                        }`}
+                                                    >
+                                                        {isMoneyIn
+                                                            ? `+ ${formatMoney(item.amount)}`
+                                                            : isWithdraw || isRefunded
+                                                                ? `− ${formatMoney(item.amount)}`
+                                                                : formatMoney(item.amount)}{' '}
+                                                        {item.currency}
+                                                    </p>
+
+                                                    {isPendingPayLink && item.checkout_url && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                copyCheckoutLink(item.uid, item.checkout_url);
+                                                            }}
+                                                            className="text-[11px] font-bold text-[#E45C25] hover:underline cursor-pointer mt-0.5 inline-block"
+                                                        >
+                                                            {copiedLinkUid === item.uid ? 'Copied!' : 'Copy Link'}
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
                                 </div>
-                            ))}
-                        </div>
-                    )
+                            </div>
+                        ))}
+                    </div>
                 )}
             </section>
 

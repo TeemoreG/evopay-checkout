@@ -144,7 +144,7 @@ export default function TransactionDetailModal({
                                 <button
                                     type="button"
                                     onClick={() => onCopyCheckoutLink(selectedItem.uid, selectedItem.checkout_url)}
-                                    className="flex-1 bg-[#E45C25] hover:bg-[#CF501D] text-white py-3 rounded-2xl font-bold text-xs transition cursor-pointer active:scale-95"
+                                    className="flex-1 bg-[#E05A26] hover:bg-[#CF501D] text-white py-3 rounded-2xl font-bold text-xs transition cursor-pointer active:scale-95"
                                 >
                                     {copiedLinkUid === selectedItem.uid ? 'Copied Link!' : 'Copy Pay Link'}
                                 </button>
@@ -207,7 +207,7 @@ export default function TransactionDetailModal({
                                 value={refundReason}
                                 onChange={(e) => setRefundReason(e.target.value)}
                                 placeholder="Reason (e.g. Order cancellation)"
-                                className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-sm focus:outline-hidden focus:border-[#E45C25]"
+                                className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-sm focus:outline-hidden focus:border-[#E05A26]"
                             />
 
                             <div className="flex gap-2">

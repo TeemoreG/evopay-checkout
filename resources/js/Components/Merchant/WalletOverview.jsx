@@ -73,9 +73,6 @@ export default function WalletOverview({
     merchant,
     stats,
     wallet = {},
-    virtualAccountId,
-    copiedId,
-    onCopyVirtualId,
     sparklinePoints,
     showBalance,
     onToggleBalance,
@@ -85,79 +82,73 @@ export default function WalletOverview({
 
     return (
         <>
-            {/* VIRTUAL CARD + LEDGER SUMMARY */}
+            {/* MODERN FINTECH DEBIT CARD + LEDGER */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                <div className="lg:col-span-7 bg-gradient-to-br from-[#1B1F27] via-[#14171D] to-[#0D1015] text-white rounded-3xl p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden border border-gray-800 shadow-[0_14px_34px_-12px_rgba(20,23,29,0.55)]">
-                    <div className="pointer-events-none absolute -top-24 -right-16 w-60 h-60 rounded-full bg-[#E45C25]/20 blur-3xl" />
+                {/* Physical-style Fintech Debit Card */}
+                <div className="lg:col-span-7 bg-gradient-to-br from-[#1C2028] via-[#14171D] to-[#0A0C0F] text-white rounded-[28px] p-6 sm:p-7 flex flex-col justify-between relative overflow-hidden border border-white/10 shadow-[0_20px_45px_-15px_rgba(0,0,0,0.65)] min-h-[220px]">
+                    {/* Atmospheric glow shines */}
+                    <div className="pointer-events-none absolute -top-20 -right-20 w-64 h-64 rounded-full bg-[#E05A26]/25 blur-3xl" />
                     <div className="pointer-events-none absolute -bottom-24 -left-16 w-52 h-52 rounded-full bg-emerald-500/10 blur-3xl" />
+                    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/5 via-transparent to-transparent" />
 
-                    <div className="relative flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                                <span className="inline-flex w-7 h-5 rounded-md bg-gradient-to-br from-amber-200/80 to-amber-400/50 border border-amber-100/30 items-center justify-center">
-                                    <span className="w-3.5 h-2.5 border border-amber-900/40 rounded-[2px]" />
-                                </span>
-                                <span className="text-[11px] font-medium text-gray-400">
-                                    Virtual Account
-                                </span>
-                            </div>
-
-                            <div className="flex items-center gap-2 mt-1.5">
-                                <span className="font-mono text-xs sm:text-sm font-semibold tracking-wider text-gray-100 truncate">
-                                    {virtualAccountId}
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={onCopyVirtualId}
-                                    className="p-1 rounded-md text-gray-400 hover:text-[#E45C25] hover:bg-white/10 transition cursor-pointer flex-shrink-0"
-                                    title="Copy Virtual Account ID"
-                                >
-                                    {copiedId ? (
-                                        <span className="text-[10px] font-bold text-emerald-400 px-1">Copied</span>
-                                    ) : (
-                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75" />
-                                        </svg>
-                                    )}
-                                </button>
-                            </div>
+                    {/* Card Header: Brand Logo & Contactless Wave */}
+                    <div className="relative flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                            <img
+                                src="/images/Transparent%20logo.png"
+                                alt="Evopay"
+                                className="h-7 sm:h-8 w-auto object-contain brightness-0 invert opacity-95"
+                            />
+                            <span className="hidden sm:inline-block h-4 w-[1px] bg-white/20" />
+                            <span className="hidden sm:inline-block text-[11px] font-bold tracking-wider uppercase text-gray-400">
+                                Merchant Card
+                            </span>
                         </div>
 
-                        <img
-                            src="/images/Transparent%20logo.png"
-                            alt="Evopay"
-                            className="h-7 sm:h-8 w-auto object-contain flex-shrink-0"
-                        />
+                        {/* Contactless Wave Icon */}
+                        <div className="flex items-center gap-2">
+                            <svg className="w-5 h-5 text-gray-400 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                                <path d="M8.5 8.5a5 5 0 0 1 7 0" />
+                                <path d="M6 6a8.5 8.5 0 0 1 12 0" />
+                                <path d="M11 11a1.5 1.5 0 0 1 2 0" />
+                            </svg>
+                            <span className="inline-flex items-center gap-1.5 bg-white/10 text-white text-[10px] font-bold px-2.5 py-1 rounded-full border border-white/15 backdrop-blur-xs">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                                Active
+                            </span>
+                        </div>
                     </div>
 
-                    <div className="relative my-3 h-12 w-full">
+                    {/* Card Body: Live Revenue Sparkline */}
+                    <div className="relative my-4 h-12 w-full">
                         <svg viewBox="0 0 240 48" preserveAspectRatio="none" className="w-full h-full">
                             <defs>
-                                <linearGradient id="evopayCardChart" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.22" />
-                                    <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.0" />
+                                <linearGradient id="evopayCardSparkGrad" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stopColor="#E05A26" stopOpacity="0.45" />
+                                    <stop offset="100%" stopColor="#E05A26" stopOpacity="0.0" />
                                 </linearGradient>
                             </defs>
-                            <path d={sparklinePoints.area} fill="url(#evopayCardChart)" />
-                            <path d={sparklinePoints.line} fill="none" stroke="#FFFFFF" strokeOpacity="0.75" strokeWidth="1.7" />
+                            <path d={sparklinePoints.area} fill="url(#evopayCardSparkGrad)" />
+                            <path d={sparklinePoints.line} fill="none" stroke="#E05A26" strokeWidth="2" strokeLinecap="round" />
                         </svg>
                     </div>
 
-                    <div className="relative flex items-end justify-between gap-3">
+                    {/* Card Footer: Balance & Merchant Name */}
+                    <div className="relative flex items-end justify-between gap-3 pt-1">
                         <div className="min-w-0">
-                            <span className="text-[11px] text-gray-400 block">
+                            <span className="text-[11px] font-medium tracking-wide uppercase text-gray-400 block">
                                 Available Balance
                             </span>
-                            <div className="flex items-center gap-2.5 mt-0.5">
-                                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white truncate tabular-nums">
-                                    {showBalance ? `${formatMoney(availableBalance)} KES` : '•••••• KES'}
+                            <div className="flex items-center gap-3 mt-1">
+                                <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white truncate tabular-nums">
+                                    {showBalance ? `${formatMoney(availableBalance)} KES` : '•••••••• KES'}
                                 </h1>
 
                                 <button
                                     type="button"
                                     onClick={onToggleBalance}
-                                    className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-gray-200 transition cursor-pointer flex-shrink-0"
-                                    title={showBalance ? 'Hide balance' : 'Check balance'}
+                                    className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-gray-200 transition cursor-pointer flex-shrink-0"
+                                    title={showBalance ? 'Hide balance' : 'Show balance'}
                                 >
                                     {showBalance ? (
                                         <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -173,24 +164,30 @@ export default function WalletOverview({
                             </div>
                         </div>
 
-                        <span className="inline-flex items-center gap-1.5 bg-white/95 text-gray-900 text-[10px] font-bold px-3 py-1 rounded-full flex-shrink-0">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                            Primary
-                        </span>
+                        {/* Cardholder Business Name */}
+                        <div className="text-right flex-shrink-0">
+                            <span className="text-[10px] uppercase font-bold tracking-widest text-gray-400 block">
+                                Account
+                            </span>
+                            <p className="text-xs sm:text-sm font-extrabold tracking-tight text-gray-200 truncate max-w-[150px] mt-0.5">
+                                {merchant.name}
+                            </p>
+                        </div>
                     </div>
                 </div>
 
-                <div className="lg:col-span-5 bg-white rounded-3xl border border-gray-200/90 p-5 flex flex-col justify-between gap-4 shadow-xs">
-                    <div className="space-y-2.5 text-xs">
-                        <div className="flex items-center justify-between">
+                {/* Ledger Breakdown Card */}
+                <div className="lg:col-span-5 bg-white rounded-[28px] border border-gray-200/90 p-6 flex flex-col justify-between gap-4 shadow-sm">
+                    <div className="space-y-3 text-xs">
+                        <div className="flex items-center justify-between pb-1">
                             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                                <svg className="w-3.5 h-3.5 text-[#E45C25]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                <svg className="w-4 h-4 text-[#E05A26]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
                                 </svg>
-                                <span>Wallet Ledger</span>
+                                <span>Wallet Summary</span>
                             </span>
-                            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
-                                {stats.paid_count || 0} paid txns
+                            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100">
+                                {stats.paid_count || 0} Settled
                             </span>
                         </div>
 
@@ -201,7 +198,7 @@ export default function WalletOverview({
                             </span>
                         </div>
                         <div className="flex justify-between py-1.5 border-b border-gray-100">
-                            <span className="text-gray-500">Fees ({merchant.fee_percent}%)</span>
+                            <span className="text-gray-500">Gateway Fee ({merchant.fee_percent}%)</span>
                             <span className="font-semibold text-gray-700 tabular-nums">
                                 {showBalance ? `− ${formatMoney(wallet.total_fees || 0)} KES` : '••••••'}
                             </span>
@@ -223,7 +220,7 @@ export default function WalletOverview({
                     <Link
                         href="/merchant/payouts"
                         style={{ WebkitTapHighlightColor: 'transparent' }}
-                        className="w-full bg-gradient-to-r from-[#E45C25] to-[#D44E18] hover:brightness-105 text-white font-bold text-xs py-3.5 px-4 rounded-2xl transition flex items-center justify-center gap-2 active:scale-95 shadow-[0_6px_16px_-4px_rgba(228,92,37,0.45)]"
+                        className="w-full bg-[#E05A26] hover:bg-[#cf501d] text-white font-extrabold text-xs py-3.5 px-4 rounded-2xl transition flex items-center justify-center gap-2 active:scale-95 shadow-[0_8px_20px_-6px_rgba(224,90,38,0.4)]"
                     >
                         <RevolutSendIcon className="w-4 h-4" />
                         <span>Withdraw to M-Pesa / Bank</span>
@@ -232,13 +229,13 @@ export default function WalletOverview({
             </section>
 
             {/* ACTION TILES */}
-            <section className="grid grid-cols-3 gap-2.5 sm:gap-3">
+            <section className="grid grid-cols-3 gap-3">
                 <Link
                     href="/merchant/payouts"
                     style={{ WebkitTapHighlightColor: 'transparent' }}
-                    className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-3xl p-4 flex flex-col items-center justify-between text-center gap-2.5 transition active:scale-95 shadow-xs group"
+                    className="bg-white border border-gray-200/80 hover:border-[#E05A26] rounded-3xl p-4 flex flex-col items-center justify-between text-center gap-2.5 transition active:scale-95 shadow-xs group"
                 >
-                    <div className="w-11 h-11 rounded-2xl bg-orange-50 text-[#E45C25] group-hover:bg-[#E45C25] group-hover:text-white flex items-center justify-center transition">
+                    <div className="w-12 h-12 rounded-2xl bg-orange-50 text-[#E05A26] group-hover:bg-[#E05A26] group-hover:text-white flex items-center justify-center transition shadow-2xs">
                         <RevolutSendIcon className="w-5 h-5" />
                     </div>
                     <span className="text-xs font-bold text-gray-800 leading-tight">Withdraw</span>
@@ -247,10 +244,10 @@ export default function WalletOverview({
                 <Link
                     href="/merchant/links"
                     style={{ WebkitTapHighlightColor: 'transparent' }}
-                    className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-3xl p-4 flex flex-col items-center justify-between text-center gap-2.5 transition active:scale-95 shadow-xs"
+                    className="bg-white border border-gray-200/80 hover:border-[#E05A26] rounded-3xl p-4 flex flex-col items-center justify-between text-center gap-2.5 transition active:scale-95 shadow-xs group"
                 >
-                    <div className="w-11 h-11 flex items-center justify-center">
-                        <PayLinkIllustration className="w-11 h-11" gradId="evopayDashPayLinkGrad" />
+                    <div className="w-12 h-12 flex items-center justify-center group-hover:scale-105 transition">
+                        <PayLinkIllustration className="w-12 h-12" gradId="evopayDashPayLinkGrad" />
                     </div>
                     <span className="text-xs font-bold text-gray-800 leading-tight">Pay Link</span>
                 </Link>
@@ -258,9 +255,9 @@ export default function WalletOverview({
                 <Link
                     href="/merchant/profile"
                     style={{ WebkitTapHighlightColor: 'transparent' }}
-                    className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-3xl p-4 flex flex-col items-center justify-between text-center gap-2.5 transition active:scale-95 shadow-xs group"
+                    className="bg-white border border-gray-200/80 hover:border-[#E05A26] rounded-3xl p-4 flex flex-col items-center justify-between text-center gap-2.5 transition active:scale-95 shadow-xs group"
                 >
-                    <div className="w-11 h-11 rounded-2xl bg-slate-100 text-slate-700 group-hover:bg-slate-900 group-hover:text-white flex items-center justify-center transition">
+                    <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-700 group-hover:bg-slate-900 group-hover:text-white flex items-center justify-center transition shadow-2xs">
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
                         </svg>
@@ -270,9 +267,9 @@ export default function WalletOverview({
             </section>
 
             {/* BUSINESS PULSE STRIP */}
-            <section className="grid grid-cols-3 gap-2.5 sm:gap-3">
-                <div className="bg-white rounded-2xl border border-gray-200 p-3.5 shadow-2xs relative overflow-hidden">
-                    <div className="absolute inset-x-0 top-0 h-1 bg-emerald-500/80" />
+            <section className="grid grid-cols-3 gap-3">
+                <div className="bg-white rounded-3xl border border-gray-200/80 p-4 shadow-2xs relative overflow-hidden">
+                    <div className="absolute inset-x-0 top-0 h-1 bg-emerald-500" />
                     <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block mt-0.5">
                         Collected Today
                     </span>
@@ -281,8 +278,8 @@ export default function WalletOverview({
                     </p>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-gray-200 p-3.5 shadow-2xs relative overflow-hidden">
-                    <div className="absolute inset-x-0 top-0 h-1 bg-amber-400/80" />
+                <div className="bg-white rounded-3xl border border-gray-200/80 p-4 shadow-2xs relative overflow-hidden">
+                    <div className="absolute inset-x-0 top-0 h-1 bg-amber-400" />
                     <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block mt-0.5">
                         Pending Inflow
                     </span>
@@ -291,8 +288,8 @@ export default function WalletOverview({
                     </p>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-gray-200 p-3.5 shadow-2xs relative overflow-hidden">
-                    <div className="absolute inset-x-0 top-0 h-1 bg-slate-800/80" />
+                <div className="bg-white rounded-3xl border border-gray-200/80 p-4 shadow-2xs relative overflow-hidden">
+                    <div className="absolute inset-x-0 top-0 h-1 bg-slate-900" />
                     <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block mt-0.5">
                         Conversion
                     </span>
