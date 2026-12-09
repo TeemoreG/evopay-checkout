@@ -113,9 +113,6 @@ export default function AdminSettings({
     return (
         <AdminLayout title="Depots & Store Settings — Nyumba Cement" workspace="shop">
             <div className="mb-8">
-                <span className="text-[11px] font-bold uppercase tracking-widest text-[#E05A26]">
-                    Nyumba Store
-                </span>
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mt-1">
                     Pickup Depots &amp; Store Settings
                 </h1>
