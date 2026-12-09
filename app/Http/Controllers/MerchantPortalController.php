@@ -80,6 +80,12 @@ class MerchantPortalController extends Controller
     public function dashboard(Request $request)
     {
         $merchant = $request->user()->merchant;
+        $sessions = CheckoutSession::where('merchant_id', $merchant->id)
+        ->whereIn('status', ['paid', 'refunded', 'failed']) 
+        ->latest()
+        ->limit(100)
+        ->get()
+        ->map(fn ($s) => $this->mapSession($s));
         $walletData = $this->computeWallet($merchant);
 
         $sessions = CheckoutSession::where('merchant_id', $merchant->id)

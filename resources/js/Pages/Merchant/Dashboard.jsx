@@ -200,19 +200,13 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
     }, [sessions]);
 
     const unifiedFeed = useMemo(() => {
-        const sessionItems = sessions.map((s) => {
-            const expired = isSessionExpired(s);
-            const effectiveStatus = expired ? 'expired' : s.status;
-            const kind = s.status === 'paid'
-                ? 'money_in'
-                : s.status === 'refunded'
-                    ? 'refunded'
-                    : effectiveStatus;
-
+        const sessionItems = sessions
+        .filter(s => ['paid', 'refunded', 'failed'].includes(s.status))
+        .map((s) => {
+            const kind = s.status === 'paid' ? 'money_in' : s.status;
             return {
                 uid: `ses-${s.id}`,
                 recordType: 'session',
-                isPaymentLink: s.metadata?.source === 'payment_link',
                 kind,
                 id: s.id,
                 title: s.customer?.name || s.metadata?.title || s.merchant_reference,
