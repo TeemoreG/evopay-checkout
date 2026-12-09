@@ -22,13 +22,19 @@
 }
 
 @layer base {
+    html {
+        font-size: 17.5px;
+    }
+
     html, body, #app {
         @apply h-full bg-white text-brand-dark antialiased font-sans;
         letter-spacing: -0.01em;
     }
+
     h1, h2, h3, h4 {
         @apply tracking-tight;
     }
+
     input, textarea, select {
         @apply focus:outline-none focus:ring-2 focus:ring-brand-primary/25 focus:border-brand-primary;
     }
