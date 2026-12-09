@@ -104,19 +104,6 @@ export default function WalletOverview({
                                 Merchant Card
                             </span>
                         </div>
-
-                        {/* Contactless Wave Icon */}
-                        <div className="flex items-center gap-2">
-                            <svg className="w-5 h-5 text-gray-400 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                                <path d="M8.5 8.5a5 5 0 0 1 7 0" />
-                                <path d="M6 6a8.5 8.5 0 0 1 12 0" />
-                                <path d="M11 11a1.5 1.5 0 0 1 2 0" />
-                            </svg>
-                            <span className="inline-flex items-center gap-1.5 bg-white/10 text-white text-[10px] font-bold px-2.5 py-1 rounded-full border border-white/15 backdrop-blur-xs">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                                Active
-                            </span>
-                        </div>
                     </div>
 
                     {/* Card Body: Live Revenue Sparkline */}
