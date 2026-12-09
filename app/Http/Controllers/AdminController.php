@@ -34,7 +34,7 @@ class AdminController extends Controller
     }
 
     /**
-     * Main Admin Home: Purely Merchants & Platform Gateway Overview
+     * Main Admin Home: Merchants & Platform Gateway Overview
      */
     public function merchants()
     {
@@ -87,30 +87,40 @@ class AdminController extends Controller
     }
 
     /**
-     * Global Gateway Transactions across all merchants
+     * Global Gateway Transactions across all merchants (Excluding uncompleted/pending drafts, showing paid, failed, refunded)
      */
     public function transactions()
     {
         $sessions = CheckoutSession::with('merchant:id,name,slug,fee_percent')
+            ->whereIn('status', ['paid', 'failed', 'refunded'])
             ->latest()
             ->limit(150)
             ->get()
-            ->map(fn ($s) => [
-                'id' => $s->id,
-                'token' => $s->token,
-                'merchant_name' => $s->merchant?->name ?? 'Unknown',
-                'merchant_reference' => $s->merchant_reference,
-                'amount' => (float) $s->amount,
-                'currency' => $s->currency,
-                'fee_amount' => round(((float) $s->amount * (float) ($s->merchant?->fee_percent ?? 0)) / 100, 2),
-                'status' => $s->status,
-                'payment_method' => $s->payment_method,
-                'mpesa_receipt' => $s->mpesa_receipt,
-                'failure_reason' => $s->failure_reason,
-                'customer' => $s->customer ?? [],
-                'paid_at' => $s->paid_at?->toIso8601String(),
-                'created_at' => $s->created_at->toIso8601String(),
-            ]);
+            ->map(function ($s) {
+                $feePercent = (float) ($s->merchant?->fee_percent ?? 2.50);
+                $amount = (float) $s->amount;
+                $feeAmount = round(($amount * $feePercent) / 100, 2);
+                $netAmount = round($amount - $feeAmount, 2);
+
+                return [
+                    'id' => $s->id,
+                    'token' => $s->token,
+                    'merchant_name' => $s->merchant?->name ?? 'Unknown',
+                    'merchant_reference' => $s->merchant_reference,
+                    'amount' => $amount,
+                    'fee_percent' => $feePercent,
+                    'fee_amount' => $feeAmount,
+                    'net_amount' => $netAmount,
+                    'currency' => $s->currency ?? 'KES',
+                    'status' => $s->status,
+                    'payment_method' => $s->payment_method,
+                    'mpesa_receipt' => $s->mpesa_receipt,
+                    'failure_reason' => $s->failure_reason,
+                    'customer' => $s->customer ?? [],
+                    'paid_at' => $s->paid_at?->toIso8601String(),
+                    'created_at' => $s->created_at->toIso8601String(),
+                ];
+            });
 
         return Inertia::render('Admin/Transactions', [
             'sessions' => $sessions,
@@ -182,9 +192,6 @@ class AdminController extends Controller
         ]);
     }
 
-    /**
-     * Attach or reset a portal login for an existing merchant
-     */
     public function createMerchantLogin(Request $request, Merchant $merchant)
     {
         $data = $request->validate([
