@@ -5,6 +5,16 @@ import MerchantLayout from '../../Layouts/MerchantLayout';
 const formatMoney = (amount) =>
     Number(amount || 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+const toLocalYmd = (input) => {
+    if (!input) return '';
+    const d = input instanceof Date ? input : new Date(input);
+    if (Number.isNaN(d.getTime())) return '';
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+};
+
 const isSessionExpired = (session) => {
     if (!session || session.status !== 'pending') return false;
     if (session.expires_at) {
@@ -110,6 +120,8 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
     const [statusFilter, setStatusFilter] = useState('settled');
     const [showFilters, setShowFilters] = useState(false);
     const [search, setSearch] = useState('');
+    const [dateFrom, setDateFrom] = useState('');
+    const [dateTo, setDateTo] = useState('');
     const [showBalance, setShowBalance] = useState(true);
     const [selectedItem, setSelectedItem] = useState(null);
     const [refundTarget, setRefundTarget] = useState(null);
@@ -162,6 +174,29 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
         navigator.clipboard?.writeText(url);
         setCopiedLinkUid(uid);
         setTimeout(() => setCopiedLinkUid(null), 1800);
+    };
+
+    const applyDatePreset = (preset) => {
+        const now = new Date();
+        const today = toLocalYmd(now);
+
+        if (preset === 'today') {
+            setDateFrom(today);
+            setDateTo(today);
+        } else if (preset === '7d') {
+            const start = new Date(now);
+            start.setDate(start.getDate() - 6);
+            setDateFrom(toLocalYmd(start));
+            setDateTo(today);
+        } else if (preset === 'month') {
+            const start = new Date(now.getFullYear(), now.getMonth(), 1);
+            setDateFrom(toLocalYmd(start));
+            setDateTo(today);
+        } else {
+            setDateFrom('');
+            setDateTo('');
+            setSearch('');
+        }
     };
 
     const sparklinePoints = useMemo(() => {
@@ -220,6 +255,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                 payment_method: s.payment_method,
                 checkout_url: s.checkout_url,
                 created_at: s.created_at,
+                ymd: toLocalYmd(s.created_at),
                 raw: s,
             };
         });
@@ -243,6 +279,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                 destinationLabel: target,
                 channel: st.channel,
                 created_at: st.created_at,
+                ymd: toLocalYmd(st.created_at),
                 raw: st,
             };
         });
@@ -284,6 +321,9 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
         } else if (statusFilter === 'pending' && !['pending', 'expired'].includes(item.status)) {
             return false;
         }
+
+        if (dateFrom && item.ymd && item.ymd < dateFrom) return false;
+        if (dateTo && item.ymd && item.ymd > dateTo) return false;
 
         const q = search.trim().toLowerCase();
         if (!q) return true;
@@ -355,6 +395,8 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
         a.click();
         URL.revokeObjectURL(url);
     };
+
+    const hasActiveFilter = Boolean(search || dateFrom || dateTo);
 
     const selectedLogo = selectedItem
         ? resolvePaymentLogo(selectedItem.payment_method || selectedItem.channel || selectedItem.raw?.metadata?.payment_method)
@@ -626,7 +668,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                                 onClick={() => setShowFilters((v) => !v)}
                                 style={{ WebkitTapHighlightColor: 'transparent' }}
                                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border text-xs font-bold transition cursor-pointer shadow-2xs active:scale-95 ${
-                                    showFilters || search
+                                    showFilters || hasActiveFilter
                                         ? 'border-[#14171D] bg-[#14171D] text-white'
                                         : 'border-gray-200 text-gray-800 bg-white hover:bg-gray-50'
                                 }`}
@@ -634,7 +676,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
                                 </svg>
-                                <span>Filter</span>
+                                <span>Filter{hasActiveFilter ? ' •' : ''}</span>
                             </button>
                         </div>
                     )}
@@ -667,8 +709,9 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                     </div>
                 )}
 
+                {/* SEARCH & DATE FILTER PANEL */}
                 {transactionsOpen && showFilters && (
-                    <div className="bg-white rounded-3xl border border-gray-200 p-3.5 shadow-xs">
+                    <div className="bg-white rounded-3xl border border-gray-200 p-4 shadow-xs space-y-3">
                         <input
                             type="text"
                             value={search}
@@ -676,23 +719,85 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                             placeholder="Search customer, M-Pesa receipt, ref..."
                             className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 placeholder-gray-400 focus:outline-hidden focus:border-[#E45C25]"
                         />
+
+                        <div className="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1 px-1">
+                                    From Date
+                                </label>
+                                <input
+                                    type="date"
+                                    value={dateFrom}
+                                    max={dateTo || undefined}
+                                    onChange={(e) => setDateFrom(e.target.value)}
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-3 py-2 text-xs font-semibold text-gray-900 focus:outline-hidden focus:border-[#E45C25]"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1 px-1">
+                                    To Date
+                                </label>
+                                <input
+                                    type="date"
+                                    value={dateTo}
+                                    min={dateFrom || undefined}
+                                    onChange={(e) => setDateTo(e.target.value)}
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-3 py-2 text-xs font-semibold text-gray-900 focus:outline-hidden focus:border-[#E45C25]"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                                {[
+                                    { key: 'today', label: 'Today' },
+                                    { key: '7d', label: '7 Days' },
+                                    { key: 'month', label: 'This Month' },
+                                ].map((preset) => (
+                                    <button
+                                        key={preset.key}
+                                        type="button"
+                                        onClick={() => applyDatePreset(preset.key)}
+                                        className="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 text-[11px] font-bold transition cursor-pointer"
+                                    >
+                                        {preset.label}
+                                    </button>
+                                ))}
+                            </div>
+
+                            {hasActiveFilter && (
+                                <button
+                                    type="button"
+                                    onClick={() => applyDatePreset('clear')}
+                                    className="text-[11px] font-bold text-[#E45C25] hover:underline cursor-pointer px-1"
+                                >
+                                    Clear Filters
+                                </button>
+                            )}
+                        </div>
                     </div>
                 )}
 
+                {/* SINGLE UNIFIED TRANSACTIONS CARD */}
                 {transactionsOpen && (
-                    <div className="space-y-4">
-                        {groupedFeed.length === 0 ? (
-                            <div className="bg-white rounded-3xl border border-gray-200 p-12 text-center text-xs text-gray-500 shadow-xs">
-                                No transactions match this filter.
-                            </div>
-                        ) : (
-                            groupedFeed.map((group) => (
-                                <div key={group.label} className="space-y-2">
-                                    <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400 px-1.5">
-                                        {group.label}
-                                    </p>
+                    groupedFeed.length === 0 ? (
+                        <div className="bg-white rounded-3xl border border-gray-200 p-12 text-center text-xs text-gray-500 shadow-xs">
+                            No transactions match this filter.
+                        </div>
+                    ) : (
+                        <div className="bg-white rounded-3xl border border-gray-200 shadow-xs overflow-hidden divide-y divide-gray-100">
+                            {groupedFeed.map((group) => (
+                                <div key={group.label}>
+                                    <div className="bg-gray-50/80 px-4 sm:px-5 py-2 border-b border-gray-100 flex items-center justify-between">
+                                        <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                            {group.label}
+                                        </p>
+                                        <span className="text-[10px] font-semibold text-gray-400 tabular-nums">
+                                            {group.items.length}
+                                        </span>
+                                    </div>
 
-                                    <div className="space-y-2.5">
+                                    <div className="divide-y divide-gray-100">
                                         {group.items.map((item) => {
                                             const isMoneyIn = item.kind === 'money_in';
                                             const isWithdraw = item.kind === 'withdraw';
@@ -724,13 +829,13 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                                                     key={item.uid}
                                                     onClick={() => setSelectedItem(item)}
                                                     style={{ WebkitTapHighlightColor: 'transparent' }}
-                                                    className={`bg-white rounded-3xl border border-gray-200 p-4 sm:p-5 flex items-center justify-between gap-3 hover:border-gray-300 transition cursor-pointer shadow-xs active:scale-[0.985] ${
-                                                        isExpired ? 'opacity-75' : ''
+                                                    className={`px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-gray-50 active:bg-gray-100 transition cursor-pointer ${
+                                                        isExpired ? 'opacity-70' : ''
                                                     }`}
                                                 >
-                                                    <div className="flex items-center gap-3.5 min-w-0">
+                                                    <div className="flex items-center gap-3 min-w-0">
                                                         {paymentLogo ? (
-                                                            <div className="w-12 h-12 rounded-2xl bg-white border border-gray-200 p-1.5 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                                                            <div className="w-10 h-10 rounded-xl bg-white border border-gray-200 p-1.5 flex items-center justify-center flex-shrink-0 overflow-hidden">
                                                                 <img
                                                                     src={paymentLogo.src}
                                                                     alt={paymentLogo.alt}
@@ -738,20 +843,20 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                                                                 />
                                                             </div>
                                                         ) : item.isPaymentLink ? (
-                                                            <div className="w-12 h-12 rounded-2xl bg-[#FFF8F5] border border-[#E45C25]/20 p-1 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                                                            <div className="w-10 h-10 rounded-xl bg-[#FFF8F5] border border-[#E45C25]/20 p-1 flex items-center justify-center flex-shrink-0 overflow-hidden">
                                                                 <PayLinkIllustration
                                                                     className={`w-full h-full ${isExpired ? 'opacity-60' : ''}`}
                                                                     gradId={`evopayTxnPayLink-${item.id}`}
                                                                 />
                                                             </div>
                                                         ) : isWithdraw && item.channel === 'bank' ? (
-                                                            <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
-                                                                <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.85" viewBox="0 0 24 24">
+                                                            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
+                                                                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.85" viewBox="0 0 24 24">
                                                                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18" />
                                                                 </svg>
                                                             </div>
                                                         ) : (
-                                                            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 ${
+                                                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
                                                                 isMoneyIn
                                                                     ? 'bg-emerald-50 text-emerald-600'
                                                                     : isWithdraw || isFailed
@@ -763,11 +868,11 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                                                                                 : 'bg-amber-50 text-amber-600'
                                                             }`}>
                                                                 {isMoneyIn ? (
-                                                                    <RevolutReceiveIcon className="w-6 h-6" />
+                                                                    <RevolutReceiveIcon className="w-5 h-5" />
                                                                 ) : isWithdraw || isRefunded ? (
-                                                                    <RevolutSendIcon className="w-6 h-6" />
+                                                                    <RevolutSendIcon className="w-5 h-5" />
                                                                 ) : (
-                                                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.85" viewBox="0 0 24 24">
+                                                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.85" viewBox="0 0 24 24">
                                                                         <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                                                                     </svg>
                                                                 )}
@@ -775,10 +880,10 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                                                         )}
 
                                                         <div className="min-w-0">
-                                                            <p className="font-bold text-sm text-gray-900 truncate">
+                                                            <p className="font-bold text-[13px] text-gray-900 truncate">
                                                                 {item.title}
                                                             </p>
-                                                            <p className="text-xs text-gray-500 truncate mt-0.5">
+                                                            <p className="text-[11px] text-gray-500 truncate mt-0.5">
                                                                 {subtitleLabel} · {formatRevolutDate(item.created_at)}
                                                                 {item.mpesa_receipt ? ` · ${item.mpesa_receipt}` : ''}
                                                             </p>
@@ -787,7 +892,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
 
                                                     <div className="text-right flex-shrink-0">
                                                         <p
-                                                            className={`font-extrabold text-sm sm:text-base ${
+                                                            className={`font-extrabold text-[13px] sm:text-sm tabular-nums ${
                                                                 isMoneyIn
                                                                     ? 'text-emerald-600'
                                                                     : isWithdraw || isFailed
@@ -814,7 +919,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                                                                     e.stopPropagation();
                                                                     copyCheckoutLink(item.uid, item.checkout_url);
                                                                 }}
-                                                                className="text-xs font-bold text-[#E45C25] hover:underline cursor-pointer mt-0.5 inline-block"
+                                                                className="text-[11px] font-bold text-[#E45C25] hover:underline cursor-pointer mt-0.5 inline-block"
                                                             >
                                                                 {copiedLinkUid === item.uid ? 'Copied!' : 'Copy Link'}
                                                             </button>
@@ -825,9 +930,9 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                                         })}
                                     </div>
                                 </div>
-                            ))
-                        )}
-                    </div>
+                            ))}
+                        </div>
+                    )
                 )}
             </section>
 
