@@ -274,14 +274,16 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
 
     const filteredFeed = unifiedFeed.filter((item) => {
         if (statusFilter === 'settled') {
-            if (!['money_in', 'withdraw', 'refunded', 'failed'].includes(item.kind)) return false;
+            if (!['money_in', 'withdraw', 'refunded'].includes(item.kind)) return false;
         } else if (statusFilter === 'money_in' && item.kind !== 'money_in') {
             return false;
         } else if (statusFilter === 'withdraw' && item.kind !== 'withdraw') {
             return false;
-        } else if (statusFilter === 'pending' && !['pending', 'expired'].includes(item.status)) {
-            return false;
         } else if (statusFilter === 'refunded' && item.kind !== 'refunded') {
+            return false;
+        } else if (statusFilter === 'failed' && item.kind !== 'failed') {
+            return false;
+        } else if (statusFilter === 'pending' && !['pending', 'expired'].includes(item.status)) {
             return false;
         }
 
@@ -647,6 +649,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                             { key: 'money_in', label: 'Money In' },
                             { key: 'withdraw', label: 'Withdraw' },
                             { key: 'refunded', label: 'Refunded' },
+                            { key: 'failed', label: 'Failed' },
                             { key: 'pending', label: 'Pending / Expired' },
                             { key: 'all', label: 'All' },
                         ].map((tab) => (
