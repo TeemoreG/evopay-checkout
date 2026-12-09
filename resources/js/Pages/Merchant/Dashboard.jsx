@@ -275,8 +275,6 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
     const filteredFeed = unifiedFeed.filter((item) => {
         if (statusFilter === 'settled') {
             if (!['money_in', 'withdraw', 'refunded'].includes(item.kind)) return false;
-        } else if (statusFilter === 'money_in' && item.kind !== 'money_in') {
-            return false;
         } else if (statusFilter === 'withdraw' && item.kind !== 'withdraw') {
             return false;
         } else if (statusFilter === 'refunded' && item.kind !== 'refunded') {
@@ -808,19 +806,6 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                                                                     : formatMoney(item.amount)}{' '}
                                                             {item.currency}
                                                         </p>
-
-                                                        {item.recordType === 'session' && item.status === 'paid' && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    setRefundTarget(item.raw);
-                                                                }}
-                                                                className="text-xs font-bold text-[#E45C25] hover:underline cursor-pointer mt-0.5 inline-block"
-                                                            >
-                                                                Refund
-                                                            </button>
-                                                        )}
 
                                                         {isPendingPayLink && item.checkout_url && (
                                                             <button
