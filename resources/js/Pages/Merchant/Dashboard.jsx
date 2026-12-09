@@ -646,7 +646,6 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                     <div className="flex items-center gap-1.5 overflow-x-auto pb-1 px-0.5">
                         {[
                             { key: 'settled', label: 'Successful' },
-                            { key: 'money_in', label: 'Money In' },
                             { key: 'withdraw', label: 'Withdraw' },
                             { key: 'refunded', label: 'Refunded' },
                             { key: 'failed', label: 'Failed' },
