@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Services\WebPushService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Log;
 
 class AppNotification extends Model
 {
@@ -24,6 +26,17 @@ class AppNotification extends Model
         'metadata' => 'array',
         'read_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        static::created(function (AppNotification $notification) {
+            try {
+                app(WebPushService::class)->sendForNotification($notification);
+            } catch (\Throwable $e) {
+                Log::warning('WebPush dispatch error: ' . $e->getMessage());
+            }
+        });
+    }
 
     public function merchant(): BelongsTo
     {

@@ -70,7 +70,6 @@
             font-family: 'Times New Roman', Times, 'DejaVu Serif', serif;
         }
 
-        /* Live Collection Status Callout */
         .live-status {
             text-align: center;
             font-size: 9pt;
@@ -200,18 +199,63 @@
             color: #E05A26;
         }
 
+        .alert-box {
+            margin: 8px 0;
+            padding: 7px 9px;
+            border-radius: 5px;
+            font-size: 8.5pt;
+            text-align: center;
+        }
+        .alert-success {
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            color: #065f46;
+            font-weight: bold;
+        }
+        .alert-error {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+        }
+
+        .reschedule-panel {
+            margin-top: 12px;
+            padding: 10px;
+            border: 0.6pt solid #CCCCCC;
+            border-radius: 6px;
+            background: #FAFAFA;
+        }
+        .reschedule-panel label {
+            display: block;
+            font-size: 8pt;
+            font-weight: bold;
+            margin-bottom: 3px;
+            color: #222222;
+        }
+        .reschedule-panel input {
+            width: 100%;
+            padding: 6px 8px;
+            margin-bottom: 8px;
+            border: 0.6pt solid #BBBBBB;
+            border-radius: 4px;
+            font-size: 8.5pt;
+            font-family: inherit;
+            background: #FFFFFF;
+        }
+
         .action-bar {
-            margin-top: 16px;
+            margin-top: 14px;
             padding-top: 10px;
             border-top: 0.4pt solid #CCCCCC;
             display: flex;
-            gap: 8px;
+            flex-wrap: wrap;
+            gap: 6px;
         }
         .action-btn {
-            flex: 1;
-            padding: 8px;
+            flex: 1 1 46%;
+            padding: 8px 6px;
             border-radius: 6px;
-            font-size: 9pt;
+            font-size: 8.5pt;
             font-weight: bold;
             font-family: 'Times New Roman', Times, 'DejaVu Serif', serif;
             text-align: center;
@@ -223,6 +267,11 @@
             color: #FFFFFF;
             border: 1px solid #E05A26;
         }
+        .btn-call {
+            background: #065f46;
+            color: #FFFFFF;
+            border: 1px solid #065f46;
+        }
         .btn-store {
             background: #FFFFFF;
             color: #000000;
@@ -231,7 +280,7 @@
 
         @media print {
             body { padding: 0; }
-            .action-bar { display: none !important; }
+            .action-bar, .reschedule-panel, .alert-box { display: none !important; }
         }
     </style>
 </head>
@@ -259,47 +308,58 @@
         : date('d M Y H:i');
 
     $pickupDepot = $order->delivery['pickup_location_name'] ?? 'Mombasa Cement Limited - Athi River Plant';
+    $depotPhone = $order->pickupLocation?->contact_phone
+        ?? ($order->delivery['pickup_location_phone'] ?? ($merchant->support_phone ?? '+254790200200'));
     $mapsUrl = $order->pickupLocation?->resolved_maps_url
         ?? ($order->delivery['google_maps_url'] ?? null);
 
-    // Live Collection Status Headline
-    $statusText = match ($order->status) {
-        'picked_up' => 'READY FOR COLLECTION AT DEPOT',
-        'delivered' => 'ORDER COLLECTED',
-        'paid' => 'PAYMENT CONFIRMED · SCHEDULE PENDING',
+    $statusText = match (true) {
+        $order->status === 'delivered' => 'ORDER COLLECTED',
+        $order->status === 'picked_up' => 'READY FOR COLLECTION AT DEPOT',
+        $order->schedule_status === 'confirmed' => 'COLLECTION SCHEDULE CONFIRMED',
+        $order->schedule_status === 'rescheduled' => 'COLLECTION DATE UPDATED BY DEPOT',
+        $order->schedule_status === 'rescheduled_by_customer' => 'RESCHEDULE REQUESTED · AWAITING DEPOT',
+        $order->status === 'paid' => 'PAYMENT CONFIRMED · SCHEDULE PENDING',
         default => 'ORDER PAYMENT CONFIRMED',
     };
 
-    $displayPickupDate = !empty($order->delivery['pickup_date'])
-        ? date('d M Y', strtotime($order->delivery['pickup_date']))
-        : (!empty($order->confirmed_pickup_date)
-            ? $order->confirmed_pickup_date->format('d M Y')
-            : 'Scheduled Date');
+    $displayPickupDate = !empty($order->confirmed_pickup_date) && $order->schedule_status !== 'rescheduled_by_customer'
+        ? $order->confirmed_pickup_date->format('d M Y')
+        : (!empty($order->requested_pickup_date)
+            ? $order->requested_pickup_date->format('d M Y')
+            : (!empty($order->delivery['pickup_date'])
+                ? date('d M Y', strtotime($order->delivery['pickup_date']))
+                : 'Scheduled Date'));
 
+    $canReschedule = in_array($order->status, ['paid', 'picked_up'], true);
     $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($receiptUrl);
 @endphp
 <body>
     <div class="container">
-        <!-- Subtle Evopay Orange Accent Line -->
         <div class="brand-accent-line"></div>
 
-        <!-- Nyumba Cement Logo -->
         <div class="logo-box">
             @if(!empty($merchantLogo))
                 <img src="{{ $merchantLogo }}" class="logo-img" alt="Nyumba Cement" />
             @endif
         </div>
 
-        <!-- Business Header -->
         <div class="text-center">
             <div class="title">{{ $merchantName }}</div>
             <p class="subtitle">Official Payment Receipt &amp; Collection Pass</p>
             <div class="live-status">{{ $statusText }}</div>
         </div>
 
+        @if(session('success'))
+            <div class="alert-box alert-success">{{ session('success') }}</div>
+        @endif
+
+        @if($errors->any())
+            <div class="alert-box alert-error">{{ $errors->first() }}</div>
+        @endif
+
         <div class="divider-solid"></div>
 
-        <!-- Metadata Rows -->
         <table class="meta-table">
             <tr>
                 <td class="meta-label">Invoice</td>
@@ -332,7 +392,6 @@
             </tr>
         </table>
 
-        <!-- Items Table -->
         <table class="items-table">
             <thead>
                 <tr>
@@ -359,7 +418,6 @@
 
         <div class="divider-solid" style="border-width: 0.5pt; margin-top: 6px;"></div>
 
-        <!-- Totals -->
         <table class="totals-table">
             <tr>
                 <td class="tot-label">Subtotal</td>
@@ -375,7 +433,6 @@
             </tr>
         </table>
 
-        <!-- QR Code Section -->
         <div class="qr-section">
             <img src="{{ $qrUrl }}" class="qr-img" alt="QR Code" />
             <p class="qr-caption">Scan to verify collection pass online</p>
@@ -383,15 +440,58 @@
 
         <div class="divider-light" style="margin-top: 10px;"></div>
 
-        <!-- Footer -->
         <p class="footer-thanks">Thank you for your business!</p>
         <p class="footer-compliance">Nyumba Cement | Powered by <strong>Evopay Checkout</strong></p>
 
-        <!-- On-Screen Actions -->
+        @if($canReschedule)
+            <div id="reschedule-panel" class="reschedule-panel" style="display: none;">
+                <form method="POST" action="{{ route('shop.receipt.reschedule', ['order' => $order->order_number]) }}">
+                    @csrf
+                    <label for="requested_pickup_date">New Preferred Pickup Date</label>
+                    <input
+                        id="requested_pickup_date"
+                        type="date"
+                        name="requested_pickup_date"
+                        min="{{ now()->toDateString() }}"
+                        value="{{ old('requested_pickup_date', $order->requested_pickup_date?->toDateString() ?? now()->toDateString()) }}"
+                        required
+                    />
+                    <label for="reason">Reason (optional)</label>
+                    <input
+                        id="reason"
+                        type="text"
+                        name="reason"
+                        value="{{ old('reason') }}"
+                        placeholder="e.g. Collecting next morning"
+                    />
+                    <button type="submit" class="action-btn btn-print" style="width: 100%;">
+                        Submit Date Change Request
+                    </button>
+                </form>
+            </div>
+        @endif
+
         <div class="action-bar">
             <button type="button" onclick="window.print()" class="action-btn btn-print">
                 Print / Save PDF
             </button>
+
+            @if(!empty($depotPhone))
+                <a href="tel:{{ preg_replace('/\s+/', '', $depotPhone) }}" class="action-btn btn-call">
+                    Call Depot
+                </a>
+            @endif
+
+            @if($canReschedule)
+                <button
+                    type="button"
+                    onclick="var p = document.getElementById('reschedule-panel'); p.style.display = p.style.display === 'none' ? 'block' : 'none';"
+                    class="action-btn btn-store"
+                >
+                    Request Date Change
+                </button>
+            @endif
+
             <a href="/shop" class="action-btn btn-store">
                 Back to Shop
             </a>

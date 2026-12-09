@@ -48,7 +48,7 @@ export default function AdminSchedule({ orders = [] }) {
             if (dateStr && dateStr <= today) {
                 overdueCount += 1;
             }
-            if (!o.schedule_status || o.schedule_status === 'requested') {
+            if (!o.schedule_status || o.schedule_status === 'requested' || o.schedule_status === 'rescheduled_by_customer') {
                 awaitingCount += 1;
             }
             if (o.schedule_status === 'confirmed') {
@@ -76,7 +76,13 @@ export default function AdminSchedule({ orders = [] }) {
             if (filter === 'overdue' && !(dateStr && dateStr <= today)) return false;
             if (filter === 'confirmed' && order.schedule_status !== 'confirmed') return false;
             if (filter === 'rescheduled' && order.schedule_status !== 'rescheduled') return false;
-            if (filter === 'awaiting' && order.schedule_status && order.schedule_status !== 'requested') return false;
+            if (
+                filter === 'awaiting' &&
+                order.schedule_status &&
+                !['requested', 'rescheduled_by_customer'].includes(order.schedule_status)
+            ) {
+                return false;
+            }
 
             const q = search.trim().toLowerCase();
             if (!q) return true;
@@ -95,7 +101,10 @@ export default function AdminSchedule({ orders = [] }) {
             toDateInputValue(order.requested_pickup_date) ||
             toDateInputValue(order.delivery?.pickup_date) ||
             today;
-        const confDate = toDateInputValue(order.confirmed_pickup_date) || reqDate;
+        const confDate =
+            order.schedule_status === 'rescheduled_by_customer'
+                ? reqDate
+                : toDateInputValue(order.confirmed_pickup_date) || reqDate;
 
         setActionOrder(order);
         setForm({
@@ -122,6 +131,19 @@ export default function AdminSchedule({ orders = [] }) {
                 onError: () => setSaving(false),
             }
         );
+    };
+
+    const getScheduleBadge = (order) => {
+        if (order.schedule_status === 'confirmed') {
+            return { color: 'text-emerald-600', label: 'Confirmed' };
+        }
+        if (order.schedule_status === 'rescheduled') {
+            return { color: 'text-sky-600', label: 'Rescheduled' };
+        }
+        if (order.schedule_status === 'rescheduled_by_customer') {
+            return { color: 'text-[#E05A26]', label: 'Customer Requested' };
+        }
+        return { color: 'text-amber-600', label: 'Awaiting' };
     };
 
     return (
@@ -233,24 +255,12 @@ export default function AdminSchedule({ orders = [] }) {
                             {filtered.map((order) => {
                                 const reqDate = order.requested_pickup_date || order.delivery?.pickup_date;
                                 const confDate = order.confirmed_pickup_date;
-                                const effDate = toDateInputValue(confDate || reqDate);
+                                const effDate = toDateInputValue(
+                                    order.schedule_status === 'rescheduled_by_customer' ? reqDate : (confDate || reqDate)
+                                );
                                 const isOverdue = effDate && effDate < today;
                                 const isDueToday = effDate && effDate === today;
-
-                                const isConfirmed = order.schedule_status === 'confirmed';
-                                const isRescheduled = order.schedule_status === 'rescheduled';
-
-                                const statusColor = isConfirmed
-                                    ? 'text-emerald-600'
-                                    : isRescheduled
-                                        ? 'text-sky-600'
-                                        : 'text-amber-600';
-
-                                const statusLabel = isConfirmed
-                                    ? 'Confirmed'
-                                    : isRescheduled
-                                        ? 'Rescheduled'
-                                        : 'Awaiting';
+                                const badge = getScheduleBadge(order);
 
                                 return (
                                     <div
@@ -263,8 +273,8 @@ export default function AdminSchedule({ orders = [] }) {
                                                 <span className="font-extrabold text-xs text-slate-900 truncate">
                                                     {order.customer?.name || 'Customer'}
                                                 </span>
-                                                <span className={`text-[11px] font-bold ${statusColor}`}>
-                                                    · {statusLabel}
+                                                <span className={`text-[11px] font-bold ${badge.color}`}>
+                                                    · {badge.label}
                                                 </span>
                                             </div>
 
@@ -273,7 +283,7 @@ export default function AdminSchedule({ orders = [] }) {
                                             </p>
 
                                             <p className="text-[11px] text-slate-500 tabular-nums">
-                                                {order.order_number} · {formatDateShort(confDate || reqDate)}
+                                                {order.order_number} · {formatDateShort(order.schedule_status === 'rescheduled_by_customer' ? reqDate : (confDate || reqDate))}
                                                 {isOverdue && <span className="text-rose-600 font-bold ml-1.5">· Overdue</span>}
                                                 {isDueToday && <span className="text-amber-600 font-bold ml-1.5">· Due Today</span>}
                                             </p>
@@ -310,24 +320,11 @@ export default function AdminSchedule({ orders = [] }) {
                                     {filtered.map((order) => {
                                         const reqDate = order.requested_pickup_date || order.delivery?.pickup_date;
                                         const confDate = order.confirmed_pickup_date;
-                                        const effDate = toDateInputValue(confDate || reqDate);
+                                        const shownDate = order.schedule_status === 'rescheduled_by_customer' ? reqDate : (confDate || reqDate);
+                                        const effDate = toDateInputValue(shownDate);
                                         const isOverdue = effDate && effDate < today;
                                         const isDueToday = effDate && effDate === today;
-
-                                        const isConfirmed = order.schedule_status === 'confirmed';
-                                        const isRescheduled = order.schedule_status === 'rescheduled';
-
-                                        const statusColor = isConfirmed
-                                            ? 'text-emerald-600'
-                                            : isRescheduled
-                                                ? 'text-sky-600'
-                                                : 'text-amber-600';
-
-                                        const statusLabel = isConfirmed
-                                            ? 'Confirmed'
-                                            : isRescheduled
-                                                ? 'Rescheduled'
-                                                : 'Awaiting';
+                                        const badge = getScheduleBadge(order);
 
                                         return (
                                             <tr
@@ -348,9 +345,11 @@ export default function AdminSchedule({ orders = [] }) {
                                                     <p className="font-extrabold text-slate-900 truncate max-w-[200px]">
                                                         {order.delivery?.pickup_location_name || 'Athi River Plant'}
                                                     </p>
-                                                    {order.schedule_notes && (
+                                                    {(order.delivery?.reschedule_reason || order.schedule_notes) && (
                                                         <p className="text-[10px] text-slate-400 truncate max-w-[200px]">
-                                                            {order.schedule_notes}
+                                                            {order.schedule_status === 'rescheduled_by_customer'
+                                                                ? order.delivery?.reschedule_reason
+                                                                : order.schedule_notes}
                                                         </p>
                                                     )}
                                                 </td>
@@ -358,20 +357,24 @@ export default function AdminSchedule({ orders = [] }) {
                                                 <td className="py-2.5 px-3.5 whitespace-nowrap">
                                                     <div>
                                                         <span className={`font-black text-xs tabular-nums block ${
-                                                            isOverdue ? 'text-rose-600' : confDate ? 'text-slate-900' : 'text-amber-700'
+                                                            isOverdue ? 'text-rose-600' : confDate && order.schedule_status !== 'rescheduled_by_customer' ? 'text-slate-900' : 'text-amber-700'
                                                         }`}>
-                                                            {formatDateShort(confDate || reqDate)}
+                                                            {formatDateShort(shownDate)}
                                                             {isOverdue && <span className="ml-1.5 text-[10px] font-bold text-rose-600">(Overdue)</span>}
                                                             {isDueToday && <span className="ml-1.5 text-[10px] font-bold text-amber-600">(Today)</span>}
                                                         </span>
                                                         <span className="text-[10px] text-slate-400 tabular-nums">
-                                                            {confDate ? `Req: ${formatDateShort(reqDate)}` : 'Awaiting approval'}
+                                                            {order.schedule_status === 'rescheduled_by_customer'
+                                                                ? 'New date requested by buyer'
+                                                                : confDate
+                                                                    ? `Req: ${formatDateShort(reqDate)}`
+                                                                    : 'Awaiting approval'}
                                                         </span>
                                                     </div>
                                                 </td>
 
                                                 <td className="py-2.5 px-3.5 font-bold whitespace-nowrap">
-                                                    <span className={statusColor}>{statusLabel}</span>
+                                                    <span className={badge.color}>{badge.label}</span>
                                                 </td>
 
                                                 <td className="py-2.5 px-3.5 text-right font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
@@ -447,6 +450,18 @@ export default function AdminSchedule({ orders = [] }) {
                         </div>
 
                         <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-[#F8FAFC]">
+                            {actionOrder.schedule_status === 'rescheduled_by_customer' && (
+                                <div className="bg-orange-50 border border-[#E05A26]/30 rounded-2xl p-3.5 text-xs space-y-1">
+                                    <p className="font-extrabold text-[#E05A26]">Customer Requested Date Change</p>
+                                    <p className="text-slate-700">
+                                        Requested Date: <strong>{formatDateShort(actionOrder.requested_pickup_date)}</strong>
+                                    </p>
+                                    {actionOrder.delivery?.reschedule_reason && (
+                                        <p className="text-slate-600">Reason: {actionOrder.delivery.reschedule_reason}</p>
+                                    )}
+                                </div>
+                            )}
+
                             <div className="grid grid-cols-2 gap-3 text-xs">
                                 <div className="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-2xs">
                                     <span className="text-[10px] font-bold uppercase text-slate-400 block">Customer</span>

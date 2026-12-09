@@ -11,6 +11,7 @@
 
     @php
         $isMerchantPwa = request()->is('merchant*') || request()->is('login*');
+        $shouldRegisterSw = $isMerchantPwa || request()->is('admin*') || request()->is('shop-admin*');
     @endphp
 
     @if($isMerchantPwa)
@@ -121,7 +122,7 @@
 
     @inertia
 
-    @if($isMerchantPwa)
+    @if($shouldRegisterSw)
         <script>
             if ('serviceWorker' in navigator) {
                 window.addEventListener('load', function () {

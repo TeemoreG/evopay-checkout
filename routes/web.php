@@ -7,6 +7,7 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\GatewayController;
 use App\Http\Controllers\HostedCheckoutController;
 use App\Http\Controllers\MerchantPortalController;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\ShopAdminController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -26,6 +27,15 @@ Route::post('/login', [AuthController::class, 'login'])
     ->middleware('throttle:login')
     ->name('login.attempt');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+
+// ============================================================================
+// Authenticated Web Push & Live Notification Polling
+// ============================================================================
+Route::middleware('auth')->group(function () {
+    Route::post('/push/subscribe', [PushSubscriptionController::class, 'subscribe'])->name('push.subscribe');
+    Route::post('/push/unsubscribe', [PushSubscriptionController::class, 'unsubscribe'])->name('push.unsubscribe');
+    Route::get('/notifications/poll', [PushSubscriptionController::class, 'poll'])->name('notifications.poll');
+});
 
 // ============================================================================
 // Evopay Hosted Checkout Gateway (/c/{token})
@@ -131,8 +141,11 @@ Route::get('/checkout/cancel', [CheckoutController::class, 'gatewayCancel'])->na
 Route::get('/checkout/success', [CheckoutController::class, 'success'])->name('checkout.success');
 Route::post('/api/shop/webhook', [CheckoutController::class, 'shopWebhook'])->name('shop.evopay.webhook');
 
-// Public Official Receipt Pass (linked from SMS & Email notifications)
+// Public Official Receipt Pass & Customer Reschedule
 Route::get('/receipts/{order:order_number}', [CheckoutController::class, 'showReceipt'])->name('shop.receipt.show');
+Route::post('/receipts/{order:order_number}/reschedule', [CheckoutController::class, 'requestReschedule'])
+    ->middleware('throttle:public-api')
+    ->name('shop.receipt.reschedule');
 
 // Serve PWA assets directly bypassing framework logic
 Route::get('/manifest.json', function () {

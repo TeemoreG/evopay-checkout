@@ -5,9 +5,9 @@ namespace Tests\Feature;
 use App\Models\ApiKey;
 use App\Models\CheckoutSession;
 use App\Models\Merchant;
-use App\Models\NotificationLog;
 use App\Models\Order;
 use App\Models\PickupLocation;
+use App\Models\PushSubscription;
 use App\Models\User;
 use App\Services\TiaraSmsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -125,17 +125,14 @@ class EvopayCheckoutTest extends TestCase
 
         $sms = app(TiaraSmsService::class);
 
-        // Test Kenyan phone number normalization
         $this->assertEquals('254712345678', $sms->normalizePhone('0712345678'));
         $this->assertEquals('254712345678', $sms->normalizePhone('+254 712 345 678'));
         $this->assertNull($sms->normalizePhone('050012345'));
 
-        // Send test SMS
         $res = $sms->sendSms('0712345678', 'Test Evopay SMS notification', 'ref-test-1');
 
         $this->assertTrue($res['success']);
-        
-        // Verify audit log stored in DB
+
         $this->assertDatabaseHas('notification_logs', [
             'channel' => 'sms',
             'recipient' => '254712345678',
@@ -187,5 +184,114 @@ class EvopayCheckoutTest extends TestCase
         $this->assertEquals('confirmed', $fresh->schedule_status);
         $this->assertEquals('Bay 2 ready at 10:00 AM', $fresh->schedule_notes);
         $this->assertNotNull($fresh->schedule_confirmed_at);
+    }
+
+    public function test_authenticated_users_can_subscribe_unsubscribe_and_poll_notifications(): void
+    {
+        $merchantUser = User::create([
+            'name' => 'Merchant User',
+            'email' => 'merchant@hardware.test',
+            'password' => bcrypt('password'),
+            'role' => 'merchant',
+            'merchant_id' => $this->merchant->id,
+        ]);
+
+        $endpoint = 'https://fcm.googleapis.com/fcm/send/example-token-123';
+
+        $this->actingAs($merchantUser)
+            ->postJson('/push/subscribe', [
+                'endpoint' => $endpoint,
+                'keys' => [
+                    'p256dh' => 'test-p256dh-key',
+                    'auth' => 'test-auth-token',
+                ],
+            ])
+            ->assertOk()
+            ->assertJson(['status' => 'subscribed']);
+
+        $this->assertDatabaseHas('push_subscriptions', [
+            'user_id' => $merchantUser->id,
+            'scope' => 'merchant',
+            'merchant_id' => $this->merchant->id,
+            'endpoint_hash' => hash('sha256', $endpoint),
+        ]);
+
+        $this->actingAs($merchantUser)
+            ->getJson('/notifications/poll')
+            ->assertOk()
+            ->assertJsonStructure(['unread_count', 'latest_id', 'items', 'new_items']);
+
+        $this->actingAs($merchantUser)
+            ->postJson('/push/unsubscribe', ['endpoint' => $endpoint])
+            ->assertOk()
+            ->assertJson(['status' => 'unsubscribed']);
+
+        $this->assertSame(0, PushSubscription::count());
+    }
+
+    public function test_customer_can_request_reschedule_and_notifies_shop_admin(): void
+    {
+        $order = Order::create([
+            'order_number' => 'ORD-RESCHED1',
+            'total_amount' => 4500.00,
+            'status' => 'paid',
+            'payment_method' => 'mpesa',
+            'requested_pickup_date' => now()->addDay()->toDateString(),
+            'schedule_status' => 'requested',
+            'items' => [],
+            'customer' => ['name' => 'Grace Wanjiku', 'phone' => '0712345678'],
+            'delivery' => ['method' => 'pickup'],
+        ]);
+
+        $newDate = now()->addDays(4)->toDateString();
+
+        $this->post("/receipts/{$order->order_number}/reschedule", [
+            'requested_pickup_date' => $newDate,
+            'reason' => 'Transport arrives Friday morning',
+        ])->assertRedirect();
+
+        $fresh = $order->fresh();
+        $this->assertEquals('rescheduled_by_customer', $fresh->schedule_status);
+        $this->assertEquals($newDate, $fresh->requested_pickup_date->toDateString());
+
+        $this->assertDatabaseHas('app_notifications', [
+            'scope' => 'shop_admin',
+            'category' => 'schedule',
+        ]);
+    }
+
+    public function test_reconcile_paid_orders_command_fixes_cancelled_card_orders(): void
+    {
+        Order::create([
+            'order_number' => 'ORD-J75SIWVW',
+            'total_amount' => 5.00,
+            'status' => 'cancelled',
+            'payment_method' => 'evopay_gateway',
+            'failure_reason' => 'Cancelled',
+            'items' => [],
+            'customer' => ['name' => 'Card Buyer'],
+            'delivery' => ['method' => 'pickup'],
+        ]);
+
+        CheckoutSession::create([
+            'token' => 'cs_live_cardtest123',
+            'merchant_id' => $this->merchant->id,
+            'merchant_reference' => 'ORD-J75SIWVW',
+            'amount' => 5.00,
+            'currency' => 'KES',
+            'status' => 'paid',
+            'payment_method' => 'card',
+            'paid_at' => now(),
+        ]);
+
+        $this->artisan('orders:reconcile-paid')
+            ->assertExitCode(0);
+
+        $this->assertDatabaseHas('orders', [
+            'order_number' => 'ORD-J75SIWVW',
+            'status' => 'paid',
+            'payment_method' => 'card',
+            'failure_reason' => null,
+        ]);
     }
 }

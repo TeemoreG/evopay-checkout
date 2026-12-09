@@ -89,6 +89,12 @@ return [
         'receipt_endpoint' => env('RECEIPT_SYNC_URL'),
     ],
 
+    'webpush' => [
+        'public_key' => env('VAPID_PUBLIC_KEY'),
+        'private_key' => env('VAPID_PRIVATE_KEY'),
+        'subject' => env('VAPID_SUBJECT', 'mailto:support@evopay.africa'),
+    ],
+
     // Disabled: delivery distance calculation temporarily commented out
     // 'google_maps' => [
     //     'api_key' => env('GOOGLE_MAPS_API_KEY'),

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Events\OrderMilestoneBroadcast;
 use App\Mail\OrderConfirmationMail;
 use App\Models\AppNotification;
 use App\Models\NotificationLog;
@@ -183,6 +182,7 @@ class CheckoutController extends Controller
                 'pickup_location_company' => $location->company_name,
                 'pickup_location_name' => $location->name,
                 'pickup_location_address' => $location->address,
+                'pickup_location_phone' => $location->contact_phone,
                 'latitude' => $location->latitude,
                 'longitude' => $location->longitude,
                 'google_maps_url' => $location->resolved_maps_url ?? $location->google_maps_url,
@@ -413,8 +413,8 @@ class CheckoutController extends Controller
             try {
                 $customerName = $fresh->customer['name'] ?? 'Customer';
                 $amountFormatted = number_format((float) $fresh->total_amount, 0);
-                
-                $notification = AppNotification::notifyAdmin(
+
+                AppNotification::notifyAdmin(
                     'order',
                     'New Paid Order — Confirm Pickup',
                     "{$fresh->order_number} (KSh {$amountFormatted}) paid by {$customerName}. Review and confirm the requested collection date.",
@@ -422,15 +422,8 @@ class CheckoutController extends Controller
                     ['order_number' => $fresh->order_number],
                     'shop_admin'
                 );
-
-                // Broadcast live real-time WebSocket event
-                broadcast(new OrderMilestoneBroadcast(
-                    $fresh,
-                    'New Paid Order',
-                    "{$fresh->order_number} paid. Confirm collection date."
-                ));
             } catch (\Throwable $e) {
-                Log::warning("Admin order in-app notification / broadcast failed for {$fresh->order_number}: " . $e->getMessage());
+                Log::warning("Admin order in-app notification failed for {$fresh->order_number}: " . $e->getMessage());
             }
         }
     }
@@ -498,6 +491,8 @@ class CheckoutController extends Controller
             ? Order::with('pickupLocation')->where('order_number', $orderNumber)->first()
             : null;
 
+        $fallbackPhone = Setting::get('shop_support_phone', '+254 790 200 200');
+
         return Inertia::render('Checkout/Success', [
             'order' => $order ? [
                 'order_number' => $order->order_number,
@@ -513,6 +508,8 @@ class CheckoutController extends Controller
                 'confirmed_pickup_date' => $order->confirmed_pickup_date?->toDateString(),
                 'schedule_status' => $order->schedule_status ?? 'requested',
                 'schedule_notes' => $order->schedule_notes,
+                'pickup_phone' => $order->pickupLocation?->contact_phone
+                    ?? ($order->delivery['pickup_location_phone'] ?? $fallbackPhone),
                 'google_maps_url' => $order->pickupLocation?->resolved_maps_url
                     ?? ($order->delivery['google_maps_url'] ?? null),
                 'created_at' => $order->created_at?->toIso8601String(),
@@ -522,6 +519,12 @@ class CheckoutController extends Controller
 
     public function requestReschedule(Request $request, Order $order)
     {
+        if (!in_array($order->status, ['paid', 'picked_up'], true)) {
+            return redirect()->back()->withErrors([
+                'requested_pickup_date' => 'Only paid orders awaiting collection can be rescheduled.',
+            ]);
+        }
+
         $data = $request->validate([
             'requested_pickup_date' => 'required|date|after_or_equal:today',
             'reason' => 'nullable|string|max:255',
@@ -540,22 +543,15 @@ class CheckoutController extends Controller
         $customerName = $order->customer['name'] ?? 'Customer';
         $formattedDate = date('d M Y', strtotime($data['requested_pickup_date']));
 
-        $notification = AppNotification::notifyAdmin(
+        AppNotification::notifyAdmin(
             'schedule',
             "Reschedule Requested · {$order->order_number}",
-            "{$customerName} requested a new pickup date: {$formattedDate}. Reason: " . ($data['reason'] ?? 'None provided'),
+            "{$customerName} requested a new pickup date: {$formattedDate}. Reason: " . ($data['reason'] ?: 'None provided'),
             '/shop-admin/schedule',
             ['order_number' => $order->order_number],
             'shop_admin'
         );
 
-        // Broadcast real-time WebSocket event
-        broadcast(new OrderMilestoneBroadcast(
-            $order,
-            'Reschedule Requested',
-            "{$customerName} requested a new date: {$formattedDate}."
-        ));
-
-        return redirect()->back()->with('success', 'Reschedule request submitted to depot.');
+        return redirect()->back()->with('success', "Reschedule request submitted for {$formattedDate}. The depot will confirm shortly.");
     }
 }

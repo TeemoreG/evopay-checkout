@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import axios from 'axios';
 import { usePwaInstall } from '../Hooks/usePwaInstall';
+import { useWebPush } from '../Hooks/useWebPush';
 
 const formatTimeAgo = (iso) => {
     if (!iso) return '';
@@ -15,11 +17,68 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
     const { url, props } = usePage();
     const path = url.split('?')[0];
     const [notifOpen, setNotifOpen] = useState(false);
+    const [liveToast, setLiveToast] = useState(null);
     const { canInstall, promptInstall } = usePwaInstall();
 
     const notifications = props.notifications || { unread_count: 0, items: [] };
     const unreadCount = Number(notifications.unread_count || 0);
     const notifItems = notifications.items || [];
+    const latestIdRef = useRef(Number(notifItems[0]?.id || 0));
+
+    const {
+        supported: pushSupported,
+        permission: pushPermission,
+        isSubscribed: pushSubscribed,
+        busy: pushBusy,
+        error: pushError,
+        enablePush,
+        disablePush,
+    } = useWebPush(props.vapid_public_key);
+
+    useEffect(() => {
+        const topId = Number(notifItems[0]?.id || 0);
+        if (topId > latestIdRef.current) {
+            latestIdRef.current = topId;
+        }
+    }, [notifItems]);
+
+    useEffect(() => {
+        const timer = setInterval(async () => {
+            if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+                return;
+            }
+
+            try {
+                const res = await axios.get(`/notifications/poll?since_id=${latestIdRef.current}`);
+                const data = res.data || {};
+                const newestList = data.new_items || [];
+
+                if (newestList.length > 0) {
+                    const top = newestList[0];
+                    latestIdRef.current = Math.max(latestIdRef.current, Number(data.latest_id || top.id || 0));
+
+                    setLiveToast({
+                        title: top.title || 'New Activity',
+                        body: top.body || 'Your merchant wallet has an update.',
+                        action_url: top.action_url || '/merchant',
+                    });
+
+                    router.reload({
+                        only: ['notifications', 'wallet', 'sessions', 'settlements'],
+                        preserveScroll: true,
+                    });
+
+                    setTimeout(() => setLiveToast(null), 6000);
+                } else if (Number(data.latest_id || 0) > latestIdRef.current) {
+                    latestIdRef.current = Number(data.latest_id);
+                }
+            } catch {
+                // Silent fallback
+            }
+        }, 12000);
+
+        return () => clearInterval(timer);
+    }, []);
 
     const isActive = (matchPaths) => {
         return matchPaths.some((p) => {
@@ -130,6 +189,39 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
         <div className="min-h-screen w-full bg-[#F6F7F9] text-gray-900 flex flex-col lg:flex-row antialiased">
             <Head title={title} />
 
+            {/* Live Toast Popup */}
+            {liveToast && (
+                <div
+                    onClick={() => {
+                        if (liveToast.action_url) {
+                            router.visit(liveToast.action_url);
+                            setLiveToast(null);
+                        }
+                    }}
+                    className="fixed top-5 right-4 left-4 sm:left-auto sm:right-5 z-[999] bg-[#14171D] text-white border border-gray-800 rounded-2xl p-4 shadow-2xl sm:max-w-sm cursor-pointer"
+                >
+                    <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-2.5">
+                            <span className="w-2.5 h-2.5 rounded-full bg-[#E05A26] mt-1 flex-shrink-0 animate-pulse" />
+                            <div>
+                                <h4 className="text-xs font-extrabold text-white">{liveToast.title}</h4>
+                                <p className="text-[11px] text-gray-300 mt-0.5 leading-relaxed">{liveToast.body}</p>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                setLiveToast(null);
+                            }}
+                            className="text-gray-400 hover:text-white text-xs font-bold"
+                        >
+                            ✕
+                        </button>
+                    </div>
+                </div>
+            )}
+
             {/* Desktop Sidebar */}
             <aside className="hidden lg:flex w-72 fixed inset-y-0 left-0 bg-white border-r border-gray-200 flex-col justify-between z-30 select-none">
                 <div>
@@ -183,7 +275,6 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                 </div>
 
                 <div className="p-4 space-y-2 border-t border-gray-200">
-                    {/* Native Desktop/Browser PWA Install Button */}
                     {canInstall && (
                         <button
                             type="button"
@@ -213,7 +304,7 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                 </div>
             </aside>
 
-            {/* Native Mobile App Header in Evopay Orange (Merges seamlessly with Android's Orange Status Bar) */}
+            {/* Native Mobile App Header in Evopay Orange */}
             <header
                 className="lg:hidden sticky top-0 z-30 w-full bg-[#E05A26] text-white h-14 px-4 flex items-center justify-between flex-shrink-0 shadow-[0_2px_8px_rgba(224,90,38,0.2)]"
                 style={{ paddingTop: 'env(safe-area-inset-top)' }}
@@ -314,6 +405,51 @@ export default function MerchantLayout({ children, title = 'Evopay Wallet', merc
                                 </button>
                             </div>
                         </div>
+
+                        {/* Push Notification Toggle inside Merchant Drawer */}
+                        {pushSupported && (
+                            <div className="px-5 py-3 bg-gray-50 border-b border-gray-100 flex items-center justify-between gap-2">
+                                {pushSubscribed ? (
+                                    <>
+                                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700">
+                                            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                                            Device push alerts enabled
+                                        </span>
+                                        <button
+                                            type="button"
+                                            disabled={pushBusy}
+                                            onClick={disablePush}
+                                            className="text-[11px] font-bold text-gray-500 hover:text-red-600 cursor-pointer"
+                                        >
+                                            {pushBusy ? '...' : 'Turn off'}
+                                        </button>
+                                    </>
+                                ) : pushPermission === 'denied' ? (
+                                    <span className="text-[11px] text-red-600 font-semibold">
+                                        Notifications are blocked in your browser/app settings.
+                                    </span>
+                                ) : (
+                                    <>
+                                        <span className="text-[11px] font-semibold text-gray-600">
+                                            Receive instant payment push alerts
+                                        </span>
+                                        <button
+                                            type="button"
+                                            disabled={pushBusy}
+                                            onClick={enablePush}
+                                            className="bg-[#E05A26] hover:bg-[#c94d1d] text-white text-[11px] font-bold px-3 py-1.5 rounded-xl transition cursor-pointer flex-shrink-0"
+                                        >
+                                            {pushBusy ? 'Enabling...' : 'Enable Push'}
+                                        </button>
+                                    </>
+                                )}
+                            </div>
+                        )}
+                        {pushError && (
+                            <div className="px-5 py-2 bg-red-50 text-[11px] font-semibold text-red-700 border-b border-red-100">
+                                {pushError}
+                            </div>
+                        )}
 
                         <div className="max-h-[60vh] overflow-y-auto divide-y divide-gray-100">
                             {notifItems.length === 0 ? (

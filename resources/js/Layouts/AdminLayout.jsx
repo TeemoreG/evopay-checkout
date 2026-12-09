@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import axios from 'axios';
+import { useWebPush } from '../Hooks/useWebPush';
 
 const formatTimeAgo = (iso) => {
     if (!iso) return '';
@@ -20,38 +22,73 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
     const unreadCount = Number(notifications.unread_count || 0);
     const notifItems = notifications.items || [];
 
+    const latestIdRef = useRef(Number(notifItems[0]?.id || 0));
+
+    const {
+        supported: pushSupported,
+        permission: pushPermission,
+        isSubscribed: pushSubscribed,
+        busy: pushBusy,
+        error: pushError,
+        enablePush,
+        disablePush,
+    } = useWebPush(props.vapid_public_key);
+
     const isShopWorkspace =
         workspace === 'shop' || url.startsWith('/shop-admin');
 
     const notifPrefix = isShopWorkspace ? '/shop-admin' : '/admin';
-    const channelName = isShopWorkspace ? 'shop-admin.notifications' : 'admin.notifications';
 
-    // Real-Time WebSocket Listener (Laravel Echo / Pusher / Reverb)
     useEffect(() => {
-        if (typeof window === 'undefined' || !window.Echo) return;
-
-        try {
-            const channel = window.Echo.private(channelName);
-            channel.listen('.order.milestone', (e) => {
-                setLiveToast({
-                    title: e.eventTitle || 'New Alert',
-                    body: e.eventBody || 'You have a new update.',
-                });
-                // Auto reload Inertia props to sync notification count & table data
-                router.reload({ only: ['notifications', 'orders'] });
-
-                setTimeout(() => {
-                    setLiveToast(null);
-                }, 6000);
-            });
-
-            return () => {
-                window.Echo.leave(channelName);
-            };
-        } catch (err) {
-            console.warn('Echo listener warning:', err);
+        const topId = Number(notifItems[0]?.id || 0);
+        if (topId > latestIdRef.current) {
+            latestIdRef.current = topId;
         }
-    }, [channelName]);
+    }, [notifItems]);
+
+    // Lightweight cPanel-compatible polling for instant live toasts & prop refresh
+    useEffect(() => {
+        let timer = null;
+
+        const checkNewAlerts = async () => {
+            if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+                return;
+            }
+
+            try {
+                const res = await axios.get(`/notifications/poll?since_id=${latestIdRef.current}`);
+                const data = res.data || {};
+                const newestList = data.new_items || [];
+
+                if (newestList.length > 0) {
+                    const top = newestList[0];
+                    latestIdRef.current = Math.max(latestIdRef.current, Number(data.latest_id || top.id || 0));
+
+                    setLiveToast({
+                        title: top.title || 'New Alert',
+                        body: top.body || 'You have a new update.',
+                        action_url: top.action_url || null,
+                    });
+
+                    router.reload({
+                        only: isShopWorkspace ? ['notifications', 'orders'] : ['notifications'],
+                        preserveScroll: true,
+                    });
+
+                    setTimeout(() => {
+                        setLiveToast(null);
+                    }, 6000);
+                } else if (Number(data.latest_id || 0) > latestIdRef.current) {
+                    latestIdRef.current = Number(data.latest_id);
+                }
+            } catch {
+                // Silent fallback if offline or session expired
+            }
+        };
+
+        timer = setInterval(checkNewAlerts, 12000);
+        return () => clearInterval(timer);
+    }, [isShopWorkspace]);
 
     const isRouteActive = (pattern) => {
         if (pattern === '/admin') return url === '/admin' || url === '/admin/merchants';
@@ -155,7 +192,6 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
     const SidebarContent = () => (
         <div className="flex flex-col h-full justify-between bg-white select-none">
             <div>
-                {/* Brand Header */}
                 <div className="px-4 py-3.5 border-b border-slate-200/80 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                         <img
@@ -192,7 +228,6 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
                     </button>
                 </div>
 
-                {/* Nav Links */}
                 <div className="p-2.5 space-y-0.5">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 py-1.5">
                         {isShopWorkspace ? 'Logistics & Store' : 'Platform Core'}
@@ -218,7 +253,6 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
                 </div>
             </div>
 
-            {/* Clean Footer */}
             <div className="p-3 border-t border-slate-200/80 space-y-1.5">
                 {isShopWorkspace && (
                     <Link
@@ -249,9 +283,17 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
         <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col lg:flex-row antialiased text-[13px]">
             <Head title={title} />
 
-            {/* Live WebSocket Toast Alert (Top-Right Popup) */}
+            {/* Live Toast Alert (Top-Right Popup) */}
             {liveToast && (
-                <div className="fixed top-5 right-5 z-[999] bg-slate-900 text-white border border-slate-700 rounded-2xl p-4 shadow-2xl max-w-sm w-full animate-in slide-in-from-top-4 duration-200">
+                <div
+                    onClick={() => {
+                        if (liveToast.action_url) {
+                            router.visit(liveToast.action_url);
+                            setLiveToast(null);
+                        }
+                    }}
+                    className="fixed top-5 right-5 z-[999] bg-slate-900 text-white border border-slate-700 rounded-2xl p-4 shadow-2xl max-w-sm w-full cursor-pointer"
+                >
                     <div className="flex items-start justify-between gap-3">
                         <div className="flex items-start gap-2.5">
                             <span className="w-2.5 h-2.5 rounded-full bg-[#E05A26] mt-1 flex-shrink-0 animate-pulse" />
@@ -262,7 +304,10 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
                         </div>
                         <button
                             type="button"
-                            onClick={() => setLiveToast(null)}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                setLiveToast(null);
+                            }}
                             className="text-slate-400 hover:text-white text-xs font-bold"
                         >
                             ✕
@@ -367,7 +412,52 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
                             </div>
                         </div>
 
-                        <div className="max-h-[65vh] sm:max-h-96 overflow-y-auto divide-y divide-slate-100">
+                        {/* Device Push Notification Controls */}
+                        {pushSupported && (
+                            <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between gap-2">
+                                {pushSubscribed ? (
+                                    <>
+                                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700">
+                                            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                                            Device push alerts enabled
+                                        </span>
+                                        <button
+                                            type="button"
+                                            disabled={pushBusy}
+                                            onClick={disablePush}
+                                            className="text-[11px] font-bold text-slate-500 hover:text-rose-600 cursor-pointer"
+                                        >
+                                            {pushBusy ? '...' : 'Turn off'}
+                                        </button>
+                                    </>
+                                ) : pushPermission === 'denied' ? (
+                                    <span className="text-[11px] text-rose-600 font-semibold">
+                                        Browser notifications are blocked in site settings.
+                                    </span>
+                                ) : (
+                                    <>
+                                        <span className="text-[11px] font-semibold text-slate-600">
+                                            Get alerts even when browser is closed
+                                        </span>
+                                        <button
+                                            type="button"
+                                            disabled={pushBusy}
+                                            onClick={enablePush}
+                                            className="bg-[#E05A26] hover:bg-[#CF501D] text-white text-[11px] font-bold px-3 py-1.5 rounded-lg transition cursor-pointer flex-shrink-0"
+                                        >
+                                            {pushBusy ? 'Enabling...' : 'Enable Push'}
+                                        </button>
+                                    </>
+                                )}
+                            </div>
+                        )}
+                        {pushError && (
+                            <div className="px-4 py-2 bg-rose-50 text-[11px] font-semibold text-rose-700 border-b border-rose-100">
+                                {pushError}
+                            </div>
+                        )}
+
+                        <div className="max-h-[60vh] sm:max-h-96 overflow-y-auto divide-y divide-slate-100">
                             {notifItems.length === 0 ? (
                                 <div className="p-10 text-center text-xs text-slate-400">
                                     No alerts right now.

@@ -20,6 +20,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'google_maps_key' => config('services.google_maps.api_key'),
+            'vapid_public_key' => config('services.webpush.public_key'),
             'notifications' => fn () => $this->resolveNotifications($request),
         ];
     }

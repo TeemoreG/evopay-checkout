@@ -107,7 +107,7 @@ function RevolutReceiveIcon({ className = 'w-5 h-5' }) {
 
 export default function MerchantDashboard({ merchant, stats, wallet = {}, sessions = [], settlements = [] }) {
     const [transactionsOpen, setTransactionsOpen] = useState(true);
-    const [statusFilter, setStatusFilter] = useState('all');
+    const [statusFilter, setStatusFilter] = useState('settled');
     const [showFilters, setShowFilters] = useState(false);
     const [search, setSearch] = useState('');
     const [showBalance, setShowBalance] = useState(true);
@@ -121,7 +121,6 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
     const cleanSlug = (merchant.slug || 'account').toUpperCase().replace(/[^A-Z0-9]/g, '');
     const virtualAccountId = `EVP-${cleanSlug}`;
 
-    // Auto-hide "Welcome back" greeting after login
     const welcomeStorageKey = `evopay_welcome_seen_${cleanSlug}`;
     const [showWelcome, setShowWelcome] = useState(() => {
         try {
@@ -200,13 +199,16 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
     }, [sessions]);
 
     const unifiedFeed = useMemo(() => {
-        const sessionItems = sessions
-        .filter(s => ['paid', 'refunded', 'failed'].includes(s.status))
-        .map((s) => {
-            const kind = s.status === 'paid' ? 'money_in' : s.status;
+        const sessionItems = sessions.map((s) => {
+            const expired = isSessionExpired(s);
+            const effectiveStatus = expired ? 'expired' : s.status;
+            const isPaymentLink = s.metadata?.source === 'payment_link';
+            const kind = s.status === 'paid' ? 'money_in' : effectiveStatus;
+
             return {
                 uid: `ses-${s.id}`,
                 recordType: 'session',
+                isPaymentLink,
                 kind,
                 id: s.id,
                 title: s.customer?.name || s.metadata?.title || s.merchant_reference,
@@ -271,11 +273,17 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
     }, [unifiedFeed, stats]);
 
     const filteredFeed = unifiedFeed.filter((item) => {
-        if (statusFilter === 'money_in' && item.kind !== 'money_in') return false;
-        if (statusFilter === 'pay_links' && !item.isPaymentLink) return false;
-        if (statusFilter === 'withdraw' && item.kind !== 'withdraw') return false;
-        if (statusFilter === 'pending' && item.status !== 'pending') return false;
-        if (statusFilter === 'refunded' && item.kind !== 'refunded') return false;
+        if (statusFilter === 'settled') {
+            if (!['money_in', 'withdraw', 'refunded', 'failed'].includes(item.kind)) return false;
+        } else if (statusFilter === 'money_in' && item.kind !== 'money_in') {
+            return false;
+        } else if (statusFilter === 'withdraw' && item.kind !== 'withdraw') {
+            return false;
+        } else if (statusFilter === 'pending' && !['pending', 'expired'].includes(item.status)) {
+            return false;
+        } else if (statusFilter === 'refunded' && item.kind !== 'refunded') {
+            return false;
+        }
 
         const q = search.trim().toLowerCase();
         if (!q) return true;
@@ -373,7 +381,6 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
             {/* VIRTUAL CARD + LEDGER SUMMARY */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
                 <div className="lg:col-span-7 bg-[#14171D] text-white rounded-3xl p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden border border-gray-800 shadow-sm">
-                    {/* Subtle ambient glow */}
                     <div className="pointer-events-none absolute -top-20 -right-20 w-52 h-52 rounded-full bg-[#E45C25]/15 blur-2xl" />
 
                     <div className="relative flex items-start justify-between gap-3">
@@ -578,7 +585,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                 </div>
             </section>
 
-            {/* MODERN MOBILE APP-STYLE TRANSACTIONS FEED */}
+            {/* TRANSACTIONS FEED */}
             <section className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                     <button
@@ -586,7 +593,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                         onClick={() => setTransactionsOpen((v) => !v)}
                         className="flex items-center gap-2 text-left cursor-pointer"
                     >
-                        <h2 className="text-base sm:text-lg font-extrabold text-gray-900 tracking-tight">Transaction</h2>
+                        <h2 className="text-base sm:text-lg font-extrabold text-gray-900 tracking-tight">Transactions</h2>
                         <svg
                             className={`w-4 h-4 text-gray-400 transition-transform ${transactionsOpen ? 'rotate-180' : ''}`}
                             fill="none"
@@ -598,7 +605,6 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                         </svg>
                     </button>
 
-                    {/* CSV & Filter Feature Commented Out For Now
                     {transactionsOpen && (
                         <div className="flex items-center gap-2">
                             <button
@@ -632,19 +638,17 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                             </button>
                         </div>
                     )}
-                    */}
                 </div>
 
-                {/* Filter Pills & Search Commented Out For Now
                 {transactionsOpen && (
                     <div className="flex items-center gap-1.5 overflow-x-auto pb-1 px-0.5">
                         {[
-                            { key: 'all', label: 'All' },
+                            { key: 'settled', label: 'Successful' },
                             { key: 'money_in', label: 'Money In' },
-                            { key: 'pay_links', label: 'Pay Links' },
                             { key: 'withdraw', label: 'Withdraw' },
-                            { key: 'pending', label: 'Pending' },
                             { key: 'refunded', label: 'Refunded' },
+                            { key: 'pending', label: 'Pending / Expired' },
+                            { key: 'all', label: 'All' },
                         ].map((tab) => (
                             <button
                                 key={tab.key}
@@ -674,13 +678,12 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                         />
                     </div>
                 )}
-                */}
 
                 {transactionsOpen && (
                     <div className="space-y-4">
                         {groupedFeed.length === 0 ? (
                             <div className="bg-white rounded-3xl border border-gray-200 p-12 text-center text-xs text-gray-500 shadow-xs">
-                                No transactions yet.
+                                No transactions match this filter.
                             </div>
                         ) : (
                             groupedFeed.map((group) => (
@@ -695,6 +698,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                                             const isWithdraw = item.kind === 'withdraw';
                                             const isRefunded = item.kind === 'refunded';
                                             const isExpired = item.kind === 'expired';
+                                            const isFailed = item.kind === 'failed';
                                             const isPendingPayLink = item.isPaymentLink && item.status === 'pending';
 
                                             const paymentLogo = resolvePaymentLogo(
@@ -707,11 +711,13 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                                                     ? `Withdraw (${item.status})`
                                                     : isRefunded
                                                         ? 'Refunded'
-                                                        : item.isPaymentLink
-                                                            ? `Pay Link · ${isExpired ? 'Expired' : 'Pending'}`
-                                                            : isExpired
-                                                                ? 'Expired'
-                                                                : 'Pending';
+                                                        : isFailed
+                                                            ? 'Failed'
+                                                            : item.isPaymentLink
+                                                                ? `Pay Link · ${isExpired ? 'Expired' : 'Pending'}`
+                                                                : isExpired
+                                                                    ? 'Expired'
+                                                                    : 'Pending';
 
                                             return (
                                                 <div
@@ -748,7 +754,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                                                             <div className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 ${
                                                                 isMoneyIn
                                                                     ? 'bg-emerald-50 text-emerald-600'
-                                                                    : isWithdraw
+                                                                    : isWithdraw || isFailed
                                                                         ? 'bg-red-50 text-red-600'
                                                                         : isRefunded
                                                                             ? 'bg-purple-50 text-purple-600'
@@ -784,7 +790,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                                                             className={`font-extrabold text-sm sm:text-base ${
                                                                 isMoneyIn
                                                                     ? 'text-emerald-600'
-                                                                    : isWithdraw
+                                                                    : isWithdraw || isFailed
                                                                         ? 'text-red-600'
                                                                         : isRefunded
                                                                             ? 'text-purple-600'
