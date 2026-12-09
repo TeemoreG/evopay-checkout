@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, router } from '@inertiajs/react';
 import MerchantLayout from '../../Layouts/MerchantLayout';
-
-const formatMoney = (amount) =>
-    Number(amount || 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import WalletOverview, {
+    PayLinkIllustration,
+    RevolutReceiveIcon,
+    RevolutSendIcon,
+    formatMoney,
+    resolvePaymentLogo,
+} from '../../Components/Merchant/WalletOverview';
+import TransactionDetailModal from '../../Components/Merchant/TransactionDetailModal';
 
 const toLocalYmd = (input) => {
     if (!input) return '';
@@ -49,72 +53,6 @@ const formatRevolutDate = (iso) => {
     return `${d.toLocaleDateString('en-KE', { day: 'numeric', month: 'short' })} · ${timeStr}`;
 };
 
-const PAYMENT_LOGOS = {
-    mpesa: {
-        src: 'https://res.cloudinary.com/dvqjgbdhp/image/upload/v1795000028/1_q6VZ_q0WIism6TgZ9kBIWQ_km524l.png',
-        alt: 'M-Pesa',
-    },
-    card: {
-        src: 'https://res.cloudinary.com/dvqjgbdhp/image/upload/v1795000459/visa_mx9x3z.jpg',
-        alt: 'Visa / Mastercard',
-    },
-    airtel: {
-        src: 'https://res.cloudinary.com/dvqjgbdhp/image/upload/v1795000336/Airtel-Money-Logo_zhsldw.png',
-        alt: 'Airtel Money',
-    },
-};
-
-const resolvePaymentLogo = (method) => {
-    const m = (method || '').toLowerCase().trim();
-    if (!m) return null;
-    if (m.includes('mpesa') || m.includes('m-pesa')) return PAYMENT_LOGOS.mpesa;
-    if (m.includes('airtel')) return PAYMENT_LOGOS.airtel;
-    if (m.includes('card') || m.includes('visa') || m.includes('mastercard') || m.includes('mpgs')) return PAYMENT_LOGOS.card;
-    return null;
-};
-
-function PayLinkIllustration({ className = 'w-11 h-11', gradId = 'evopayDashPayLinkGrad' }) {
-    return (
-        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
-            <defs>
-                <linearGradient id={gradId} x1="7" y1="22" x2="38" y2="42" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stopColor="#E45C25" />
-                    <stop offset="100%" stopColor="#F48356" />
-                </linearGradient>
-            </defs>
-            <circle cx="34" cy="30" r="24" fill="#FFF1EB" />
-            <rect x="27" y="10" width="24" height="44" rx="5" fill="#14171D" />
-            <rect x="29.5" y="12.5" width="19" height="39" rx="3.2" fill="#F8FAFC" />
-            <rect x="35.5" y="14.5" width="7" height="1.8" rx="0.9" fill="#14171D" />
-            <rect x="7" y="22" width="31" height="20" rx="3.5" fill={`url(#${gradId})`} />
-            <rect x="7" y="26.5" width="31" height="4" fill="#14171D" fillOpacity="0.9" />
-            <rect x="10.5" y="34" width="11" height="2" rx="1" fill="#FFFFFF" fillOpacity="0.95" />
-            <circle cx="41" cy="39" r="10.5" fill="#FFFFFF" stroke="#E5E7EB" strokeWidth="1" />
-            <path d="M39.5 36.2h-2.3a2.8 2.8 0 000 5.6h2.3" stroke="#E45C25" strokeWidth="2.5" strokeLinecap="round" />
-            <path d="M42.5 36.2h2.3a2.8 2.8 0 010 5.6h-2.3" stroke="#14171D" strokeWidth="2.5" strokeLinecap="round" />
-            <path d="M38.5 39h5" stroke="#E45C25" strokeWidth="2.5" strokeLinecap="round" />
-        </svg>
-    );
-}
-
-function RevolutSendIcon({ className = 'w-5 h-5' }) {
-    return (
-        <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 3L3 10.5l7.5 3L13.5 21L21 3z" />
-            <path d="M21 3l-10.5 10.5" />
-        </svg>
-    );
-}
-
-function RevolutReceiveIcon({ className = 'w-5 h-5' }) {
-    return (
-        <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M3 21L21 13.5l-7.5-3L10.5 3L3 21z" />
-            <path d="M3 21l10.5-10.5" />
-        </svg>
-    );
-}
-
 export default function MerchantDashboard({ merchant, stats, wallet = {}, sessions = [], settlements = [] }) {
     const [transactionsOpen, setTransactionsOpen] = useState(true);
     const [statusFilter, setStatusFilter] = useState('settled');
@@ -124,12 +62,9 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
     const [dateTo, setDateTo] = useState('');
     const [showBalance, setShowBalance] = useState(true);
     const [selectedItem, setSelectedItem] = useState(null);
-    const [refundTarget, setRefundTarget] = useState(null);
-    const [refundReason, setRefundReason] = useState('');
     const [copiedId, setCopiedId] = useState(false);
     const [copiedLinkUid, setCopiedLinkUid] = useState(null);
 
-    const availableBalance = Number(wallet.available_balance || 0);
     const cleanSlug = (merchant.slug || 'account').toUpperCase().replace(/[^A-Z0-9]/g, '');
     const virtualAccountId = `EVP-${cleanSlug}`;
 
@@ -352,24 +287,6 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
         return groups;
     }, [filteredFeed]);
 
-    const confirmRefund = (e) => {
-        e.preventDefault();
-        if (!refundTarget) return;
-
-        router.post(
-            `/merchant/sessions/${refundTarget.id}/refund`,
-            { reason: refundReason },
-            {
-                preserveScroll: true,
-                onSuccess: () => {
-                    setRefundTarget(null);
-                    setSelectedItem(null);
-                    setRefundReason('');
-                },
-            }
-        );
-    };
-
     const exportCsv = () => {
         const rows = [
             ['Type', 'Title', 'Reference', 'Amount', 'Currency', 'Channel / Method', 'Receipt / Destination', 'Status', 'Date'],
@@ -398,10 +315,6 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
 
     const hasActiveFilter = Boolean(search || dateFrom || dateTo);
 
-    const selectedLogo = selectedItem
-        ? resolvePaymentLogo(selectedItem.payment_method || selectedItem.channel || selectedItem.raw?.metadata?.payment_method)
-        : null;
-
     return (
         <MerchantLayout title={`${merchant.name} — Evopay Wallet`} merchant={merchant}>
             {/* CLEAN MOBILE GREETING HEADER (auto-hides smoothly after login) */}
@@ -420,232 +333,55 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                 </section>
             )}
 
-            {/* VIRTUAL CARD + LEDGER SUMMARY */}
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                <div className="lg:col-span-7 bg-[#14171D] text-white rounded-3xl p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden border border-gray-800 shadow-sm">
-                    <div className="pointer-events-none absolute -top-20 -right-20 w-52 h-52 rounded-full bg-[#E45C25]/15 blur-2xl" />
-
-                    <div className="relative flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                            <span className="text-[11px] font-medium text-gray-400 block">
-                                Virtual Account
-                            </span>
-                            <div className="flex items-center gap-2 mt-0.5">
-                                <span className="font-mono text-xs sm:text-sm font-semibold tracking-wider text-gray-200 truncate">
-                                    {virtualAccountId}
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={copyVirtualId}
-                                    className="p-1 rounded-md text-gray-400 hover:text-[#E45C25] hover:bg-white/10 transition cursor-pointer flex-shrink-0"
-                                    title="Copy Virtual Account ID"
-                                >
-                                    {copiedId ? (
-                                        <span className="text-[10px] font-bold text-emerald-400 px-1">Copied</span>
-                                    ) : (
-                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75" />
-                                        </svg>
-                                    )}
-                                </button>
-                            </div>
-                        </div>
-
-                        <img
-                            src="/images/Transparent%20logo.png"
-                            alt="Evopay"
-                            className="h-7 sm:h-8 w-auto object-contain flex-shrink-0"
-                        />
-                    </div>
-
-                    <div className="relative my-3 h-12 w-full">
-                        <svg viewBox="0 0 240 48" preserveAspectRatio="none" className="w-full h-full">
-                            <defs>
-                                <linearGradient id="evopayCardChart" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.22" />
-                                    <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.0" />
-                                </linearGradient>
-                            </defs>
-                            <path d={sparklinePoints.area} fill="url(#evopayCardChart)" />
-                            <path d={sparklinePoints.line} fill="none" stroke="#FFFFFF" strokeOpacity="0.7" strokeWidth="1.6" />
-                        </svg>
-                    </div>
-
-                    <div className="relative flex items-end justify-between gap-3">
-                        <div className="min-w-0">
-                            <span className="text-[11px] text-gray-400 block">
-                                Available Balance
-                            </span>
-                            <div className="flex items-center gap-2.5 mt-0.5">
-                                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white truncate">
-                                    {showBalance ? `${formatMoney(availableBalance)} KES` : '•••••• KES'}
-                                </h1>
-
-                                <button
-                                    type="button"
-                                    onClick={() => setShowBalance((v) => !v)}
-                                    className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-gray-200 transition cursor-pointer flex-shrink-0"
-                                    title={showBalance ? 'Hide balance' : 'Check balance'}
-                                >
-                                    {showBalance ? (
-                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
-                                        </svg>
-                                    ) : (
-                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                        </svg>
-                                    )}
-                                </button>
-                            </div>
-                        </div>
-
-                        <span className="bg-white text-gray-900 text-[10px] font-bold px-3 py-1 rounded-full flex-shrink-0">
-                            Primary
-                        </span>
-                    </div>
-                </div>
-
-                <div className="lg:col-span-5 bg-white rounded-3xl border border-gray-200 p-5 flex flex-col justify-between gap-4 shadow-xs">
-                    <div className="space-y-2.5 text-xs">
-                        <div className="flex items-center justify-between">
-                            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                                <svg className="w-3.5 h-3.5 text-[#E45C25]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
-                                </svg>
-                                <span>Wallet Ledger</span>
-                            </span>
-                            <span className="text-[11px] font-semibold text-gray-500">
-                                {stats.paid_count || 0} paid txns
-                            </span>
-                        </div>
-
-                        <div className="flex justify-between py-1.5 border-b border-gray-100">
-                            <span className="text-gray-500">Gross Collected</span>
-                            <span className="font-bold text-gray-900">
-                                {showBalance ? `${formatMoney(wallet.gross_volume || 0)} KES` : '••••••'}
-                            </span>
-                        </div>
-                        <div className="flex justify-between py-1.5 border-b border-gray-100">
-                            <span className="text-gray-500">Fees ({merchant.fee_percent}%)</span>
-                            <span className="font-semibold text-gray-700">
-                                {showBalance ? `− ${formatMoney(wallet.total_fees || 0)} KES` : '••••••'}
-                            </span>
-                        </div>
-                        <div className="flex justify-between py-1.5 border-b border-gray-100">
-                            <span className="text-gray-500">Withdrawn</span>
-                            <span className="font-semibold text-gray-700">
-                                {showBalance ? `− ${formatMoney(wallet.total_withdrawn || 0)} KES` : '••••••'}
-                            </span>
-                        </div>
-                        <div className="flex justify-between py-1">
-                            <span className="text-gray-500">Refunded</span>
-                            <span className="font-semibold text-purple-700">
-                                {showBalance ? `− ${formatMoney(wallet.total_refunded || 0)} KES` : '••••••'}
-                            </span>
-                        </div>
-                    </div>
-
-                    <Link
-                        href="/merchant/payouts"
-                        style={{ WebkitTapHighlightColor: 'transparent' }}
-                        className="w-full bg-[#E45C25] hover:bg-[#CF501D] text-white font-bold text-xs py-3.5 px-4 rounded-2xl transition flex items-center justify-center gap-2 active:scale-95 shadow-sm"
-                    >
-                        <RevolutSendIcon className="w-4 h-4" />
-                        <span>Withdraw to M-Pesa / Bank</span>
-                    </Link>
-                </div>
-            </section>
-
-            {/* ACTION TILES */}
-            <section className="grid grid-cols-3 gap-2.5 sm:gap-3">
-                <Link
-                    href="/merchant/payouts"
-                    style={{ WebkitTapHighlightColor: 'transparent' }}
-                    className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-3xl p-4 flex flex-col items-center justify-between text-center gap-2 transition active:scale-95 shadow-xs"
-                >
-                    <div className="w-11 h-11 rounded-full bg-gray-100 text-gray-900 flex items-center justify-center">
-                        <RevolutSendIcon className="w-5 h-5" />
-                    </div>
-                    <span className="text-xs font-bold text-gray-800 leading-tight">Withdraw</span>
-                </Link>
-
-                <Link
-                    href="/merchant/links"
-                    style={{ WebkitTapHighlightColor: 'transparent' }}
-                    className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-3xl p-4 flex flex-col items-center justify-between text-center gap-2 transition active:scale-95 shadow-xs"
-                >
-                    <div className="w-11 h-11 flex items-center justify-center">
-                        <PayLinkIllustration className="w-11 h-11" gradId="evopayDashPayLinkGrad" />
-                    </div>
-                    <span className="text-xs font-bold text-gray-800 leading-tight">Pay Link</span>
-                </Link>
-
-                <Link
-                    href="/merchant/profile"
-                    style={{ WebkitTapHighlightColor: 'transparent' }}
-                    className="bg-white border border-gray-200 hover:border-[#E45C25] rounded-3xl p-4 flex flex-col items-center justify-between text-center gap-2 transition active:scale-95 shadow-xs"
-                >
-                    <div className="w-11 h-11 rounded-full bg-gray-100 text-gray-900 flex items-center justify-center">
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
-                        </svg>
-                    </div>
-                    <span className="text-xs font-bold text-gray-800 leading-tight">Support</span>
-                </Link>
-            </section>
-
-            {/* BUSINESS PULSE STRIP */}
-            <section className="grid grid-cols-3 gap-2.5 sm:gap-3">
-                <div className="bg-white rounded-2xl border border-gray-200 p-3.5 shadow-2xs">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">
-                        Collected Today
-                    </span>
-                    <p className="text-xs sm:text-sm font-extrabold text-emerald-600 mt-1 truncate">
-                        {showBalance ? `+ ${formatMoney(pulseMetrics.todayTotal)}` : '••••••'}
-                    </p>
-                </div>
-
-                <div className="bg-white rounded-2xl border border-gray-200 p-3.5 shadow-2xs">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">
-                        Pending Inflow
-                    </span>
-                    <p className="text-xs sm:text-sm font-extrabold text-amber-600 mt-1 truncate">
-                        {showBalance ? `${formatMoney(pulseMetrics.pendingTotal)}` : '••••••'}
-                    </p>
-                </div>
-
-                <div className="bg-white rounded-2xl border border-gray-200 p-3.5 shadow-2xs">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">
-                        Conversion
-                    </span>
-                    <p className="text-xs sm:text-sm font-extrabold text-gray-900 mt-1">
-                        {pulseMetrics.successRate}%
-                        <span className="text-[10px] font-medium text-gray-400 ml-1">paid</span>
-                    </p>
-                </div>
-            </section>
+            <WalletOverview
+                merchant={merchant}
+                stats={stats}
+                wallet={wallet}
+                virtualAccountId={virtualAccountId}
+                copiedId={copiedId}
+                onCopyVirtualId={copyVirtualId}
+                sparklinePoints={sparklinePoints}
+                showBalance={showBalance}
+                onToggleBalance={() => setShowBalance((v) => !v)}
+                pulseMetrics={pulseMetrics}
+            />
 
             {/* TRANSACTIONS FEED */}
             <section className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                    <button
-                        type="button"
-                        onClick={() => setTransactionsOpen((v) => !v)}
-                        className="flex items-center gap-2 text-left cursor-pointer"
-                    >
-                        <h2 className="text-base sm:text-lg font-extrabold text-gray-900 tracking-tight">Transactions</h2>
-                        <svg
-                            className={`w-4 h-4 text-gray-400 transition-transform ${transactionsOpen ? 'rotate-180' : ''}`}
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.2"
-                            viewBox="0 0 24 24"
+                    <div className="flex items-center gap-3">
+                        <h2 className="text-base sm:text-lg font-extrabold text-gray-900 tracking-tight">
+                            Transactions
+                        </h2>
+
+                        {/* Mobile-App Pill Toggle Switch */}
+                        <button
+                            type="button"
+                            role="switch"
+                            aria-checked={transactionsOpen}
+                            onClick={() => setTransactionsOpen((v) => !v)}
+                            style={{ WebkitTapHighlightColor: 'transparent' }}
+                            className="inline-flex items-center gap-2 cursor-pointer select-none group"
+                            title={transactionsOpen ? 'Hide transactions' : 'Show transactions'}
                         >
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                        </svg>
-                    </button>
+                            <span
+                                className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors duration-200 ease-in-out ${
+                                    transactionsOpen
+                                        ? 'bg-[#E45C25] shadow-[inset_0_1px_2px_rgba(0,0,0,0.12)]'
+                                        : 'bg-gray-300'
+                                }`}
+                            >
+                                <span
+                                    className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-1 ring-black/5 transition-transform duration-200 ease-in-out ${
+                                        transactionsOpen ? 'translate-x-[22px]' : 'translate-x-[2px]'
+                                    }`}
+                                />
+                            </span>
+                            <span className="text-[11px] font-bold text-gray-500 group-hover:text-gray-800 transition">
+                                {transactionsOpen ? 'On' : 'Off'}
+                            </span>
+                        </button>
+                    </div>
 
                     {transactionsOpen && (
                         <div className="flex items-center gap-2">
@@ -682,6 +418,12 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                     )}
                 </div>
 
+                {!transactionsOpen && (
+                    <div className="bg-white rounded-3xl border border-dashed border-gray-200 px-5 py-6 text-center text-xs text-gray-400">
+                        Transaction feed is hidden. Flip the switch above to view activity.
+                    </div>
+                )}
+
                 {transactionsOpen && (
                     <div className="flex items-center gap-1.5 overflow-x-auto pb-1 px-0.5">
                         {[
@@ -699,7 +441,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                                 style={{ WebkitTapHighlightColor: 'transparent' }}
                                 className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer active:scale-95 ${
                                     statusFilter === tab.key
-                                        ? 'bg-[#14171D] text-white shadow-2xs'
+                                        ? 'bg-[#14171D] text-white shadow-xs'
                                         : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
                                 }`}
                             >
@@ -788,7 +530,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                         <div className="bg-white rounded-3xl border border-gray-200 shadow-xs overflow-hidden divide-y divide-gray-100">
                             {groupedFeed.map((group) => (
                                 <div key={group.label}>
-                                    <div className="bg-gray-50/80 px-4 sm:px-5 py-2 border-b border-gray-100">
+                                    <div className="bg-gray-50/90 px-4 sm:px-5 py-2 border-b border-gray-100">
                                         <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
                                             {group.label}
                                         </p>
@@ -826,7 +568,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                                                     key={item.uid}
                                                     onClick={() => setSelectedItem(item)}
                                                     style={{ WebkitTapHighlightColor: 'transparent' }}
-                                                    className={`px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-gray-50 active:bg-gray-100 transition cursor-pointer ${
+                                                    className={`px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-gray-50 active:bg-gray-100 transition cursor-pointer group ${
                                                         isExpired ? 'opacity-70' : ''
                                                     }`}
                                                 >
@@ -887,40 +629,52 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                                                         </div>
                                                     </div>
 
-                                                    <div className="text-right flex-shrink-0">
-                                                        <p
-                                                            className={`font-extrabold text-[13px] sm:text-sm tabular-nums ${
-                                                                isMoneyIn
-                                                                    ? 'text-emerald-600'
-                                                                    : isWithdraw || isFailed
-                                                                        ? 'text-red-600'
-                                                                        : isRefunded
-                                                                            ? 'text-purple-600'
-                                                                            : isExpired
-                                                                                ? 'text-gray-400'
-                                                                                : 'text-gray-900'
-                                                            }`}
-                                                        >
-                                                            {isMoneyIn
-                                                                ? `+ ${formatMoney(item.amount)}`
-                                                                : isWithdraw || isRefunded
-                                                                    ? `− ${formatMoney(item.amount)}`
-                                                                    : formatMoney(item.amount)}{' '}
-                                                            {item.currency}
-                                                        </p>
-
-                                                        {isPendingPayLink && item.checkout_url && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    copyCheckoutLink(item.uid, item.checkout_url);
-                                                                }}
-                                                                className="text-[11px] font-bold text-[#E45C25] hover:underline cursor-pointer mt-0.5 inline-block"
+                                                    <div className="flex items-center gap-2 flex-shrink-0">
+                                                        <div className="text-right">
+                                                            <p
+                                                                className={`font-extrabold text-[13px] sm:text-sm tabular-nums ${
+                                                                    isMoneyIn
+                                                                        ? 'text-emerald-600'
+                                                                        : isWithdraw || isFailed
+                                                                            ? 'text-red-600'
+                                                                            : isRefunded
+                                                                                ? 'text-purple-600'
+                                                                                : isExpired
+                                                                                    ? 'text-gray-400'
+                                                                                    : 'text-gray-900'
+                                                                }`}
                                                             >
-                                                                {copiedLinkUid === item.uid ? 'Copied!' : 'Copy Link'}
-                                                            </button>
-                                                        )}
+                                                                {isMoneyIn
+                                                                    ? `+ ${formatMoney(item.amount)}`
+                                                                    : isWithdraw || isRefunded
+                                                                        ? `− ${formatMoney(item.amount)}`
+                                                                        : formatMoney(item.amount)}{' '}
+                                                                {item.currency}
+                                                            </p>
+
+                                                            {isPendingPayLink && item.checkout_url && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        copyCheckoutLink(item.uid, item.checkout_url);
+                                                                    }}
+                                                                    className="text-[11px] font-bold text-[#E45C25] hover:underline cursor-pointer mt-0.5 inline-block"
+                                                                >
+                                                                    {copiedLinkUid === item.uid ? 'Copied!' : 'Copy Link'}
+                                                                </button>
+                                                            )}
+                                                        </div>
+
+                                                        <svg
+                                                            className="w-4 h-4 text-gray-300 group-hover:text-gray-500 transition flex-shrink-0"
+                                                            fill="none"
+                                                            stroke="currentColor"
+                                                            strokeWidth="2"
+                                                            viewBox="0 0 24 24"
+                                                        >
+                                                            <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                                                        </svg>
                                                     </div>
                                                 </div>
                                             );
@@ -933,173 +687,12 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                 )}
             </section>
 
-            {/* TRANSACTION DETAIL MOBILE BOTTOM-SHEET / MODAL */}
-            {selectedItem && (
-                <div
-                    onClick={() => setSelectedItem(null)}
-                    className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-xs p-0 sm:p-4"
-                >
-                    <div
-                        onClick={(e) => e.stopPropagation()}
-                        className="bg-white border border-gray-200 p-6 rounded-t-3xl sm:rounded-3xl max-w-sm w-full space-y-4 shadow-2xl"
-                    >
-                        <div className="w-10 h-1 rounded-full bg-gray-300 mx-auto -mt-1 mb-1 sm:hidden" />
-
-                        <div className="flex justify-between items-center pb-3 border-b border-gray-100">
-                            <div className="flex items-center gap-3 min-w-0">
-                                {selectedLogo ? (
-                                    <div className="w-10 h-10 rounded-xl bg-white border border-gray-200 p-1.5 flex items-center justify-center flex-shrink-0">
-                                        <img src={selectedLogo.src} alt={selectedLogo.alt} className="w-full h-full object-contain" />
-                                    </div>
-                                ) : selectedItem.isPaymentLink ? (
-                                    <div className="w-10 h-10 rounded-xl bg-[#FFF8F5] border border-[#E45C25]/20 p-1 flex items-center justify-center flex-shrink-0">
-                                        <PayLinkIllustration className="w-full h-full" gradId="evopayModalPayLinkGrad" />
-                                    </div>
-                                ) : null}
-
-                                <div className="min-w-0">
-                                    <h4 className="font-extrabold text-base text-gray-900 truncate">Transaction Receipt</h4>
-                                    <p className="text-xs font-mono text-gray-500 truncate">{selectedItem.reference}</p>
-                                </div>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setSelectedItem(null)}
-                                className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center text-xs font-bold text-gray-500 cursor-pointer flex-shrink-0"
-                            >
-                                ✕
-                            </button>
-                        </div>
-
-                        <div className="space-y-2.5 text-xs">
-                            <div className="flex justify-between py-1.5 border-b border-gray-100">
-                                <span className="text-gray-500">Amount</span>
-                                <span className="font-extrabold text-gray-900">
-                                    {formatMoney(selectedItem.amount)} {selectedItem.currency || 'KES'}
-                                </span>
-                            </div>
-                            <div className="flex justify-between py-1.5 border-b border-gray-100">
-                                <span className="text-gray-500">Status</span>
-                                <span className="font-bold uppercase text-gray-900">
-                                    {isSessionExpired(selectedItem.raw) ? 'expired' : selectedItem.status}
-                                </span>
-                            </div>
-                            <div className="flex justify-between py-1.5 border-b border-gray-100">
-                                <span className="text-gray-500">Customer</span>
-                                <span className="font-semibold text-gray-900">{selectedItem.raw?.customer?.name || '—'}</span>
-                            </div>
-                            <div className="flex justify-between py-1.5 border-b border-gray-100">
-                                <span className="text-gray-500">Phone / Email</span>
-                                <span className="font-medium text-gray-900">
-                                    {selectedItem.raw?.customer?.phone || selectedItem.raw?.customer?.email || '—'}
-                                </span>
-                            </div>
-                            <div className="flex justify-between py-1.5 border-b border-gray-100">
-                                <span className="text-gray-500">Channel</span>
-                                <span className="font-semibold uppercase text-gray-900">
-                                    {selectedItem.payment_method || selectedItem.channel || (selectedItem.isPaymentLink ? 'Payment Link' : '—')}
-                                </span>
-                            </div>
-                            <div className="flex justify-between py-1.5 border-b border-gray-100">
-                                <span className="text-gray-500">Receipt</span>
-                                <span className="font-mono font-semibold text-emerald-700">{selectedItem.mpesa_receipt || '—'}</span>
-                            </div>
-                            <div className="flex justify-between py-1.5 gap-3">
-                                <span className="text-gray-500 flex-shrink-0">Session Token</span>
-                                <span className="font-mono text-gray-600 truncate">{selectedItem.raw?.token || selectedItem.reference}</span>
-                            </div>
-                        </div>
-
-                        <div className="flex gap-2 pt-1">
-                            {selectedItem.isPaymentLink && selectedItem.status === 'pending' && selectedItem.checkout_url && (
-                                <button
-                                    type="button"
-                                    onClick={() => copyCheckoutLink(selectedItem.uid, selectedItem.checkout_url)}
-                                    className="flex-1 bg-[#E45C25] hover:bg-[#CF501D] text-white py-3 rounded-2xl font-bold text-xs transition cursor-pointer active:scale-95"
-                                >
-                                    {copiedLinkUid === selectedItem.uid ? 'Copied Link!' : 'Copy Pay Link'}
-                                </button>
-                            )}
-                            {selectedItem.recordType === 'session' && selectedItem.status === 'paid' && (
-                                <button
-                                    type="button"
-                                    onClick={() => setRefundTarget(selectedItem.raw)}
-                                    className="flex-1 bg-purple-600 hover:bg-purple-700 text-white py-3 rounded-2xl font-bold text-xs transition cursor-pointer active:scale-95"
-                                >
-                                    Issue Refund
-                                </button>
-                            )}
-                            <button
-                                type="button"
-                                onClick={() => setSelectedItem(null)}
-                                className="flex-1 bg-gray-100 text-gray-800 py-3 rounded-2xl font-bold text-xs cursor-pointer hover:bg-gray-200 transition active:scale-95"
-                            >
-                                Close
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* REFUND MOBILE BOTTOM-SHEET / MODAL */}
-            {refundTarget && (
-                <div
-                    onClick={() => setRefundTarget(null)}
-                    className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-xs p-0 sm:p-4"
-                >
-                    <div
-                        onClick={(e) => e.stopPropagation()}
-                        className="bg-white border border-gray-200 p-6 rounded-t-3xl sm:rounded-3xl max-w-sm w-full space-y-4 shadow-2xl"
-                    >
-                        <div className="w-10 h-1 rounded-full bg-gray-300 mx-auto -mt-1 mb-1 sm:hidden" />
-
-                        <div className="flex justify-between items-center pb-3 border-b border-gray-100">
-                            <div>
-                                <h4 className="font-extrabold text-base text-gray-900">Issue Refund</h4>
-                                <p className="text-xs text-gray-500">Ref: {refundTarget.merchant_reference}</p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setRefundTarget(null)}
-                                className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center text-xs font-bold text-gray-500 cursor-pointer"
-                            >
-                                ✕
-                            </button>
-                        </div>
-
-                        <form onSubmit={confirmRefund} className="space-y-4 text-xs">
-                            <p className="text-gray-600 leading-relaxed">
-                                You are about to refund{' '}
-                                <strong className="text-gray-900">{formatMoney(refundTarget.amount)} KES</strong>. This will deduct from your available balance and dispatch a signed webhook.
-                            </p>
-
-                            <input
-                                type="text"
-                                value={refundReason}
-                                onChange={(e) => setRefundReason(e.target.value)}
-                                placeholder="Reason (e.g. Order cancellation)"
-                                className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-sm focus:outline-hidden focus:border-[#E45C25]"
-                            />
-
-                            <div className="flex gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() => setRefundTarget(null)}
-                                    className="w-1/3 bg-gray-100 text-gray-700 py-3 rounded-2xl font-bold cursor-pointer hover:bg-gray-200 transition active:scale-95"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="w-2/3 bg-purple-600 text-white py-3 rounded-2xl font-bold hover:bg-purple-700 transition cursor-pointer active:scale-95"
-                                >
-                                    Process Refund
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
+            <TransactionDetailModal
+                selectedItem={selectedItem}
+                onClose={() => setSelectedItem(null)}
+                copiedLinkUid={copiedLinkUid}
+                onCopyCheckoutLink={copyCheckoutLink}
+            />
         </MerchantLayout>
     );
 }
