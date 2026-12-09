@@ -173,9 +173,6 @@ export default function AdminOrders({ orders = [] }) {
             {/* Header */}
             <div className="mb-4 flex flex-wrap justify-between items-end gap-3">
                 <div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#E05A26]">
-                        Nyumba Store
-                    </span>
                     <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight mt-0.5">
                         Orders Directory
                     </h1>
