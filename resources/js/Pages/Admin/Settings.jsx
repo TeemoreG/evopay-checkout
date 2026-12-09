@@ -198,7 +198,6 @@ export default function AdminSettings({
                                                 </div>
 
                                                 <p className="font-extrabold text-sm text-slate-900">{loc.name}</p>
-                                                <p className="text-xs text-slate-600 leading-snug">{loc.address}</p>
 
                                                 {loc.operating_hours && (
                                                     <div className="pt-2 border-t border-slate-100 flex items-center gap-1.5 text-xs text-slate-700 font-semibold">
