@@ -788,13 +788,10 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                         <div className="bg-white rounded-3xl border border-gray-200 shadow-xs overflow-hidden divide-y divide-gray-100">
                             {groupedFeed.map((group) => (
                                 <div key={group.label}>
-                                    <div className="bg-gray-50/80 px-4 sm:px-5 py-2 border-b border-gray-100 flex items-center justify-between">
+                                    <div className="bg-gray-50/80 px-4 sm:px-5 py-2 border-b border-gray-100">
                                         <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
                                             {group.label}
                                         </p>
-                                        <span className="text-[10px] font-semibold text-gray-400 tabular-nums">
-                                            {group.items.length}
-                                        </span>
                                     </div>
 
                                     <div className="divide-y divide-gray-100">
