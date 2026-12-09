@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 
 const formatTimeAgo = (iso) => {
@@ -14,6 +14,7 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
     const { url, props } = usePage();
     const [mobileOpen, setMobileOpen] = useState(false);
     const [notifOpen, setNotifOpen] = useState(false);
+    const [liveToast, setLiveToast] = useState(null);
 
     const notifications = props.notifications || { unread_count: 0, items: [] };
     const unreadCount = Number(notifications.unread_count || 0);
@@ -23,6 +24,34 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
         workspace === 'shop' || url.startsWith('/shop-admin');
 
     const notifPrefix = isShopWorkspace ? '/shop-admin' : '/admin';
+    const channelName = isShopWorkspace ? 'shop-admin.notifications' : 'admin.notifications';
+
+    // Real-Time WebSocket Listener (Laravel Echo / Pusher / Reverb)
+    useEffect(() => {
+        if (typeof window === 'undefined' || !window.Echo) return;
+
+        try {
+            const channel = window.Echo.private(channelName);
+            channel.listen('.order.milestone', (e) => {
+                setLiveToast({
+                    title: e.eventTitle || 'New Alert',
+                    body: e.eventBody || 'You have a new update.',
+                });
+                // Auto reload Inertia props to sync notification count & table data
+                router.reload({ only: ['notifications', 'orders'] });
+
+                setTimeout(() => {
+                    setLiveToast(null);
+                }, 6000);
+            });
+
+            return () => {
+                window.Echo.leave(channelName);
+            };
+        } catch (err) {
+            console.warn('Echo listener warning:', err);
+        }
+    }, [channelName]);
 
     const isRouteActive = (pattern) => {
         if (pattern === '/admin') return url === '/admin' || url === '/admin/merchants';
@@ -189,7 +218,7 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
                 </div>
             </div>
 
-            {/* Clean Footer (Strictly Isolated — No Cross-Portal Switcher) */}
+            {/* Clean Footer */}
             <div className="p-3 border-t border-slate-200/80 space-y-1.5">
                 {isShopWorkspace && (
                     <Link
@@ -219,6 +248,28 @@ export default function AdminLayout({ children, title = 'Admin', workspace = nul
     return (
         <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col lg:flex-row antialiased text-[13px]">
             <Head title={title} />
+
+            {/* Live WebSocket Toast Alert (Top-Right Popup) */}
+            {liveToast && (
+                <div className="fixed top-5 right-5 z-[999] bg-slate-900 text-white border border-slate-700 rounded-2xl p-4 shadow-2xl max-w-sm w-full animate-in slide-in-from-top-4 duration-200">
+                    <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-2.5">
+                            <span className="w-2.5 h-2.5 rounded-full bg-[#E05A26] mt-1 flex-shrink-0 animate-pulse" />
+                            <div>
+                                <h4 className="text-xs font-extrabold text-white">{liveToast.title}</h4>
+                                <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">{liveToast.body}</p>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setLiveToast(null)}
+                            className="text-slate-400 hover:text-white text-xs font-bold"
+                        >
+                            ✕
+                        </button>
+                    </div>
+                </div>
+            )}
 
             {/* Desktop Left Sidebar */}
             <aside className="hidden lg:flex w-56 bg-white border-r border-slate-200/90 fixed inset-y-0 left-0 z-30 flex-col shadow-[1px_0_4px_rgba(0,0,0,0.02)]">
