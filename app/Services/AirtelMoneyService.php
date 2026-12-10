@@ -17,10 +17,12 @@ class AirtelMoneyService
 
     public function __construct()
     {
-        $this->env = (string) config('services.airtel.env', 'sandbox');
+        $this->env = (string) config('services.airtel.env', 'production');
+        // Airtel Kenya official base URLs
         $this->baseUrl = $this->env === 'production'
-            ? 'https://openapi.airtel.africa'
-            : 'https://openapiuat.airtel.africa';
+            ? 'https://openapi.airtelkenya.com'
+            : 'https://openapiuat.airtelkenya.com';
+
         $this->clientId = (string) config('services.airtel.client_id', '');
         $this->clientSecret = (string) config('services.airtel.client_secret', '');
         $this->country = (string) config('services.airtel.country', 'KE');
@@ -30,6 +32,15 @@ class AirtelMoneyService
     protected function tokenCacheKey(): string
     {
         return 'airtel_oauth_token_' . $this->env;
+    }
+
+    protected function makeHttpClient(int $timeout = 15)
+    {
+        $client = Http::timeout($timeout);
+        if (app()->isLocal()) {
+            $client = $client->withoutVerifying();
+        }
+        return $client;
     }
 
     public function getAccessToken(bool $forceRefresh = false): string
@@ -46,8 +57,11 @@ class AirtelMoneyService
             throw new \Exception('Airtel Money credentials are not configured.');
         }
 
-        $response = Http::timeout(15)
-            ->acceptJson()
+        $response = $this->makeHttpClient(15)
+            ->withHeaders([
+                'Content-Type' => 'application/json',
+                'Accept' => '*/*',
+            ])
             ->post("{$this->baseUrl}/auth/oauth2/token", [
                 'client_id' => $this->clientId,
                 'client_secret' => $this->clientSecret,
@@ -56,7 +70,8 @@ class AirtelMoneyService
 
         if ($response->failed() || empty($response->json('access_token'))) {
             Log::error('Airtel Token Error: ' . $response->body());
-            throw new \Exception('Failed to authenticate with Airtel Money.');
+            $errMsg = $response->json('message') ?? $response->json('error_description') ?? 'Failed to authenticate with Airtel Money.';
+            throw new \Exception($errMsg);
         }
 
         $token = $response->json('access_token');
@@ -67,7 +82,8 @@ class AirtelMoneyService
     }
 
     /**
-     * Normalize Kenyan numbers to 9-digit MSISDN required by Airtel (e.g. 733123456).
+     * Normalize Kenyan numbers to 9-digit MSISDN required by Airtel (e.g. 754010436).
+     * Rule: Do not send country code (254) or leading zero.
      */
     public function normalizeMsisdn(string $phone): ?string
     {
@@ -89,15 +105,17 @@ class AirtelMoneyService
     /**
      * Trigger Airtel Money USSD Push collection request.
      */
-    public function ussdPush(string $phone, float $amount, string $reference, string $transactionId): array
+    public function ussdPush(string $phone, float $amount, string $reference, ?string $transactionId = null): array
     {
         $msisdn = $this->normalizeMsisdn($phone);
         if (!$msisdn) {
-            throw new \Exception('Please enter a valid Kenyan Airtel Money number (e.g. 0733123456).');
+            throw new \Exception('Please enter a valid Kenyan Airtel Money number (e.g. 0754010436).');
         }
 
+        $txId = $transactionId ?: ('EVP' . strtoupper(\Illuminate\Support\Str::random(12)));
+
         $payload = [
-            'reference' => substr(preg_replace('/[^a-zA-Z0-9\s\-_]/', '', $reference), 0, 25) ?: 'Evopay',
+            'reference' => substr(preg_replace('/[^a-zA-Z0-9\s\-_]/', '', $reference), 0, 30) ?: 'Evopay',
             'subscriber' => [
                 'country' => $this->country,
                 'currency' => $this->currency,
@@ -107,7 +125,7 @@ class AirtelMoneyService
                 'amount' => round($amount, 2),
                 'country' => $this->country,
                 'currency' => $this->currency,
-                'id' => $transactionId,
+                'id' => $txId,
             ],
         ];
 
@@ -130,9 +148,17 @@ class AirtelMoneyService
         return $data;
     }
 
+    /**
+     * Alias for ussdPush
+     */
+    public function push(string $phone, float $amount, string $reference = 'Evopay'): array
+    {
+        return $this->ussdPush($phone, $amount, $reference);
+    }
+
     protected function sendCollectionRequest(string $token, array $payload)
     {
-        return Http::timeout(20)
+        return $this->makeHttpClient(20)
             ->withToken($token)
             ->withHeaders([
                 'Accept' => '*/*',
@@ -151,7 +177,7 @@ class AirtelMoneyService
     {
         $token = $this->getAccessToken();
 
-        $response = Http::timeout(15)
+        $response = $this->makeHttpClient(15)
             ->withToken($token)
             ->withHeaders([
                 'Accept' => '*/*',
@@ -162,7 +188,7 @@ class AirtelMoneyService
 
         if ($response->status() === 401) {
             $token = $this->getAccessToken(true);
-            $response = Http::timeout(15)
+            $response = $this->makeHttpClient(15)
                 ->withToken($token)
                 ->withHeaders([
                     'Accept' => '*/*',
