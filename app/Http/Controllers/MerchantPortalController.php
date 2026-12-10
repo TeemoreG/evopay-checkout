@@ -80,18 +80,25 @@ class MerchantPortalController extends Controller
     public function dashboard(Request $request)
     {
         $merchant = $request->user()->merchant;
-        $sessions = CheckoutSession::where('merchant_id', $merchant->id)
-        ->whereIn('status', ['paid', 'refunded', 'failed']) 
-        ->latest()
-        ->limit(100)
-        ->get()
-        ->map(fn ($s) => $this->mapSession($s));
         $walletData = $this->computeWallet($merchant);
 
-        $sessions = CheckoutSession::where('merchant_id', $merchant->id)
+        // Fetch settled sessions + recent pending sessions without overwriting
+        $settledSessions = CheckoutSession::where('merchant_id', $merchant->id)
+            ->whereIn('status', ['paid', 'refunded', 'failed'])
             ->latest()
             ->limit(100)
-            ->get()
+            ->get();
+
+        $pendingSessions = CheckoutSession::where('merchant_id', $merchant->id)
+            ->where('status', 'pending')
+            ->latest()
+            ->limit(50)
+            ->get();
+
+        $sessions = $settledSessions
+            ->concat($pendingSessions)
+            ->sortByDesc(fn ($s) => $s->created_at?->timestamp ?? 0)
+            ->values()
             ->map(fn ($s) => $this->mapSession($s));
 
         $settlements = DB::table('settlements')
@@ -259,6 +266,45 @@ class MerchantPortalController extends Controller
         ]);
     }
 
+    public function updatePayoutMethods(Request $request)
+    {
+        $merchant = $request->user()->merchant;
+
+        $data = $request->validate([
+            'default_channel' => 'required|in:mpesa,airtel,bank',
+            'mpesa_phone' => 'nullable|string|max:20',
+            'airtel_phone' => 'nullable|string|max:20',
+            'bank_name' => 'nullable|string|max:100',
+            'bank_account_number' => 'nullable|string|max:50',
+            'bank_account_name' => 'nullable|string|max:100',
+        ]);
+
+        $details = (array) ($merchant->settlement_details ?? []);
+        $details['default_channel'] = $data['default_channel'];
+
+        if (!empty($data['mpesa_phone'])) {
+            $details['mpesa_phone'] = preg_replace('/[\s\-]+/', '', $data['mpesa_phone']);
+            $details['phone'] = $details['mpesa_phone']; // backwards-compatibility
+        }
+        if (!empty($data['airtel_phone'])) {
+            $details['airtel_phone'] = preg_replace('/[\s\-]+/', '', $data['airtel_phone']);
+        }
+        if (!empty($data['bank_name'])) {
+            $details['bank_name'] = trim($data['bank_name']);
+        }
+        if (!empty($data['bank_account_number'])) {
+            $details['bank_account_number'] = trim($data['bank_account_number']);
+            $details['account_number'] = $details['bank_account_number']; // backwards-compatibility
+        }
+        if (!empty($data['bank_account_name'])) {
+            $details['bank_account_name'] = trim($data['bank_account_name']);
+        }
+
+        $merchant->update(['settlement_details' => $details]);
+
+        return redirect()->back()->with('success', 'Payout methods updated successfully.');
+    }
+
     public function profile(Request $request)
     {
         $merchant = $request->user()->merchant;
@@ -301,8 +347,8 @@ class MerchantPortalController extends Controller
 
         $data = $request->validate([
             'amount' => 'required|numeric|min:100',
-            'channel' => 'required|in:mpesa,bank',
-            'phone' => 'required_if:channel,mpesa|nullable|string|max:20',
+            'channel' => 'required|in:mpesa,airtel,bank',
+            'phone' => 'required_if:channel,mpesa,airtel|nullable|string|max:20',
             'bank_name' => 'required_if:channel,bank|nullable|string|max:100',
             'account_number' => 'required_if:channel,bank|nullable|string|max:50',
         ]);
@@ -315,9 +361,10 @@ class MerchantPortalController extends Controller
             ]);
         }
 
-        $destination = $data['channel'] === 'mpesa'
-            ? ['phone' => preg_replace('/[\s\-]+/', '', $data['phone'])]
-            : ['bank_name' => $data['bank_name'], 'account_number' => $data['account_number']];
+        $destination = match ($data['channel']) {
+            'mpesa', 'airtel' => ['phone' => preg_replace('/[\s\-]+/', '', $data['phone'])],
+            'bank' => ['bank_name' => $data['bank_name'], 'account_number' => $data['account_number']],
+        };
 
         $reference = 'SET-' . strtoupper(Str::random(8));
         $amount = round((float) $data['amount'], 2);

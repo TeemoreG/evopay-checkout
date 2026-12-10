@@ -324,7 +324,7 @@ export default function MerchantDashboard({ merchant, stats, wallet = {}, sessio
                 </section>
             )}
 
-            {/* WALLET OVERVIEW (DEBIT CARD + LEDGER + ACTIONS + KPIS) */}
+            {/* WALLET OVERVIEW (DEBIT CARD + ACTIONS + KPIS) */}
             <WalletOverview
                 merchant={merchant}
                 stats={stats}

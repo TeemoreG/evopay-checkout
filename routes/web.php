@@ -86,6 +86,7 @@ Route::prefix('merchant')->middleware(['auth', 'role:merchant'])->name('merchant
     Route::get('/profile', [MerchantPortalController::class, 'profile'])->name('profile');
     Route::post('/profile', [MerchantPortalController::class, 'updateProfile'])->name('profile.update');
     Route::post('/notifications/{notification}/read', [MerchantPortalController::class, 'markNotificationRead'])->name('notifications.read');
+    Route::post('/payout-methods', [MerchantPortalController::class, 'updatePayoutMethods'])->name('payout-methods.update');
     Route::post('/notifications/read-all', [MerchantPortalController::class, 'markAllNotificationsRead'])->name('notifications.read-all');
 });
 
