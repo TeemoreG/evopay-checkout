@@ -5,6 +5,7 @@ namespace App\Services;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class AirtelMoneyService
 {
@@ -112,10 +113,15 @@ class AirtelMoneyService
             throw new \Exception('Please enter a valid Kenyan Airtel Money number (e.g. 0754010436).');
         }
 
-        $txId = $transactionId ?: ('EVP' . strtoupper(\Illuminate\Support\Str::random(12)));
+        // Airtel rule: reference must be strictly alphanumeric (A-Z, 0-9, no hyphens) and <= 64 chars
+        $cleanRef = substr(preg_replace('/[^a-zA-Z0-9]/', '', $reference), 0, 64) ?: 'EVOPAY';
+
+        // Airtel rule: transaction.id must be strictly alphanumeric and unique
+        $rawTxId = $transactionId ?: ('EVP' . strtoupper(Str::random(12)));
+        $cleanTxId = substr(preg_replace('/[^a-zA-Z0-9]/', '', $rawTxId), 0, 64);
 
         $payload = [
-            'reference' => substr(preg_replace('/[^a-zA-Z0-9\s\-_]/', '', $reference), 0, 30) ?: 'Evopay',
+            'reference' => $cleanRef,
             'subscriber' => [
                 'country' => $this->country,
                 'currency' => $this->currency,
@@ -125,7 +131,7 @@ class AirtelMoneyService
                 'amount' => round($amount, 2),
                 'country' => $this->country,
                 'currency' => $this->currency,
-                'id' => $txId,
+                'id' => $cleanTxId,
             ],
         ];
 
@@ -151,7 +157,7 @@ class AirtelMoneyService
     /**
      * Alias for ussdPush
      */
-    public function push(string $phone, float $amount, string $reference = 'Evopay'): array
+    public function push(string $phone, float $amount, string $reference = 'EVOPAY'): array
     {
         return $this->ussdPush($phone, $amount, $reference);
     }
@@ -176,6 +182,7 @@ class AirtelMoneyService
     public function queryTransaction(string $transactionId): array
     {
         $token = $this->getAccessToken();
+        $cleanTxId = preg_replace('/[^a-zA-Z0-9]/', '', $transactionId);
 
         $response = $this->makeHttpClient(15)
             ->withToken($token)
@@ -184,7 +191,7 @@ class AirtelMoneyService
                 'X-Country' => $this->country,
                 'X-Currency' => $this->currency,
             ])
-            ->get("{$this->baseUrl}/standard/v1/payments/{$transactionId}");
+            ->get("{$this->baseUrl}/standard/v1/payments/{$cleanTxId}");
 
         if ($response->status() === 401) {
             $token = $this->getAccessToken(true);
@@ -195,7 +202,7 @@ class AirtelMoneyService
                     'X-Country' => $this->country,
                     'X-Currency' => $this->currency,
                 ])
-                ->get("{$this->baseUrl}/standard/v1/payments/{$transactionId}");
+                ->get("{$this->baseUrl}/standard/v1/payments/{$cleanTxId}");
         }
 
         $data = $response->json() ?? [];
