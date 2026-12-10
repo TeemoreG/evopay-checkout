@@ -212,7 +212,7 @@ export default function AdminOrders({ orders = [] }) {
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                         Uncollected Due
                     </span>
-                    <p className="text-lg sm:text-xl font-black text-rose-600 mt-0.5 tabular-nums">
+                    <p className="text-lg sm:text-xl font-black text-slate-900 mt-0.5 tabular-nums">
                         {metrics.overdueCount}
                     </p>
                 </div>
@@ -221,7 +221,7 @@ export default function AdminOrders({ orders = [] }) {
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                         Collected
                     </span>
-                    <p className="text-lg sm:text-xl font-black text-sky-600 mt-0.5 tabular-nums">
+                    <p className="text-lg sm:text-xl font-black text-slate-900 mt-0.5 tabular-nums">
                         {metrics.collectedCount}
                     </p>
                 </div>

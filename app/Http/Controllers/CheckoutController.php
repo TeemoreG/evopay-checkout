@@ -195,28 +195,34 @@ class CheckoutController extends Controller
         $gatewayUrl = rtrim((string) (config('services.evopay_shop.gateway_url') ?: url('/')), '/');
 
         try {
-            $response = Http::withToken($secretKey)
+            $client = Http::withToken($secretKey)
                 ->acceptJson()
-                ->timeout(15)
-                ->post("{$gatewayUrl}/api/v1/checkout/sessions", [
-                    'amount' => $total,
-                    'currency' => 'KES',
-                    'merchant_reference' => $order->order_number,
-                    'customer' => [
-                        'name' => $data['customer']['name'],
-                        'phone' => $data['customer']['phone'],
-                        'email' => $data['customer']['email'] ?? null,
-                    ],
-                    'return_url' => route('checkout.return'),
-                    'cancel_url' => route('checkout.cancel', ['order' => $order->order_number]),
-                    'webhook_url' => route('shop.evopay.webhook'),
-                    'metadata' => [
-                        'source' => 'nyumba_cement_shop',
-                        'fulfillment' => 'pickup',
-                        'pickup_location' => $location->name,
-                        'requested_pickup_date' => $data['delivery']['pickup_date'],
-                    ],
-                ]);
+                ->timeout(15);
+
+            // Bypass Windows local cURL SSL verification issues when developing locally
+            if (app()->isLocal()) {
+                $client = $client->withoutVerifying();
+            }
+
+            $response = $client->post("{$gatewayUrl}/api/v1/checkout/sessions", [
+                'amount' => $total,
+                'currency' => 'KES',
+                'merchant_reference' => $order->order_number,
+                'customer' => [
+                    'name' => $data['customer']['name'],
+                    'phone' => $data['customer']['phone'],
+                    'email' => $data['customer']['email'] ?? null,
+                ],
+                'return_url' => route('checkout.return'),
+                'cancel_url' => route('checkout.cancel', ['order' => $order->order_number]),
+                'webhook_url' => route('shop.evopay.webhook'),
+                'metadata' => [
+                    'source' => 'nyumba_cement_shop',
+                    'fulfillment' => 'pickup',
+                    'pickup_location' => $location->name,
+                    'requested_pickup_date' => $data['delivery']['pickup_date'],
+                ],
+            ]);
 
             if ($response->failed() || empty($response->json('data.checkout_url'))) {
                 $errMsg = $response->json('message') ?? 'Could not connect to Evopay Payment Gateway.';
@@ -272,11 +278,15 @@ class CheckoutController extends Controller
         $secretKey = config('services.evopay_shop.secret_key');
 
         try {
-            $res = Http::withToken($secretKey)
+            $client = Http::withToken($secretKey)
                 ->acceptJson()
-                ->timeout(15)
-                ->get("{$gatewayUrl}/api/v1/checkout/sessions/{$token}");
+                ->timeout(15);
 
+            if (app()->isLocal()) {
+                $client = $client->withoutVerifying();
+            }
+
+            $res = $client->get("{$gatewayUrl}/api/v1/checkout/sessions/{$token}");
             $data = $res->json('data');
 
             if ($res->successful() && ($data['status'] ?? null) === 'paid') {

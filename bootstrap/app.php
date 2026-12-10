@@ -12,14 +12,15 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        $middleware->web(append: [
-            \App\Http\Middleware\HandleInertiaRequests::class,
-        ]);
-
         $middleware->validateCsrfTokens(except: [
+            'api/*',
             'api/mpesa/callback',
             'api/shop/webhook',
             'checkout/distance',
+            'c/*/mpesa/stk-push',
+            'c/*/airtel/push',
+            'c/*/mpgs/init',
+            'c/*/mpgs/callback',
         ]);
 
         $middleware->alias([
