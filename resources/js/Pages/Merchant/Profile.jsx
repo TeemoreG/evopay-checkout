@@ -117,12 +117,6 @@ export default function MerchantProfile({ merchant, wallet = {}, stats = {} }) {
                         <span className="text-[10px] font-bold uppercase text-gray-400 block">Fee Rate</span>
                         <span className="font-extrabold text-gray-900 mt-0.5 block">{merchant.fee_percent}%</span>
                     </div>
-                    <div className="p-3 rounded-2xl bg-gray-50 border border-gray-100">
-                        <span className="text-[10px] font-bold uppercase text-gray-400 block">Paid Txns</span>
-                        <span className="font-extrabold text-gray-900 mt-0.5 block">
-                            {stats.paid_count || 0}/{stats.total_count || 0}
-                        </span>
-                    </div>
                 </div>
             </section>
 

@@ -510,7 +510,7 @@ export default function MerchantPayouts({ merchant, wallet = {}, settlements = [
                 </div>
             )}
 
-            {/* MANAGE PAYOUT METHODS MODAL */}
+            {/* MANAGE PAYOUT METHODS MODAL (EXCLUSIVE PER-METHOD VIEW) */}
             {isMethodsOpen && (
                 <div
                     onClick={() => setIsMethodsOpen(false)}
@@ -523,7 +523,7 @@ export default function MerchantPayouts({ merchant, wallet = {}, settlements = [
                         <div className="flex justify-between items-center pb-3 border-b border-gray-100">
                             <div>
                                 <h4 className="font-extrabold text-base text-gray-900">Manage Payout Accounts</h4>
-                                <p className="text-xs text-gray-500">Save accounts for instant one-tap withdrawals.</p>
+                                <p className="text-xs text-gray-500">Configure your destination account for one-tap withdrawals.</p>
                             </div>
                             <button
                                 type="button"
@@ -535,76 +535,145 @@ export default function MerchantPayouts({ merchant, wallet = {}, settlements = [
                         </div>
 
                         <form onSubmit={submitMethods} className="space-y-4 text-xs">
-                            {/* Default Channel Picker */}
+                            {/* Visual 3-Tab Method Selector */}
                             <div>
-                                <label className="font-bold text-gray-700 block mb-1.5">Default Payout Channel</label>
-                                <select
-                                    value={methodsForm.data.default_channel}
-                                    onChange={(e) => methodsForm.setData('default_channel', e.target.value)}
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs font-semibold text-gray-900 focus:outline-hidden focus:border-[#E45C25]"
-                                >
-                                    <option value="mpesa">Safaricom M-Pesa</option>
-                                    <option value="airtel">Airtel Money</option>
-                                    <option value="bank">Bank Transfer (EFT / PesaLink)</option>
-                                </select>
+                                <label className="font-bold text-gray-700 block mb-2">Select Payout Method to Configure</label>
+                                <div className="grid grid-cols-3 gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => methodsForm.setData('default_channel', 'mpesa')}
+                                        className={`p-3 rounded-2xl border font-bold transition flex flex-col items-center justify-center gap-1.5 cursor-pointer ${
+                                            methodsForm.data.default_channel === 'mpesa'
+                                                ? 'border-[#E45C25] bg-[#E45C25]/10 text-[#E45C25]'
+                                                : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                                        }`}
+                                    >
+                                        <img src={MPESA_LOGO} alt="M-Pesa" className="h-4 w-auto object-contain" />
+                                        <span className="text-[11px]">Safaricom M-Pesa</span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => methodsForm.setData('default_channel', 'airtel')}
+                                        className={`p-3 rounded-2xl border font-bold transition flex flex-col items-center justify-center gap-1.5 cursor-pointer ${
+                                            methodsForm.data.default_channel === 'airtel'
+                                                ? 'border-[#E45C25] bg-[#E45C25]/10 text-[#E45C25]'
+                                                : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                                        }`}
+                                    >
+                                        <img src={AIRTEL_LOGO} alt="Airtel" className="h-4 w-auto object-contain" />
+                                        <span className="text-[11px]">Airtel Money</span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => methodsForm.setData('default_channel', 'bank')}
+                                        className={`p-3 rounded-2xl border font-bold transition flex flex-col items-center justify-center gap-1.5 cursor-pointer ${
+                                            methodsForm.data.default_channel === 'bank'
+                                                ? 'border-[#E45C25] bg-[#E45C25]/10 text-[#E45C25]'
+                                                : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                                        }`}
+                                    >
+                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18" />
+                                        </svg>
+                                        <span className="text-[11px]">Bank Transfer</span>
+                                    </button>
+                                </div>
                             </div>
 
-                            {/* M-Pesa Phone */}
-                            <div>
-                                <label className="font-bold text-gray-700 block mb-1">M-Pesa Phone Number</label>
-                                <input
-                                    type="tel"
-                                    value={methodsForm.data.mpesa_phone}
-                                    onChange={(e) => methodsForm.setData('mpesa_phone', e.target.value)}
-                                    placeholder="07XX XXX XXX or 254..."
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-hidden focus:border-[#E45C25]"
-                                />
-                            </div>
+                            {/* EXCLUSIVE CONDITIONAL FORM SECTION */}
+                            {methodsForm.data.default_channel === 'mpesa' && (
+                                <div className="space-y-3 pt-2 border-t border-gray-100">
+                                    <div className="flex items-center gap-2">
+                                        <img src={MPESA_LOGO} alt="M-Pesa" className="h-4 w-auto object-contain" />
+                                        <span className="font-extrabold text-gray-900 text-xs">M-Pesa Details</span>
+                                    </div>
+                                    <div>
+                                        <label className="font-bold text-gray-700 block mb-1">M-Pesa Phone Number</label>
+                                        <input
+                                            type="tel"
+                                            value={methodsForm.data.mpesa_phone}
+                                            onChange={(e) => methodsForm.setData('mpesa_phone', e.target.value)}
+                                            placeholder="07XX XXX XXX or 254..."
+                                            className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-hidden focus:border-[#E45C25]"
+                                            required
+                                        />
+                                        <p className="text-[10px] text-gray-400 mt-1">Instant B2C payouts will disburse to this phone number.</p>
+                                    </div>
+                                </div>
+                            )}
 
-                            {/* Airtel Phone */}
-                            <div>
-                                <label className="font-bold text-gray-700 block mb-1">Airtel Money Phone Number</label>
-                                <input
-                                    type="tel"
-                                    value={methodsForm.data.airtel_phone}
-                                    onChange={(e) => methodsForm.setData('airtel_phone', e.target.value)}
-                                    placeholder="07XX XXX XXX or 254..."
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-hidden focus:border-[#E45C25]"
-                                />
-                            </div>
+                            {methodsForm.data.default_channel === 'airtel' && (
+                                <div className="space-y-3 pt-2 border-t border-gray-100">
+                                    <div className="flex items-center gap-2">
+                                        <img src={AIRTEL_LOGO} alt="Airtel" className="h-4 w-auto object-contain" />
+                                        <span className="font-extrabold text-gray-900 text-xs">Airtel Money Details</span>
+                                    </div>
+                                    <div>
+                                        <label className="font-bold text-gray-700 block mb-1">Airtel Money Phone Number</label>
+                                        <input
+                                            type="tel"
+                                            value={methodsForm.data.airtel_phone}
+                                            onChange={(e) => methodsForm.setData('airtel_phone', e.target.value)}
+                                            placeholder="07XX XXX XXX or 254..."
+                                            className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-hidden focus:border-[#E45C25]"
+                                            required
+                                        />
+                                        <p className="text-[10px] text-gray-400 mt-1">Direct Airtel Money B2C payouts will disburse to this phone number.</p>
+                                    </div>
+                                </div>
+                            )}
 
-                            {/* Bank Details */}
-                            <div className="space-y-2.5 pt-1 border-t border-gray-100">
-                                <label className="font-bold text-gray-700 block">Bank Account Details</label>
-                                <input
-                                    type="text"
-                                    value={methodsForm.data.bank_name}
-                                    onChange={(e) => methodsForm.setData('bank_name', e.target.value)}
-                                    placeholder="Bank Name (e.g. Equity Bank, KCB, NCBA)"
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-hidden focus:border-[#E45C25]"
-                                />
-                                <input
-                                    type="text"
-                                    value={methodsForm.data.bank_account_number}
-                                    onChange={(e) => methodsForm.setData('bank_account_number', e.target.value)}
-                                    placeholder="Bank Account Number"
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-hidden focus:border-[#E45C25]"
-                                />
-                                <input
-                                    type="text"
-                                    value={methodsForm.data.bank_account_name}
-                                    onChange={(e) => methodsForm.setData('bank_account_name', e.target.value)}
-                                    placeholder="Account Name (e.g. John Doe / Business Name)"
-                                    className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-hidden focus:border-[#E45C25]"
-                                />
-                            </div>
+                            {methodsForm.data.default_channel === 'bank' && (
+                                <div className="space-y-3 pt-2 border-t border-gray-100">
+                                    <div className="flex items-center gap-2 text-blue-600">
+                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18" />
+                                        </svg>
+                                        <span className="font-extrabold text-gray-900 text-xs">Bank Account Details</span>
+                                    </div>
+                                    <div>
+                                        <label className="font-bold text-gray-700 block mb-1">Bank Name</label>
+                                        <input
+                                            type="text"
+                                            value={methodsForm.data.bank_name}
+                                            onChange={(e) => methodsForm.setData('bank_name', e.target.value)}
+                                            placeholder="e.g. Equity Bank, KCB, NCBA, Stanbic"
+                                            className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-hidden focus:border-[#E45C25]"
+                                            required
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="font-bold text-gray-700 block mb-1">Account Number</label>
+                                        <input
+                                            type="text"
+                                            value={methodsForm.data.bank_account_number}
+                                            onChange={(e) => methodsForm.setData('bank_account_number', e.target.value)}
+                                            placeholder="Bank Account Number"
+                                            className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-hidden focus:border-[#E45C25]"
+                                            required
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="font-bold text-gray-700 block mb-1">Account Name (Beneficiary)</label>
+                                        <input
+                                            type="text"
+                                            value={methodsForm.data.bank_account_name}
+                                            onChange={(e) => methodsForm.setData('bank_account_name', e.target.value)}
+                                            placeholder="e.g. Nyumba Cement Limited / John Doe"
+                                            className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-hidden focus:border-[#E45C25]"
+                                        />
+                                    </div>
+                                </div>
+                            )}
 
                             <button
                                 type="submit"
                                 disabled={methodsForm.processing}
                                 className="w-full bg-[#E45C25] text-white py-3.5 rounded-2xl font-extrabold text-xs hover:bg-[#CF501D] transition cursor-pointer active:scale-95 shadow-xs"
                             >
-                                {methodsForm.processing ? 'Saving...' : 'Save Payout Details'}
+                                {methodsForm.processing ? 'Saving...' : 'Save Default Payout Account'}
                             </button>
                         </form>
                     </div>
